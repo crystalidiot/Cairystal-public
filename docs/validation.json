@@ -1,71 +1,130 @@
 {
-  "date": "2026-11-26",
-  "release": "0.3.5-preview",
-  "engine": "delivery_state_sync_20261126_01",
+  "date": "2026-12-03",
+  "release": "0.3.6-preview",
+  "engine": "ordinary_fragment_20261203_01",
   "distribution_tests": {
     "Chinese": {
-      "tests": 1319,
+      "tests": 1379,
+      "success": true,
       "failures": 0,
       "errors": 0,
-      "success": true,
-      "failure_tests": [],
-      "error_tests": [],
-      "seconds": 102.3876736999955
+      "initial_suite": {
+        "tests": 1379,
+        "failures": 0,
+        "errors": 5,
+        "success": false,
+        "failure_tests": [],
+        "error_tests": [
+          "test_built_assets_local_and_present (test_crystal_console.HTTPTests.test_built_assets_local_and_present)",
+          "test_private_api_requires_cookie_even_when_encoded (test_crystal_console.HTTPTests.test_private_api_requires_cookie_even_when_encoded)",
+          "test_real_registration_and_utf8_download (test_crystal_console.HTTPTests.test_real_registration_and_utf8_download)",
+          "test_unexpected_host_rejected (test_crystal_console.HTTPTests.test_unexpected_host_rejected)",
+          "test_writes_require_origin_and_token (test_crystal_console.HTTPTests.test_writes_require_origin_and_token)"
+        ],
+        "seconds": 146.00743019999936
+      },
+      "loopback_retry": {
+        "tests": 5,
+        "success": true,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 1.7097159000113606,
+        "scope": "Only temporary 127.0.0.1 HTTP fixture; no customer data or external upload"
+      },
+      "focused": {
+        "tests": 108,
+        "failures": 0,
+        "errors": 0,
+        "success": true,
+        "seconds": 25.274689099984244,
+        "modules": [
+          "test_known_structure_routing",
+          "test_model_strategy",
+          "test_fragment_placement",
+          "test_initial_model_review",
+          "test_native_continuation",
+          "test_coordinator_completion",
+          "test_unified_entry"
+        ]
+      }
     },
     "English": {
-      "tests": 1319,
+      "tests": 1379,
+      "success": true,
       "failures": 0,
       "errors": 0,
-      "success": true,
-      "failure_tests": [],
-      "error_tests": [],
-      "seconds": 99.60733860000619
+      "initial_suite": {
+        "tests": 1379,
+        "failures": 0,
+        "errors": 5,
+        "success": false,
+        "failure_tests": [],
+        "error_tests": [
+          "test_built_assets_local_and_present (test_crystal_console.HTTPTests.test_built_assets_local_and_present)",
+          "test_private_api_requires_cookie_even_when_encoded (test_crystal_console.HTTPTests.test_private_api_requires_cookie_even_when_encoded)",
+          "test_real_registration_and_utf8_download (test_crystal_console.HTTPTests.test_real_registration_and_utf8_download)",
+          "test_unexpected_host_rejected (test_crystal_console.HTTPTests.test_unexpected_host_rejected)",
+          "test_writes_require_origin_and_token (test_crystal_console.HTTPTests.test_writes_require_origin_and_token)"
+        ],
+        "seconds": 136.09793729998637
+      },
+      "loopback_retry": {
+        "tests": 5,
+        "success": true,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 2.014984600013122,
+        "scope": "Only temporary 127.0.0.1 HTTP fixture; no customer data or external upload"
+      },
+      "focused": {
+        "tests": 108,
+        "failures": 0,
+        "errors": 0,
+        "success": true,
+        "seconds": 24.329820799990557,
+        "modules": [
+          "test_known_structure_routing",
+          "test_model_strategy",
+          "test_fragment_placement",
+          "test_initial_model_review",
+          "test_native_continuation",
+          "test_coordinator_completion",
+          "test_unified_entry"
+        ]
+      }
     }
   },
   "runtime_python_matches_tested_source": true,
   "license_and_third_party_assets_unchanged": true,
-  "new_regressions": 21,
-  "real_delivery_state_repair": {
-    "status": "passed",
-    "before": "needs_attention",
-    "before_category": "chemical_graph_required",
-    "after": "complete",
-    "commands": [
-      {
-        "command": "sync-delivery",
-        "seconds": 3.5449,
-        "status": "complete"
-      },
-      {
-        "command": "resume",
-        "seconds": 2.9802,
-        "status": "complete"
-      },
-      {
-        "command": "status",
-        "seconds": 3.1647,
-        "status": "complete"
-      },
-      {
-        "command": "resume",
-        "seconds": 3.0853,
-        "status": "complete"
-      }
-    ],
-    "pipeline_files_unchanged": 774,
-    "export_files_unchanged": 17,
-    "official_counts": {
-      "A": 0,
-      "B": 0,
-      "C": 3,
-      "G": 10
+  "new_routing_tests": 11,
+  "native_controlled_recovery": [
+    {
+      "fixture": "ring_three_anchors",
+      "route": "fragment-place",
+      "seconds": 3.972267000004649,
+      "R1_baseline": 0.1607,
+      "R1_trial": 0.0774,
+      "retained_template_geometry": true,
+      "input_hashes_unchanged": true,
+      "AB": null,
+      "scope": "Controlled recovery on own prior generated model, not a fresh blind solve",
+      "official_submission": false
     },
-    "new_solution_calls": 0,
-    "new_refinement_calls": 0,
-    "new_upload_calls": 0,
-    "new_report_generation_calls": 0,
-    "subprocess_and_network_disabled_during_recovery": true,
-    "original_execution_version_retained": true
-  },
-  "scope": "Software regressions and real completed-package state recovery, not a new solve or accuracy benchmark. No specimen data published."
+    {
+      "fixture": "tetrahedron_two_anchors",
+      "route": "fragment-place",
+      "seconds": 1.5707364999689162,
+      "R1_baseline": 0.293,
+      "R1_trial": 0.0761,
+      "retained_template_geometry": true,
+      "input_hashes_unchanged": true,
+      "AB": null,
+      "scope": "Controlled recovery on own prior generated model, not a fresh blind solve",
+      "official_submission": false
+    }
+  ],
+  "new_official_upload": false,
+  "new_blind_solve": false,
+  "token_measured": false,
+  "scope": "Software regressions and controlled fragment recovery on previously generated models; no private specimen data in distribution."
 }

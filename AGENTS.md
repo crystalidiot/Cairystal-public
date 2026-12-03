@@ -1,0 +1,3 @@
+# Cairystal maintenance
+
+For every update, preserve the current stable release and append the date and concrete bilingual changes to docs/release_history.json. Follow RELEASING.md; generate/check CHANGELOG with tools/release_notes.py and synchronize both skill versions, bundle VERSION.json and downloads/current.json. Keep local change dates distinct from first publication. Verify source, tests, archives and licence notices before publishing. Do not include specimen data, answers, machine profiles, credentials or scientific executables. Publish only within the user's authorization; preserve old releases and never rewrite history to backdate notes.

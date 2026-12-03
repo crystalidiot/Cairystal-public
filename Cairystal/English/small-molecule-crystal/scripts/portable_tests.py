@@ -9,6 +9,7 @@ import time
 import unittest
 
 MODULES = [
+    'test_light_atom_screening',
     'test_coordinator_completion',
     'test_native_continuation',
     'test_chemistry_handoff',

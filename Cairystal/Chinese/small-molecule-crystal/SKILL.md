@@ -51,3 +51,9 @@ python -B cairystal.py run TOOL -- --help
 按样品续跑使用 `--expected-hkl` 和选定 CIF 指纹：[续跑](references/case-resume.md)。自动修复能力以实现和本次日志为准；路线图不是已经执行修复的证据。
 
 交付完成会自动同步顶层任务；旧任务恢复见[交付状态同步](references/delivery-state-sync.md)。
+
+`chemistry-screen` 默认跳过密度、热参数和局部几何均正常的低优先级 C/N/O 单点对照；证据不足继续比较，化学身份仍需复核。可用 `--comparison-policy exhaustive` 或 `--force-sites` 恢复，见[轻原子筛选](references/light-atom-screening.md)。
+
+已知刚性片段缺少部分重原子时，可用 `fragment-place` 依据独立理想几何、当前锚点和差值峰生成候选，再试修比较；不是整晶胞全局求解。见[已知片段定位](references/fragment-placement.md)。
+
+有二维结构式时，普通小分子也使用[已知结构辅助路线](references/known-structure-routing.md)：原子齐全先匹配元素；缺少已知刚性片段且有可信锚点时用 `fragment-place`。二维图不等于整不对称单元组成，材料类别不是启用条件。

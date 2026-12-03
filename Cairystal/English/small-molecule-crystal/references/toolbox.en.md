@@ -64,3 +64,5 @@ Special-site solvent disorder: `fragment-orbits` audits complete molecules, shar
 - [speed diagnostics](speed-diagnostics.md)
 
 [model-strategy: graph/native applicability and continuation](adaptive-science.md)
+
+`fragment-place` — [Known rigid-fragment placement / 已知刚性片段定位](fragment-placement.md).

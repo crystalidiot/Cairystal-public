@@ -1,60 +1,70 @@
 {
-  "release": "unified_entry_20261126_01",
+  "release": "ordinary_fragment_20261203_01",
   "distribution": "public-academic-preview",
   "verified_source_manifests": {
-    "zh-CN": {
-      "source_manifest_sha256": "4f620451e8819ae12dc63b4ad736b931b3f7501f7076adc6e6dd9094794bd24d",
-      "source_files": 408,
-      "updated_files": [
+    "Chinese": {
+      "source_manifest_sha256": "f3d8dd09f2018658fe751a204431b414a5a856a8e7f46980da7072bb3c7c6b94",
+      "changed_files": [
         "assets/console/workflow-data.json",
-        "references/flow-handoffs.md",
-        "references/mainline-and-exceptions.md",
+        "assets/light-atom-screening.json",
+        "assets/toolbox.json",
+        "references/chemistry-handoff.md",
+        "references/fragment-placement.md",
+        "references/known-structure-routing.md",
+        "references/light-atom-screening.md",
         "references/toolbox.en.md",
         "references/toolbox.md",
         "release_info.json",
-        "scripts/project_launcher.py",
-        "scripts/toolbox.py",
+        "scripts/chemistry_handoff.py",
+        "scripts/fragment_placement.py",
+        "scripts/light_atom_screening.py",
+        "scripts/model_strategy.py",
+        "scripts/portable_tests.py",
+        "scripts/test_light_atom_screening.py",
         "SKILL.en.md",
         "SKILL.md",
         "SKILL.zh-CN.md",
-        "START.en.md",
-        "START.zh-CN.md",
-        "START_HERE.md",
-        "tests/test_unified_entry.py"
+        "tests/test_fragment_placement.py",
+        "tests/test_known_structure_routing.py"
       ],
-      "python_source_matches": true
+      "runtime_python_matches": true
     },
-    "en": {
-      "source_manifest_sha256": "598e6dad0366907ddc31ad950de91f30391cd010a1f33791690b90186a16dc10",
-      "source_files": 408,
-      "updated_files": [
+    "English": {
+      "source_manifest_sha256": "5348aa808248e6143e8d8849adb9757a3a4e49c451d7928bb953f73295b745c8",
+      "changed_files": [
         "assets/console/workflow-data.json",
-        "references/flow-handoffs.md",
-        "references/mainline-and-exceptions.md",
+        "assets/light-atom-screening.json",
+        "assets/toolbox.json",
+        "references/chemistry-handoff.md",
+        "references/fragment-placement.md",
+        "references/known-structure-routing.md",
+        "references/light-atom-screening.md",
         "references/toolbox.en.md",
         "references/toolbox.md",
         "release_info.json",
-        "scripts/project_launcher.py",
-        "scripts/toolbox.py",
+        "scripts/chemistry_handoff.py",
+        "scripts/fragment_placement.py",
+        "scripts/light_atom_screening.py",
+        "scripts/model_strategy.py",
+        "scripts/portable_tests.py",
+        "scripts/test_light_atom_screening.py",
         "SKILL.en.md",
         "SKILL.md",
         "SKILL.zh-CN.md",
-        "START.en.md",
-        "START.zh-CN.md",
-        "START_HERE.md",
-        "tests/test_unified_entry.py"
+        "tests/test_fragment_placement.py",
+        "tests/test_known_structure_routing.py"
       ],
-      "python_source_matches": true
+      "runtime_python_matches": true
     }
   },
-  "tool_count": 66,
+  "tool_count": 68,
   "languages": [
     "zh-CN",
     "en"
   ],
   "distribution_revision": "public-1",
-  "distribution_changes": "Unified entry/version/workflow and consolidated bilingual SOP; original scientific algorithms retained.",
-  "github_release": "0.3.4-preview",
+  "distribution_changes": "General known-structure routing, anchored rigid-fragment trials, light-atom triage, dated update history and consistent version metadata.",
+  "github_release": "0.3.6-preview",
   "public_repository": "https://github.com/crystalidiot/Cairystal-public",
   "default_mode": "standard",
   "standard_mode_available": true

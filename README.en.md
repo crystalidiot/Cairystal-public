@@ -4,11 +4,11 @@
 
 Cairystal provides small-molecule crystal solving, refinement, checkCIF and bilingual reporting workflows for assistants with local file and process access, including ChatGPT/Codex, WorkBuddy and agents connected to a Windows execution host. Install scientific programs separately.
 
-**Version: 0.3.5-preview (2026-11-26).** This public source repository uses [Noncommercial Academic Use License 1.1](LICENSE). It is not a permissive open-source licence. Platform, statutory and third-party exceptions remain applicable.
+**Version: 0.3.6-preview (2026-12-03).** This public source repository uses [Noncommercial Academic Use License 1.1](LICENSE). It is not a permissive open-source licence. Platform, statutory and third-party exceptions remain applicable.
 
 ## Download and setup
 
-- [Complete package](downloads/Cairystal-0.3.5-preview-public-academic.zip) · [Release](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.5-preview)
+- [Complete package](downloads/Cairystal-0.3.6-preview-public-academic.zip) · [Release](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.6-preview)
 - [Chinese import ZIP](downloads/Cairystal-zh-CN.skill.zip) · [English import ZIP](downloads/Cairystal-en.skill.zip)
 - [Installation](Cairystal/INSTALL.md) · [Handoff](Cairystal/HANDOFF.en.md) · [Host requirements](Cairystal/跨平台使用.md) · [SHA256](downloads/SHA256.json)
 
@@ -18,9 +18,9 @@ For a clone, enter the Cairystal folder to verify package integrity. Choose the 
 
 ## Use
 
-From the selected skill directory run `python -B cairystal.py version`, `workflow` or `list`. All 67 tools remain available. Chemistry and current diffraction evidence take priority; low R or zero A/B alerts does not establish correctness. Same-job report rendering can be reused only when content and environment match, with full QA. Official reports must match the final CIF.
+From the selected skill directory run `python -B cairystal.py version`, `workflow` or `list`. All 68 tools remain available. Chemistry and current diffraction evidence take priority; low R or zero A/B alerts does not establish correctness. Same-job report rendering can be reused only when content and environment match, with full QA. Official reports must match the final CIF.
 
-This release consolidates the cairystal.py entry, authoritative release_info.json version and shared mainline/tool map. Use standard autorun by default or select fast explicitly. All 67 tools and scientific checks remain available; the previous release is retained. Regression counts are not crystal counts or accuracy estimates. WorkBuddy and Feishu end-to-end execution remains unverified. See [validation](Cairystal/VALIDATION.md) and the [distribution review](docs/PUBLIC_REVIEW.md).
+This release consolidates the cairystal.py entry, authoritative release_info.json version and shared mainline/tool map. Use standard autorun by default or select fast explicitly. All 68 tools and scientific checks remain available; the previous release is retained. Regression counts are not crystal counts or accuracy estimates. WorkBuddy and Feishu end-to-end execution remains unverified. See [validation](Cairystal/VALIDATION.md) and the [distribution review](docs/PUBLIC_REVIEW.md).
 
 ## Licence and feedback
 
@@ -36,3 +36,8 @@ See [release notes](CHANGELOG.md). Refinement, AB checks and authorized IUCr val
 交付完成后自动同步任务状态；重复续跑不会重新解结构或上传。旧版任务只需使用状态恢复命令，详见 [delivery state recovery](Cairystal/Chinese/small-molecule-crystal/references/delivery-state-sync.md)。
 
 Completed helper delivery now synchronizes the coordinator and page. Repeated resume verifies the existing files without re-solving or re-uploading. The previous release remains available.
+
+
+本版新增普通小分子的二维结构辅助分流，并包含已测试的局部片段定位和轻原子筛选。原子齐全时优先匹配/指认；缺刚性片段时按锚点和本次密度试修。不是任意二维图片自动生成最终晶体结构。每次更新的日期和内容见 [CHANGELOG](CHANGELOG.md)。
+
+This release routes supplied 2D chemistry for ordinary molecules as well as extended structures, and includes local anchored fragment placement and light-atom triage. Complete scoped models prefer graph/element comparison; incomplete rigid fragments use current anchors/density and native trials. Arbitrary-image-to-final-model automation is not claimed.

@@ -8,6 +8,64 @@ import json
 from pathlib import Path
 import gemmi
 
+def known_structure_route(atoms, known, source_directory=None):
+    """Select an optional 2D-assisted route without classifying a material as MOF.
+
+    Counts are used only within an explicitly declared scope. A supplied molecule
+    is not automatically the entire asymmetric unit, and a route is not acceptance.
+    """
+    from hydrogen_plan import parse_graph
+    from crystal_runtime import sha
+    result={'owner':'assistant','material_class_gate':False,'automatic_model_edit':False,
+            'scientific_acceptance':False,'reference':'references/known-structure-routing.md'}
+    if known.get('connectivity_reviewed') is not True:
+        return dict(result,route='review_2d_connectivity',reason='Resolve image/OCR connectivity and charge uncertainty before using a chemical template.')
+    if not known.get('source'):raise ValueError('Known structure source required')
+    graph=known.get('graph');byid,adj=parse_graph(graph)
+    scope=known.get('scope')
+    if scope not in {'whole_asymmetric_unit','selected_fragment'}:
+        raise ValueError('Declare graph scope; a molecular drawing is not automatically the whole asymmetric unit')
+    heavy={a['label'].upper():a for a in atoms if a['element'].upper() not in {'H','D'}}
+    if scope=='selected_fragment':
+        labels=known.get('model_labels',[])
+        if not labels or len(set(x.upper() for x in labels))!=len(labels):raise ValueError('Unique current model_labels required for selected fragment')
+        selected={x.upper() for x in labels}
+        if not selected<=set(heavy):raise ValueError('Unknown selected model label')
+    else:
+        if known.get('model_labels'):raise ValueError('whole_asymmetric_unit must not silently use a subset')
+        selected=set(heavy)
+    delta=len(byid)-len(selected)
+    result.update(scope=scope,source=known['source'],expected_heavy_sites=len(byid),current_selected_sites=len(selected),
+                  model_labels=sorted(selected),missing_site_difference=delta)
+    if delta==0:
+        route='match' if scope=='whole_asymmetric_unit' else 'native_component_assignment'
+        return dict(result,route=route,fragment_search_needed=False,
+                    reason='Compare connectivity and element assignment first; equal site counts do not prove a complete or correct structure.')
+    if delta<0:
+        return dict(result,route='review_composition_or_disorder',fragment_search_needed=False,
+                    reason='Current scoped sites exceed the supplied graph: review solvent, disorder and drawing scope; do not delete sites to match a drawing.')
+    fragment=known.get('fragment_file')
+    if not fragment:
+        return dict(result,route='prepare_rigid_fragment',fragment_search_needed=True,
+                    reason='Prepare independent plausible rigid geometry and trustworthy current anchors; image pixels do not contain crystal coordinates.')
+    p=Path(fragment)
+    if not p.is_absolute():
+        if source_directory is None:raise ValueError('Relative fragment path requires known-structure file directory')
+        p=Path(source_directory)/p
+    spec=json.loads(p.read_text('utf-8-sig'))
+    template={a['id']:a['element'].upper() for a in spec.get('atoms',[])}
+    if len(template)!=len(spec.get('atoms',[])) or not set(template)<=set(byid):raise ValueError('Template IDs must correspond to supplied graph IDs')
+    if any(e!=byid[k]['element'].upper() for k,e in template.items()):raise ValueError('Template elements conflict with supplied graph')
+    if not str(spec.get('provenance','')).strip() or spec.get('schema')!=1:raise ValueError('Independent template provenance required')
+    anchors=spec.get('anchors',[])
+    if len(anchors)<2:
+        return dict(result,route='prepare_fragment_anchors',fragment_search_needed=True,reason='At least two trustworthy correspondences are required by local fragment-place; continue native modeling if unavailable.')
+    if any(a['id'] not in template or a['model'].upper() not in selected for a in anchors):raise ValueError('Template anchors must refer to current selected sites')
+    result.update(route='fragment-place',fragment_search_needed=True,fragment_file=str(p.resolve()),fragment_sha256=sha(p),
+                  reason='Known incomplete rigid fragment with explicit anchors; applicable to ordinary molecules, coordination compounds, clusters and MOFs alike.',
+                  next_step='Run fragment-place in a new directory on current paired case.res/cif/hkl, then review native candidates and continue normal refinement/AB/official/bilingual delivery.')
+    return result
+
 def contact_blocks(adjacency):
     """Biconnected blocks keep a cage hint out of singly attached substituents."""
     order={};low={};edges=[];blocks=[]
@@ -61,6 +119,9 @@ def classify(packet, allowed):
     special=bool(metals or boron or missing_b)
     return {'schema':1,'owner':'assistant','route':'native_candidate_comparison' if special else 'graph_or_native_candidate_comparison',
             'graph_required_to_continue':False,'metal_sites':metals,'coordination_sites':coordination_sites,
+            'known_structure_assistance':{'tool':'fragment-place','material_class_gate':False,
+                'condition':'Known rigid fragment is incomplete and current trustworthy anchors are available; otherwise prefer graph/element comparison or native modeling.',
+                'reference':'references/known-structure-routing.md'},
             'boron_sites':boron,'possible_cage_components':components,'possible_cage_sites':cage_sites,
             'allowed_B_absent_from_model':missing_b,
             'ordinary_organic_valence_not_applicable_to':cage_sites,
@@ -106,10 +167,16 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--directory',required=True,type=Path);p.add_argument('--stem',default='model')
     p.add_argument('--elements',nargs='+',required=True);p.add_argument('--output',required=True,type=Path)
+    p.add_argument('--known-structure',type=Path,help='Optional reviewed 2D graph/scope and independently prepared fragment file')
     a=p.parse_args()
     from initial_model_review import review
     if a.output.exists():p.error('Choose a new output file')
     result=review(a.directory,a.stem,a.elements)['model_strategy']
+    if a.known_structure:
+        from structure_diagnostics import res_records,digest
+        spec=json.loads(a.known_structure.read_text('utf-8-sig'))
+        result['known_structure_route']=known_structure_route(res_records(a.directory/(a.stem+'.res'))['atoms'],spec,a.known_structure.parent)
+        result['known_structure_source_sha256']=digest(a.known_structure)
     a.output.parent.mkdir(parents=True,exist_ok=True)
     a.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n','utf-8')
     print(json.dumps(result,ensure_ascii=False));return 0

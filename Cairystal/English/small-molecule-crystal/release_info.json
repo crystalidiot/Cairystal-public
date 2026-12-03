@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "release_id": "delivery_state_sync_20261126_01",
-  "previous_release": "native_continuation_20261126_01",
-  "tools": 67,
-  "status": "delivery_sync_verified_preview",
+  "release_id": "ordinary_fragment_20261203_01",
+  "previous_release": "fragment_placement_20261202_01",
+  "tools": 68,
+  "status": "tested_local_preview",
   "default_skill_route": "autorun",
   "standard_mode_preserved": true,
   "scientific_acceptance": "not_automatic",
   "changes": [
-    "Synchronize completed helper delivery into coordinator state and page",
-    "Verify same-specimen official PDF, bilingual Word and exported hashes before adoption",
-    "Idempotent resume and state-only repair for previously completed fixed-version jobs"
+    "General 2D-assisted routing for ordinary molecules, salts, coordination, clusters and MOFs",
+    "Prefer graph/element comparison for complete scoped models; use anchored fragment placement for incomplete rigid fragments",
+    "Require dated append-only release notes and synchronize package/engine versions"
   ],
   "available_modes": [
     "standard",
@@ -19,14 +19,16 @@
   "version_source": "release_info.json",
   "workflow_source": "assets/console/workflow-data.json",
   "verification": {
-    "offline_tests": 1319,
-    "new_tests": 21,
-    "state_recovery_real_delivery": true,
-    "new_solve_this_change": false,
-    "new_official_submission_this_change": false,
-    "previous_stable_preserved": true,
-    "scope": "State recovery of a previously completed real delivery; scientific files unchanged. See release validation."
+    "status": "completed_with_limited_scientific_scope",
+    "new_tests": 11,
+    "focused_tests": 108,
+    "offline_tests": 1379,
+    "controlled_native_recovery_tasks": 2,
+    "new_blind_solve": false,
+    "official_upload_this_change": false,
+    "token_usage_measured": false,
+    "previous_stable_preserved": true
   },
-  "distribution_version": "0.3.5-preview",
-  "distribution_note": "Public academic preview. No specimen data included."
+  "distribution_version": "0.3.6-preview",
+  "distribution_note": "Public academic preview; no specimen inputs or models included."
 }

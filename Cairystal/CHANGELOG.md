@@ -1,27 +1,45 @@
-# Cairystal 0.3.5-preview — completed-delivery state synchronization
+# 更新记录 / Changelog
 
-2026-11-26 · Engine delivery_state_sync_20261126_01
+日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
-- 修复独立加氢/交付完成后顶层仍停在 chemical_graph_required 的问题。子流程结束主动同步，status/resume 也能恢复遗漏。
-- 核验同任务原始 HKL、正式交付记录、最终 CIF 对应的 IUCr PDF、两种 Word 及客户导出哈希；缺失或修改的文件不会被标为交付完成。
-- `autorun sync-delivery` 可修复旧版已交付任务，保留原计算版本、旧状态与旧交接记录。重复续跑不重新求解、精修、上传或生成报表。
-- 同步纳入此前测试版的原生候选续接和结构类别工具分流；化学合理性优先，工具箱并非原生程序调用的限制清单。
-- 保留 v0.3.4-preview 与已有发布、学术许可 1.1 和第三方声明。
+## 2026-12-03 · 0.3.6-preview
 
-This is a workflow/state fix, not a change to SHELX numerical algorithms. The current update replays completion of a real previously delivered package; no new crystal was solved or uploaded for this state-repair validation. The CIF, official PDF, bilingual Word and full child records remained byte-identical. Completion does not establish structural correctness. See VALIDATION.md for measured checks and limits.
+二维结构辅助路线明确用于普通小分子、盐、配合物、团簇和 MOF；原子齐全先匹配元素，缺少刚性片段再定位试修。补齐按日期的更新日志，并核对各下载包版本一致。
 
+General 2D-assisted routing: graph/element comparison for complete scoped models, anchored placement for missing rigid fragments across molecular and extended structures. Add dated release history and consistent package versions.
 
----
+## 2026-12-02 · 0.3.6-preview；本地更新，首次公开于此版本 / local update first published here
 
-# Cairystal 0.3.4-preview — unified entry and workflow
+新增 fragment-place：用独立理想片段、当前锚点和差值峰生成候选，检查周期碰撞并进行 SHELXL 对照；修正多行 RES 标题和等价对称平移处理。
 
-2026-11-26 · Engine unified_entry_20261126_01
+Add fragment-place: independent ideal geometry, current anchors/Q peaks, periodic clash checks and SHELXL trials; handle multiline RES headers and lattice-equivalent symmetry translations.
 
-- 统一 `cairystal.py` 入口；`version --json` 返回真实版本、目录和 Python。旧脚本命令兼容，本机快速入口复用同一实现。
-- `workflow` 与可选工作台读取同一份七步路线，66 个工具、55 个问题分支保留；`describe` 显示工具的主线位置。
-- 合并中英文 SOP、移除过时版本说明。中文技能首页由 4,922 字符降至 2,161 字符。专门的科学知识和旧版本保留。
-- 科学计算、精修、官网验证和报表算法没有改写。默认标准模式；fast 为显式选项，已有任务仍用固定原版本。
+## 2026-11-27 · 0.3.6-preview；本地更新，首次公开于此版本 / local update first published here
 
-Both language editions passed 1,263 offline tests each (five localhost checks required an allowed-loopback retry). A fresh raw-input solve/refinement completed official checkCIF and both Word reports, recording R1 0.0481 and official 0A/0B/3C/10G. Automatic delivery took 204.07 seconds; subsequent manual page inspection and development are excluded. This is one previously used simple case, not independent structural-accuracy evidence or a controlled speed benchmark. No experimental data or models are distributed.
+轻原子比较前检查本次密度、热参数和局部几何，跳过低优先级 C/N/O 单点试修；保留强制比较、完整比较和证据不足时的回退。
 
-Existing Releases and history remain available. Academic licence 1.1 and third-party notices are unchanged.
+Triage C/N/O single-site comparisons using current density, displacement parameters and geometry, retaining forced/exhaustive comparisons and evidence-insufficient fallback.
+
+## 2026-11-26 · 0.3.5-preview
+
+修复文件已交付但顶层任务仍未完成的状态同步；恢复时核对最终 CIF、官网 PDF、中英文 Word 和原始 HKL，避免重复求解或上传。
+
+Synchronize completed delivery with the parent job; verify final CIF, official PDF, bilingual Word and original HKL before reusing outputs without re-solving or re-uploading.
+
+## 2026-11-26 · 0.3.4-preview
+
+统一入口、版本信息和主线/工具路线；合并重复 SOP，默认标准模式，保留显式快速模式。
+
+Unify entry point, release identity and mainline/tool map; consolidate SOP instructions, with standard mode by default and explicit fast mode.
+
+## 2026-11-25 · 0.3.3-preview
+
+集中比较本轮元素候选；按复核化学图续接加氢；完善报告交付衔接、快速模式预算和有界孪晶对照。
+
+Batch current-run element contrasts, continue hydrogen generation from reviewed chemistry, improve delivery handoffs, fast-mode budgets and bounded twin trials.
+
+## 2026-11-23 · 0.3.2-preview
+
+公开中英文技能与安装交接包；明确化学合理性优先，支持核验后的同任务报表复用，并保留结构警告诊断。
+
+Publish Chinese/English skills and installation/handoff packages; prioritize chemistry, allow verified same-job report reuse and retain structural-alert diagnosis.

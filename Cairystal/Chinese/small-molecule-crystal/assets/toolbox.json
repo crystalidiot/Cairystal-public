@@ -2253,8 +2253,8 @@
         "en": "Current-run element contrast batch"
       },
       "inputs": {
-        "zh-CN": "--run PIPELINE --source STAGE --name NEW；其余见 --help",
-        "en": "--run PIPELINE --source STAGE --name NEW; see --help"
+        "zh-CN": "--run PIPELINE --source STAGE --name NEW；默认 adaptive，可选 --comparison-policy exhaustive / --force-sites",
+        "en": "--run PIPELINE --source STAGE --name NEW; adaptive default; --comparison-policy exhaustive / --force-sites"
       },
       "outputs": {
         "zh-CN": "本次候选或加氢记录、实际原生文件、阶段耗时",
@@ -2273,7 +2273,8 @@
         "en": "Lowest R does not accept chemistry; official upload requires authorization"
       },
       "references": [
-        "references/chemistry-handoff.md"
+        "references/chemistry-handoff.md",
+        "references/light-atom-screening.md"
       ],
       "example": "--run PIPELINE --source STAGE --name NEW"
     },
@@ -2323,8 +2324,8 @@
         "en": "Route current chemistry to graph or native modelling"
       },
       "inputs": {
-        "zh-CN": "--directory CURRENT --stem model --elements B C N O Ti H --output NEW.json",
-        "en": "--directory CURRENT --stem model --elements B C N O Ti H --output NEW.json"
+        "zh-CN": "--directory CURRENT --stem model --elements B C N O Ti H --output NEW.json；可选 --known-structure KNOWN.json（已复核二维式、范围、片段）",
+        "en": "--directory CURRENT --stem model --elements B C N O Ti H --output NEW.json; optional --known-structure KNOWN.json (reviewed 2D graph, scope and fragment)"
       },
       "outputs": {
         "zh-CN": "当前 B/C 簇与配位环境提示、原生工具衔接；不确认身份",
@@ -2343,9 +2344,45 @@
         "en": "Geometric routing is not compound recognition. Native stage/complete retains current-data and model-review requirements."
       },
       "references": [
-        "references/adaptive-science.md"
+        "references/adaptive-science.md",
+        "references/known-structure-routing.md"
       ],
       "example": "--directory CURRENT --elements B C N O Ti H --output NEW.json"
+    },
+    {
+      "id": "fragment-place",
+      "group": "model",
+      "script": "fragment_placement.py",
+      "prefix": [],
+      "title": {
+        "zh-CN": "已知刚性片段定位与试修",
+        "en": "Known rigid-fragment placement and screening"
+      },
+      "inputs": {
+        "zh-CN": "当前 case.res/cif/hkl；独立片段 JSON 与锚点；新目录；可选 SHELXL",
+        "en": "Current case.res/cif/hkl; independent fragment JSON and anchors; new directory; optional SHELXL"
+      },
+      "outputs": {
+        "zh-CN": "候选 INS、密度/碰撞依据、可选试修及基线日志、哈希、耗时",
+        "en": "Candidate INS, peak/clash evidence, optional baseline/native trials, hashes and timings"
+      },
+      "effects": {
+        "zh-CN": "仅写新目录；可运行本机 SHELXL；不上传、不覆盖、不自动采用模型",
+        "en": "New output directory, optional native SHELXL. No upload, overwrite or automatic model adoption."
+      },
+      "requires": {
+        "zh-CN": "NumPy、Gemmi；试修需要 SHELXL；沿用已配置科学 Python",
+        "en": "NumPy/Gemmi; SHELXL for screening; use configured scientific Python"
+      },
+      "boundary": {
+        "zh-CN": "局部刚性一般位置重原子补全；不是整晶胞全局求解。Q 峰与最低 R 不确认化学身份。",
+        "en": "Local rigid general-position heavy-atom completion, not whole-cell global solution. Q peaks and lowest R do not establish identity."
+      },
+      "references": [
+        "references/fragment-placement.md",
+        "references/adaptive-science.md"
+      ],
+      "example": "--base CURRENT --fragment fragment.json --output NEW --shelxl PATH_TO_SHELXL"
     }
   ]
 }

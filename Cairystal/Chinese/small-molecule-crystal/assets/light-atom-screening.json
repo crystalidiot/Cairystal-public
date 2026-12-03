@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "density_abs_max_e_A3": 0.30,
+  "density_atom_abs_max_e_A3": 0.20,
+  "density_sigma_multiple": 3.0,
+  "map_rms_max_e_A3": 0.15,
+  "radius_A": 0.25,
+  "step_A": 0.05,
+  "relative_Ueq_min": 0.75,
+  "relative_Ueq_max": 1.33,
+  "principal_rms_axis_ratio_max": 2.5,
+  "R1_max": 0.12,
+  "max_shift_esd": 0.05,
+  "d_min_max_A": 0.90,
+  "completeness_min": 0.90,
+  "native_peak_abs_tolerance": 0.10,
+  "native_peak_relative_tolerance": 0.15
+}

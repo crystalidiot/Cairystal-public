@@ -51,3 +51,9 @@ An ordinary organic graph is a convenience, not a prerequisite. For cages/cluste
 Resume by expected HKL and selected CIF fingerprint: [case resume](references/case-resume.md). A displayed route is not evidence that an automatic repair has been implemented or executed.
 
 Completed delivery automatically refreshes the parent job; see [state recovery](references/delivery-state-sync.md).
+
+`chemistry-screen` now defers low-priority C/N/O contrasts only when current signed density, ADPs and local geometry agree. Missing evidence retains comparison; this does not certify chemistry. Use `--comparison-policy exhaustive` or `--force-sites` to override. See [light-atom screening](references/light-atom-screening.md).
+
+For a known rigid fragment with missing heavy atoms, `fragment-place` combines independent ideal geometry, current anchors and Q peaks before native trial refinement. This is local placement, not whole-cell global solution. See [fragment placement](references/fragment-placement.md).
+
+For a supplied 2D structure, use [known-structure routing](references/known-structure-routing.md) for ordinary molecules as well as coordination, clusters and MOFs. Prefer graph/element comparison when scoped sites are present; use `fragment-place` for an incomplete rigid fragment with trustworthy anchors. A molecular drawing does not automatically define the asymmetric-unit composition.

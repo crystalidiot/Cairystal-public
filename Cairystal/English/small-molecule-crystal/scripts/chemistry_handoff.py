@@ -96,20 +96,25 @@ def screen(root, state, a):
     allowed=state['intake']['elements']
     view=cp.read(source.parent/'model_review.json')
     proposals,anchored=propose_changes(atoms,near,view,allowed,a.mode)
+    policy=getattr(a,'comparison_policy','adaptive')
+    if policy not in {'adaptive','exhaustive'}:raise ValueError('Unknown comparison policy')
+    forced=getattr(a,'force_sites',None) or []
+    if not set(x.upper() for x in forced)<={x['label'].upper() for x in atoms if x['element'].upper() in {'C','N','O'}}:
+        raise ValueError('Force sites must name current C/N/O atoms')
     folder=root/cp.identifier(a.name);folder.mkdir(exist_ok=False)
     result=dict(status='running',started_at=utc_now(),source=a.source,source_sha256=digest,
                 allowed_elements=allowed,original_view=view,anchored_oxo_ligands=anchored,
-                proposals=proposals,trials=[],budget=a.max_trials,AI_calls=0,
+                proposals=proposals,trials=[],budget=a.max_trials,AI_calls=0,comparison_policy=policy,
                 local_AB_per_trial=None,meaning='Screen only; final selected model must receive local and official validation.')
     begin=time.perf_counter()
     try:
-        if len(proposals)>a.max_trials:
+        if policy=='exhaustive' and len(proposals)>a.max_trials:
             result.update(status='needs_review',reason='Candidate count exceeds budget; nothing was silently truncated')
             return result
         if not proposals:
             result.update(status='no_candidates',reason='No supported candidate in requested mode')
             return result
-        for i,proposal in enumerate([dict(id='baseline',element_changes={},reason='Equal-cycle unchanged reference for this element batch')]+proposals):
+        def trial(i,proposal):
             name=a.name+'_'+str(i)
             try:
                 run_step(root,state,folder,a.source,name,dict(reason=proposal['reason'],element_changes=proposal['element_changes'],cycles=a.cycles,anisotropic=True))
@@ -121,11 +126,26 @@ def screen(root, state, a):
             except (ValueError,OSError,RuntimeError) as exc:
                 result['trials'].append(dict(id=proposal['id'],stage=name,execution_complete=False,error=str(exc),metrics=None))
             write_json(folder/'result.json',result)
+        trial(0,dict(id='baseline',element_changes={},reason='Equal-cycle unchanged reference for this element batch'))
+        scheduled=proposals
+        if policy=='adaptive':
+            from light_atom_screening import screen as triage
+            if result['trials'][0].get('execution_complete'):
+                profile=cp.read(root/'runtime_profile.json')
+                scheduled,screening=triage(root/'session/stages'/(a.name+'_0'),proposals,allowed,profile['tools']['shelxl']['path'],folder/'screening',forced)
+                result['screening']=screening
+            else:result['screening']={'status':'fallback_exhaustive','reason':'Baseline execution incomplete','deferred':0}
+        result['scheduled_proposals']=scheduled
+        result['comparison_counts']={'exhaustive_candidates':len(proposals),'scheduled_candidates':len(scheduled),'avoided_candidates':len(proposals)-len(scheduled)}
+        if len(scheduled)>a.max_trials:
+            result.update(status='needs_review',reason='Candidate count after screening exceeds budget; all unrun candidates are retained, not silently truncated')
+            return result
+        for i,proposal in enumerate(scheduled,start=1):trial(i,proposal)
         base=result['trials'][0].get('metrics') or {}
         for t in result['trials']:
             m=t.get('metrics') or {}; value=m.get('R1_observed'); initial=base.get('R1_observed')
             t['delta_R1']=value-initial if isinstance(value,(float,int)) and isinstance(initial,(float,int)) else None
-        result.update(status='needs_chemical_selection',ranking_is_not_acceptance=True)
+        result.update(status='needs_chemical_selection' if scheduled else 'screened_no_contrasts_needed',ranking_is_not_acceptance=True)
         result['compact_trials']=[{k:t.get(k) for k in ['id','stage','element_changes','execution_complete','metrics','delta_R1','error']} for t in result['trials']]
         return result
     finally:
@@ -192,6 +212,8 @@ def main():
     s=sub.add_parser('screen')
     for k in ['run','source','name']:s.add_argument('--'+k,required=True)
     s.add_argument('--mode',choices=['motifs','light','all'],default='all');s.add_argument('--max-trials',type=int,default=32);s.add_argument('--cycles',type=int,default=12)
+    s.add_argument('--comparison-policy',choices=['adaptive','exhaustive'],default='adaptive',help='Defer screen-normal sites using current signed density/ADP/geometry; exhaustive restores every supported contrast')
+    s.add_argument('--force-sites',nargs='+',help='Always compare these current C/N/O labels, even when screening is normal')
     h=sub.add_parser('hydrogen')
     for k in ['run','source','name','graph','mapping','basis']:h.add_argument('--'+k,required=True)
     h.add_argument('--graph-origin',choices=['supplied_2d','current_run_inferred'],required=True)
@@ -211,7 +233,7 @@ def main():
                 cp.autofinish(root,state,args)
             cp.render_summary(root,state)
             print(json.dumps({'status':state['status'],'operation':result['status'],'record':str(root/a.name/'result.json'),'seconds':result['seconds'],'trials':result.get('compact_trials'),'delivery':state.get('delivery'),'rule_review':state.get('rule_review')},ensure_ascii=False))
-            return 0 if result['status'] in {'ready_for_model_review','needs_chemical_selection','no_candidates'} else 2
+            return 0 if result['status'] in {'ready_for_model_review','needs_chemical_selection','screened_no_contrasts_needed','no_candidates'} else 2
         except Exception as exc:
             state.update(status='needs_attention',last_command_error={'action':a.cmd,'error':str(exc),'at':utc_now()});cp.save(root,state)
             print(json.dumps({'status':'needs_attention','error':str(exc),

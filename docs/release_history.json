@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "id": "ordinary_fragment_20261203_01",
+      "date": "2026-12-03",
+      "release": "0.3.6-preview",
+      "status": "release",
+      "zh": "二维结构辅助路线明确用于普通小分子、盐、配合物、团簇和 MOF；原子齐全先匹配元素，缺少刚性片段再定位试修。补齐按日期的更新日志，并核对各下载包版本一致。",
+      "en": "General 2D-assisted routing: graph/element comparison for complete scoped models, anchored placement for missing rigid fragments across molecular and extended structures. Add dated release history and consistent package versions."
+    },
+    {
+      "id": "fragment_placement_20261202_01",
+      "date": "2026-12-02",
+      "release": "0.3.6-preview",
+      "status": "local_first_published_here",
+      "zh": "新增 fragment-place：用独立理想片段、当前锚点和差值峰生成候选，检查周期碰撞并进行 SHELXL 对照；修正多行 RES 标题和等价对称平移处理。",
+      "en": "Add fragment-place: independent ideal geometry, current anchors/Q peaks, periodic clash checks and SHELXL trials; handle multiline RES headers and lattice-equivalent symmetry translations."
+    },
+    {
+      "id": "light_atom_triage_20261127_01",
+      "date": "2026-11-27",
+      "release": "0.3.6-preview",
+      "status": "local_first_published_here",
+      "zh": "轻原子比较前检查本次密度、热参数和局部几何，跳过低优先级 C/N/O 单点试修；保留强制比较、完整比较和证据不足时的回退。",
+      "en": "Triage C/N/O single-site comparisons using current density, displacement parameters and geometry, retaining forced/exhaustive comparisons and evidence-insufficient fallback."
+    },
+    {
+      "id": "delivery_state_sync_20261126_01",
+      "date": "2026-11-26",
+      "release": "0.3.5-preview",
+      "status": "release",
+      "zh": "修复文件已交付但顶层任务仍未完成的状态同步；恢复时核对最终 CIF、官网 PDF、中英文 Word 和原始 HKL，避免重复求解或上传。",
+      "en": "Synchronize completed delivery with the parent job; verify final CIF, official PDF, bilingual Word and original HKL before reusing outputs without re-solving or re-uploading."
+    },
+    {
+      "id": "unified_entry_20261126_01",
+      "date": "2026-11-26",
+      "release": "0.3.4-preview",
+      "status": "release",
+      "zh": "统一入口、版本信息和主线/工具路线；合并重复 SOP，默认标准模式，保留显式快速模式。",
+      "en": "Unify entry point, release identity and mainline/tool map; consolidate SOP instructions, with standard mode by default and explicit fast mode."
+    },
+    {
+      "id": "chemistry_handoff_20261125_01",
+      "date": "2026-11-25",
+      "release": "0.3.3-preview",
+      "status": "release",
+      "zh": "集中比较本轮元素候选；按复核化学图续接加氢；完善报告交付衔接、快速模式预算和有界孪晶对照。",
+      "en": "Batch current-run element contrasts, continue hydrogen generation from reviewed chemistry, improve delivery handoffs, fast-mode budgets and bounded twin trials."
+    },
+    {
+      "id": "usage_optimization_20261123_01",
+      "date": "2026-11-23",
+      "release": "0.3.2-preview",
+      "status": "release",
+      "zh": "公开中英文技能与安装交接包；明确化学合理性优先，支持核验后的同任务报表复用，并保留结构警告诊断。",
+      "en": "Publish Chinese/English skills and installation/handoff packages; prioritize chemistry, allow verified same-job report reuse and retain structural-alert diagnosis."
+    }
+  ]
+}

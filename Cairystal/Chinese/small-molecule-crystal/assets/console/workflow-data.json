@@ -58,7 +58,7 @@
     {
       "id": "chemistry",
       "name": "核对元素 · 添加氢",
-      "action": "化学与本次衍射证据优先。普通有机图适用时自动匹配/加氢；模板不适用或方案改变时，原生 INS 对照并以 autorun continue-native 接回本任务，不重做求解。",
+      "action": "化学与本次衍射证据优先。普通有机图适用时自动匹配/加氢；模板不适用或方案改变时，原生 INS 对照并以 autorun continue-native 接回本任务，不重做求解。 有二维式时先判定范围和完整性：原子齐全先匹配/比较元素，缺刚性片段则用当前锚点与密度定位，不按 MOF/团簇名称限制。",
       "output": "元素与氢有依据，能够进入整体精修。",
       "availability": "有已审核化学图时可自动；未知组成仍需判断",
       "tools": [
@@ -67,7 +67,8 @@
         "occupancy",
         "chemistry-screen",
         "hydrogen-continue",
-        "model-strategy"
+        "model-strategy",
+        "fragment-place"
       ],
       "source": [
         "scripts/graph_assignment.py",
@@ -568,7 +569,8 @@
         "initial-review",
         "diagnose",
         "stage",
-        "session"
+        "session",
+        "fragment-place"
       ],
       "references": [
         "references/evidence-repair-tools.md",
@@ -583,7 +585,8 @@
       "keywords": "missing_atoms 初解骨架残缺 / 差值峰仍很大 omit_map",
       "recipes": [
         "omit_map"
-      ]
+      ],
+      "fragment_placement_condition": "Known independent rigid fragment plus >=2 trustworthy anchors; candidates require current density and native review."
     },
     {
       "id": "hydrogen_missing",
