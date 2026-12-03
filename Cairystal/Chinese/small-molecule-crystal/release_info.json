@@ -1,16 +1,17 @@
 {
   "schema": 1,
-  "release_id": "ordinary_fragment_20261203_01",
-  "previous_release": "fragment_placement_20261202_01",
-  "tools": 68,
+  "release_id": "disorder_mainline_20261203_01",
+  "previous_release": "ordinary_fragment_20261203_01",
+  "tools": 69,
   "status": "tested_local_preview",
   "default_skill_route": "autorun",
   "standard_mode_preserved": true,
   "scientific_acceptance": "not_automatic",
   "changes": [
-    "General 2D-assisted routing for ordinary molecules, salts, coordination, clusters and MOFs",
-    "Prefer graph/element comparison for complete scoped models; use anchored fragment placement for incomplete rigid fragments",
-    "Require dated append-only release notes and synchronize package/engine versions"
+    "Bounded reviewed-chain torsion reconstruction and failure retention",
+    "Measured same-cell symmetry and mirror tBu configuration comparisons with occupancy audit",
+    "Mainline chemical-context handoff and one bounded re-review branch",
+    "Preserve raw HKL when normalizing leading blank records for native tools"
   ],
   "available_modes": [
     "standard",
@@ -20,15 +21,19 @@
   "workflow_source": "assets/console/workflow-data.json",
   "verification": {
     "status": "completed_with_limited_scientific_scope",
-    "new_tests": 11,
-    "focused_tests": 108,
-    "offline_tests": 1379,
-    "controlled_native_recovery_tasks": 2,
-    "new_blind_solve": false,
+    "new_tests": 15,
+    "offline_tests": 1394,
+    "fresh_development_cases": 3,
+    "reference_models_read": false,
     "official_upload_this_change": false,
     "token_usage_measured": false,
-    "previous_stable_preserved": true
+    "previous_stable_preserved": true,
+    "known_limitations": [
+      "Chain reconstruction did not resolve the tested chain",
+      "Mirror example remains a partial model with guest/H and presentation alerts",
+      "Not generic automation for all special positions"
+    ]
   },
-  "distribution_version": "0.3.6-preview",
+  "distribution_version": "0.3.7-preview",
   "distribution_note": "Public academic preview; no specimen inputs or models included."
 }

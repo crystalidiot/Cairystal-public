@@ -2,6 +2,14 @@
   "schema": 1,
   "entries": [
     {
+      "id": "disorder_mainline_20261203_01",
+      "date": "2026-12-03",
+      "release": "0.3.7-preview",
+      "status": "release",
+      "zh": "将有依据的长链重建、同晶胞高对称筛查与镜面叔丁基候选接入主线；传递二维图映射，精修后核对特殊位置占有率。修复原始 HKL 前导空行、氢重建时序和碳标签问题。三例复测：镜面例改善，长链与团簇仍保留未解决问题。",
+      "en": "Connect bounded reviewed-chain reconstruction, same-cell symmetry tests and mirror tBu candidates to the mainline; carry current 2D mappings and audit special-site occupancy. Fix leading HKL blanks, H reconstruction order and carbon labels. Three reused-case retests: mirror model improved; chain and cluster remain partial."
+    },
+    {
       "id": "ordinary_fragment_20261203_01",
       "date": "2026-12-03",
       "release": "0.3.6-preview",

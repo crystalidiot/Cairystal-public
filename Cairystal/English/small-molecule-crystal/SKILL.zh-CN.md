@@ -55,3 +55,5 @@ python -B cairystal.py run TOOL -- --help
 `chemistry-screen` 默认跳过密度、热参数和局部几何均正常的低优先级 C/N/O 单点对照；证据不足继续比较，化学身份仍需复核。可用 `--comparison-policy exhaustive` 或 `--force-sites` 恢复，见[轻原子筛选](references/light-atom-screening.md)。
 
 有二维结构式时，普通小分子也使用[已知结构辅助路线](references/known-structure-routing.md)：原子齐全先匹配元素；缺少已知刚性片段且有可信锚点时用 `fragment-place`。二维图不等于整不对称单元组成，材料类别不是启用条件。
+
+长链异常短键、特殊位置和镜面叔丁基先走一次有界 `disorder-auto` 候选比较，再回科学复核；正常链跳过，不因零 A/B 采纳。见[自动无序分支](references/disorder-mainline.md)。

@@ -198,6 +198,7 @@ def hydrogen(root,state,a):
         if expected!=actual or built['unit_discrepancies'] or not gate['execution_complete']:
             result.update(status='needs_review',reason='Native H count, UNIT or execution check failed');return result
         result.update(status='ready_for_model_review',hydrogen_handling='refined' if expected else 'none_in_complete_graph')
+        write_json(root/'session/stages'/final/'chemical_context.json',{'schema':1,'origin':'supplied_2d' if a.graph_origin=='supplied_2d' else 'reviewed_chemistry','graph':graph,'mapping':mapping,'hkl_sha256':sha(root/'session/stages'/final/'model.hkl'),'basis':a.basis})
         return result
     finally:
         result.update(seconds=time.perf_counter()-begin,finished_at=utc_now(),source_unchanged=sha(source)==digest)

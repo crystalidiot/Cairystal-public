@@ -198,7 +198,7 @@ def non_model_alert_route(checked,policy):
         'scientific_acceptance':'not_established','model_adopted':False}
 
 
-def resolve(directory,stem,validation,output,software,policy=None,execute=True):
+def resolve(directory,stem,validation,output,software,policy=None,execute=True,chemistry_context=None):
     from crystal_runtime import paired_bundle,sha,new_directory,write_json
     from structure_diagnostics import analyse,structure
     from parse_platon_alerts import parse
@@ -243,6 +243,15 @@ def resolve(directory,stem,validation,output,software,policy=None,execute=True):
             shutil.copy2(v/(stem+'.chk'),base/'case.chk')
             packet=analyse(base);write_json(out/'diagnostic.json',packet)
             _,_,_,_,parsed=structure(base/'case.cif',base/'case.res')
+            codes={str(x['code']) for x in packet['AB_alerts']}
+            special_carbon=any(a['element'].upper()=='C' and a['geometric_site_multiplicity']<a['general_multiplicity'] for a in audit.get('occupancy',{}).get('atoms',[]))
+            if codes&{'112','113'} or (chemistry_context and codes&{'360','241','242','213','214'}) or (special_carbon and codes&{'213','214','220'}):
+                from disorder_auto import resolve as disorder_resolve
+                result['automatic_disorder']=disorder_resolve(base,out/'disorder',software,packet['AB_alerts'],chemistry_context,execute and policy['automatic_candidates'])
+                candidate=result['automatic_disorder'].get('working_candidate')
+                if candidate:
+                    result.update(status='disorder_candidate_comparison_ready',recommended_for_review={'paired':candidate,'basis':'Current-data symmetry / reviewed-graph chain candidate; inspect remaining chemical uncertainty before final delivery'},source_unchanged=all(sha(p)==audit['source_sha256'][ext] for ext,p in audit['files'].items()),seconds=round(time.perf_counter()-start,3))
+                    write_json(out/'result.json',result);return result
             # A donor alert may name only H. Include its existing parent in the local
             # geometry packet; otherwise a valid OH anchor would falsely look absent.
             parent_map={};parent=None
@@ -317,14 +326,17 @@ def resolve(directory,stem,validation,output,software,policy=None,execute=True):
 
 def from_finish(cfg,frozen,validation,output):
     policy=load_policy(cfg.get('ab_policy'))
-    return resolve(frozen,'model',validation,output,{k:cfg[k] for k in ['shelxl','platon']},policy,cfg.get('automatic_ab_trials',True))
+    context=cfg.get('chemistry_context')
+    if isinstance(context,str):context=json.loads(Path(context).read_text('utf-8-sig'))
+    return resolve(frozen,'model',validation,output,{k:cfg[k] for k in ['shelxl','platon']},policy,cfg.get('automatic_ab_trials',True),context)
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ['baseline','validation','profile','output']:p.add_argument('--'+name,required=True)
-    p.add_argument('--stem',default='model');p.add_argument('--policy');p.add_argument('--plan-only',action='store_true');a=p.parse_args()
+    p.add_argument('--stem',default='model');p.add_argument('--policy');p.add_argument('--chemistry-context');p.add_argument('--plan-only',action='store_true');a=p.parse_args()
     from pipeline_intake import verify_profile
     tools=verify_profile(json.loads(Path(a.profile).read_text('utf-8-sig')))
-    r=resolve(a.baseline,a.stem,a.validation,a.output,tools,load_policy(a.policy),not a.plan_only)
+    context=json.loads(Path(a.chemistry_context).read_text('utf-8-sig')) if a.chemistry_context else None
+    r=resolve(a.baseline,a.stem,a.validation,a.output,tools,load_policy(a.policy),not a.plan_only,context)
     print(json.dumps(r,ensure_ascii=False));return 2 if r['status']=='failed' else 0
 if __name__=='__main__':raise SystemExit(main())

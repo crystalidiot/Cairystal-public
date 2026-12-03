@@ -1,0 +1,45 @@
+# 更新记录 / Changelog
+
+日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
+
+## 2026-12-03 · 0.3.6-preview
+
+二维结构辅助路线明确用于普通小分子、盐、配合物、团簇和 MOF；原子齐全先匹配元素，缺少刚性片段再定位试修。补齐按日期的更新日志，并核对各下载包版本一致。
+
+General 2D-assisted routing: graph/element comparison for complete scoped models, anchored placement for missing rigid fragments across molecular and extended structures. Add dated release history and consistent package versions.
+
+## 2026-12-02 · 0.3.6-preview；本地更新，首次公开于此版本 / local update first published here
+
+新增 fragment-place：用独立理想片段、当前锚点和差值峰生成候选，检查周期碰撞并进行 SHELXL 对照；修正多行 RES 标题和等价对称平移处理。
+
+Add fragment-place: independent ideal geometry, current anchors/Q peaks, periodic clash checks and SHELXL trials; handle multiline RES headers and lattice-equivalent symmetry translations.
+
+## 2026-11-27 · 0.3.6-preview；本地更新，首次公开于此版本 / local update first published here
+
+轻原子比较前检查本次密度、热参数和局部几何，跳过低优先级 C/N/O 单点试修；保留强制比较、完整比较和证据不足时的回退。
+
+Triage C/N/O single-site comparisons using current density, displacement parameters and geometry, retaining forced/exhaustive comparisons and evidence-insufficient fallback.
+
+## 2026-11-26 · 0.3.5-preview
+
+修复文件已交付但顶层任务仍未完成的状态同步；恢复时核对最终 CIF、官网 PDF、中英文 Word 和原始 HKL，避免重复求解或上传。
+
+Synchronize completed delivery with the parent job; verify final CIF, official PDF, bilingual Word and original HKL before reusing outputs without re-solving or re-uploading.
+
+## 2026-11-26 · 0.3.4-preview
+
+统一入口、版本信息和主线/工具路线；合并重复 SOP，默认标准模式，保留显式快速模式。
+
+Unify entry point, release identity and mainline/tool map; consolidate SOP instructions, with standard mode by default and explicit fast mode.
+
+## 2026-11-25 · 0.3.3-preview
+
+集中比较本轮元素候选；按复核化学图续接加氢；完善报告交付衔接、快速模式预算和有界孪晶对照。
+
+Batch current-run element contrasts, continue hydrogen generation from reviewed chemistry, improve delivery handoffs, fast-mode budgets and bounded twin trials.
+
+## 2026-11-23 · 0.3.2-preview
+
+公开中英文技能与安装交接包；明确化学合理性优先，支持核验后的同任务报表复用，并保留结构警告诊断。
+
+Publish Chinese/English skills and installation/handoff packages; prioritize chemistry, allow verified same-job report reuse and retain structural-alert diagnosis.

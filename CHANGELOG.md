@@ -2,6 +2,12 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-03 · 0.3.7-preview
+
+将有依据的长链重建、同晶胞高对称筛查与镜面叔丁基候选接入主线；传递二维图映射，精修后核对特殊位置占有率。修复原始 HKL 前导空行、氢重建时序和碳标签问题。三例复测：镜面例改善，长链与团簇仍保留未解决问题。
+
+Connect bounded reviewed-chain reconstruction, same-cell symmetry tests and mirror tBu candidates to the mainline; carry current 2D mappings and audit special-site occupancy. Fix leading HKL blanks, H reconstruction order and carbon labels. Three reused-case retests: mirror model improved; chain and cluster remain partial.
+
 ## 2026-12-03 · 0.3.6-preview
 
 二维结构辅助路线明确用于普通小分子、盐、配合物、团簇和 MOF；原子齐全先匹配元素，缺少刚性片段再定位试修。补齐按日期的更新日志，并核对各下载包版本一致。

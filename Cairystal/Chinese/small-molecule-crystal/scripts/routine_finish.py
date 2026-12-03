@@ -294,6 +294,11 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
             plan['result_res_sha256']=sha(destination/'model.res');write_json(root/'atom_label_map.json',plan)
             return destination,gate,plan
         current,current_gate,naming=step('final_atom_numbering',number_model)
+        if cfg.get('chemistry_context'):
+            context=cfg['chemistry_context']
+            if isinstance(context,str):context=json.loads(Path(context).read_text('utf-8-sig'))
+            context=dict(context,mapping={k:naming['mapping'].get(v,naming['mapping'].get(v.upper(),v)) for k,v in context['mapping'].items()})
+            cfg['chemistry_context']=context;write_json(root/'chemical_context.json',context)
         state['atom_numbering']=naming
         review=remap_notes(review,naming['mapping']);state['effective_review']=review;save()
         max_updates=int(cfg.get('max_weight_updates',4))

@@ -2383,6 +2383,41 @@
         "references/adaptive-science.md"
       ],
       "example": "--base CURRENT --fragment fragment.json --output NEW --shelxl PATH_TO_SHELXL"
+    },
+    {
+      "id": "disorder-auto",
+      "group": "model",
+      "script": "disorder_auto.py",
+      "prefix": [],
+      "title": {
+        "zh-CN": "长链、特殊位置与镜面无序主线分支",
+        "en": "Chain, special-site and mirror disorder mainline"
+      },
+      "inputs": {
+        "zh-CN": "当前成套模型、profile、新目录；可选二维图当前映射和警告列表",
+        "en": "Current paired bundle, profile, fresh output; optional current 2D mapping and alerts"
+      },
+      "outputs": {
+        "zh-CN": "差值峰证据、短筛、完整对照、耗时与未入选记录",
+        "en": "Peak evidence, short screens, full comparisons, timings and deferred candidates"
+      },
+      "effects": {
+        "zh-CN": "新目录内生成假设并调用 SHELXL/PLATON；不上传、不采纳模型。",
+        "en": "Generate hypotheses and run SHELXL/PLATON in a new directory; no upload or adoption."
+      },
+      "requires": {
+        "zh-CN": "使用已配置 Python；具体科学包、原生软件/渲染器按本工具 --help 及环境说明检查。目录查询本身只需标准库。",
+        "en": "Use the configured Python; check this tool's dependencies/native programs/renderers via help and environment docs. Catalog lookup itself needs only the standard library."
+      },
+      "boundary": {
+        "zh-CN": "仅支持有依据的有限候选；镜面示范为叔丁基，未解决长链仍交科学判断",
+        "en": "Evidence-supported bounded candidates only; mirror implementation covers tBu, unresolved chains retain review"
+      },
+      "references": [
+        "references/disorder-mainline.md",
+        "references/disorder-mainline.en.md"
+      ],
+      "example": "--baseline CURRENT_BUNDLE --output NEW_COMPARISON --profile LOCAL_PROFILE.json --chemistry-context CONTEXT.json"
     }
   ]
 }

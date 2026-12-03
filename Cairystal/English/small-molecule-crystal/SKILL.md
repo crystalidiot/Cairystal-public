@@ -57,3 +57,5 @@ Completed delivery automatically refreshes the parent job; see [state recovery](
 For a known rigid fragment with missing heavy atoms, `fragment-place` combines independent ideal geometry, current anchors and Q peaks before native trial refinement. This is local placement, not whole-cell global solution. See [fragment placement](references/fragment-placement.md).
 
 For a supplied 2D structure, use [known-structure routing](references/known-structure-routing.md) for ordinary molecules as well as coordination, clusters and MOFs. Prefer graph/element comparison when scoped sites are present; use `fragment-place` for an incomplete rigid fragment with trustworthy anchors. A molecular drawing does not automatically define the asymmetric-unit composition.
+
+Use bounded `disorder-auto` comparisons for reviewed-chain short bonds and supported special-site/mirror tBu hypotheses, then rerun scientific review. Normal chains skip; zero AB is not acceptance. See [disorder mainline](references/disorder-mainline.en.md).

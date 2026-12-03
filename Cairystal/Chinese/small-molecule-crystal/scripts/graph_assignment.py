@@ -208,6 +208,8 @@ def run_pipeline(root,state,a):
                         result.update(status='needs_review',reason='Native hydrogen sites or UNIT disagree with the recorded plan')
                         return result
                     result.update(hydrogen_handling='refined',finish_stage=result['hydrogen_stage'])
+            context_stage=root/'session/stages'/result.get('finish_stage',selected['stage'])
+            write_json(context_stage/'chemical_context.json',{'schema':1,'origin':'supplied_2d','graph':graph,'mapping':selected['mapping'],'hkl_sha256':sha(context_stage/'model.hkl'),'basis':'Current-run graph matching; no reference coordinates'})
         return result
     except (ValueError,KeyError,TypeError) as exc:
         result.update(status='needs_review',reason=str(exc));return result

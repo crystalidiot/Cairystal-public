@@ -1,15 +1,15 @@
 {
   "date": "2026-12-03",
-  "release": "0.3.6-preview",
-  "engine": "ordinary_fragment_20261203_01",
+  "release": "0.3.7-preview",
+  "engine": "disorder_mainline_20261203_01",
   "distribution_tests": {
     "Chinese": {
-      "tests": 1379,
+      "tests": 1394,
       "success": true,
       "failures": 0,
       "errors": 0,
       "initial_suite": {
-        "tests": 1379,
+        "tests": 1394,
         "failures": 0,
         "errors": 5,
         "success": false,
@@ -21,40 +21,24 @@
           "test_unexpected_host_rejected (test_crystal_console.HTTPTests.test_unexpected_host_rejected)",
           "test_writes_require_origin_and_token (test_crystal_console.HTTPTests.test_writes_require_origin_and_token)"
         ],
-        "seconds": 146.00743019999936
+        "seconds": 170.25715880002826
       },
       "loopback_retry": {
         "tests": 5,
         "success": true,
         "failures": 0,
         "errors": 0,
-        "seconds": 1.7097159000113606,
+        "seconds": 1.879188199993223,
         "scope": "Only temporary 127.0.0.1 HTTP fixture; no customer data or external upload"
-      },
-      "focused": {
-        "tests": 108,
-        "failures": 0,
-        "errors": 0,
-        "success": true,
-        "seconds": 25.274689099984244,
-        "modules": [
-          "test_known_structure_routing",
-          "test_model_strategy",
-          "test_fragment_placement",
-          "test_initial_model_review",
-          "test_native_continuation",
-          "test_coordinator_completion",
-          "test_unified_entry"
-        ]
       }
     },
     "English": {
-      "tests": 1379,
+      "tests": 1394,
       "success": true,
       "failures": 0,
       "errors": 0,
       "initial_suite": {
-        "tests": 1379,
+        "tests": 1394,
         "failures": 0,
         "errors": 5,
         "success": false,
@@ -66,65 +50,67 @@
           "test_unexpected_host_rejected (test_crystal_console.HTTPTests.test_unexpected_host_rejected)",
           "test_writes_require_origin_and_token (test_crystal_console.HTTPTests.test_writes_require_origin_and_token)"
         ],
-        "seconds": 136.09793729998637
+        "seconds": 165.69902850000653
       },
       "loopback_retry": {
         "tests": 5,
         "success": true,
         "failures": 0,
         "errors": 0,
-        "seconds": 2.014984600013122,
+        "seconds": 1.5255564000690356,
         "scope": "Only temporary 127.0.0.1 HTTP fixture; no customer data or external upload"
-      },
-      "focused": {
-        "tests": 108,
-        "failures": 0,
-        "errors": 0,
-        "success": true,
-        "seconds": 24.329820799990557,
-        "modules": [
-          "test_known_structure_routing",
-          "test_model_strategy",
-          "test_fragment_placement",
-          "test_initial_model_review",
-          "test_native_continuation",
-          "test_coordinator_completion",
-          "test_unified_entry"
-        ]
       }
     }
   },
   "runtime_python_matches_tested_source": true,
   "license_and_third_party_assets_unchanged": true,
-  "new_routing_tests": 11,
-  "native_controlled_recovery": [
+  "new_disorder_tests": 15,
+  "native_development_retest": [
     {
-      "fixture": "ring_three_anchors",
-      "route": "fragment-place",
-      "seconds": 3.972267000004649,
-      "R1_baseline": 0.1607,
-      "R1_trial": 0.0774,
-      "retained_template_geometry": true,
-      "input_hashes_unchanged": true,
-      "AB": null,
-      "scope": "Controlled recovery on own prior generated model, not a fresh blind solve",
-      "official_submission": false
+      "category": "F54",
+      "status": "partial_model",
+      "R1_before": 0.076,
+      "R1_after": 0.076,
+      "local_AB": {
+        "A": 2,
+        "B": 4
+      },
+      "automatic_branch_seconds": 12.01315239991527,
+      "model_correctness": "not_established"
     },
     {
-      "fixture": "tetrahedron_two_anchors",
-      "route": "fragment-place",
-      "seconds": 1.5707364999689162,
-      "R1_baseline": 0.293,
-      "R1_trial": 0.0761,
-      "retained_template_geometry": true,
-      "input_hashes_unchanged": true,
-      "AB": null,
-      "scope": "Controlled recovery on own prior generated model, not a fresh blind solve",
-      "official_submission": false
+      "category": "MOF03",
+      "status": "partial_model",
+      "R1_before": 0.0712,
+      "R1_after": 0.0536,
+      "local_AB": {
+        "A": 0,
+        "B": 2
+      },
+      "automatic_branch_seconds": 15.022039200062864,
+      "model_correctness": "not_established"
+    },
+    {
+      "category": "CL08",
+      "status": "partial_model",
+      "R1_before": 0.0595,
+      "R1_after": 0.0595,
+      "local_AB": {
+        "A": 2,
+        "B": 9
+      },
+      "automatic_branch_seconds": 1.143190799979493,
+      "model_correctness": "not_established"
     }
   ],
+  "actual_ab_mainline": {
+    "status": "disorder_candidate_comparison_ready",
+    "seconds": 15.325,
+    "source_unchanged": true
+  },
   "new_official_upload": false,
-  "new_blind_solve": false,
+  "fresh_raw_solves": 3,
+  "unseen_external_test": false,
   "token_measured": false,
-  "scope": "Software regressions and controlled fragment recovery on previously generated models; no private specimen data in distribution."
+  "scope": "Software regressions and fresh re-solving of three reused development inputs without reference models; local validation only, no private specimen data in distribution."
 }

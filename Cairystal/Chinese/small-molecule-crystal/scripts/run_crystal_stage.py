@@ -46,7 +46,19 @@ def run(args):
         working_hkl=out/f'{stem}.hkl'
         shutil.copy2(hkl,working_hkl)
         record['hkl_preflight'],record['hkl_format_reused']=staged_hkl_check(hkl,working_hkl,hashes[str(hkl)])
-        if not record['hkl_preflight']['standard_layout_recognized']:raise ValueError('Unrecognized HKLF 4 layout; original reflections preserved')
+        raw=working_hkl.read_bytes();lines=raw.splitlines(keepends=True);leading=0
+        while leading<len(lines) and not lines[leading].strip():leading+=1
+        if leading:
+            # SHELX may interpret a leading empty record as end-of-data. Do not
+            # touch observations, internal records or the original input file.
+            derived=b''.join(lines[leading:])
+            (out/'original_input.hkl').write_bytes(raw);working_hkl.write_bytes(derived)
+            from inspect_case import reflection_stats
+            checked=reflection_stats(working_hkl)
+            if not checked['standard_layout_recognized'] or checked.get('routine_hkl4_issue'):raise ValueError('Blank-prefix removal did not produce an unambiguous HKLF 4 stream')
+            record['derived_hkl']={'reason':'SHELX leading-empty-record compatibility','leading_blank_records_removed':leading,'source_sha256':hashes[str(hkl)],'working_sha256':sha(working_hkl),'reflections_omitted':0,'reflection_count':checked['standard_record_count']}
+            record['hkl_preflight_after_normalization']=checked
+        elif not record['hkl_preflight']['standard_layout_recognized']:raise ValueError('Unrecognized HKLF 4 layout; original reflections preserved')
         shutil.copy2(ins,out/f'{stem}.ins')
         if fab:shutil.copy2(fab,out/f'{stem}.fab')
         command=[executable,stem]

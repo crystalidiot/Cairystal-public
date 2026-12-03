@@ -115,6 +115,14 @@ def autofinish(root,state,a):
     checked(root,state);folder=root/(identifier(a.name)+'_rules');folder.mkdir(exist_ok=False)
     evidence,path=timed(root,state,'scientific_rules',lambda:review_current(root,state,a.source,folder,execution_mode=getattr(a,'execution_mode','standard')),{'source':a.source})
     state['rule_review']={'status':evidence['status'],'record':str(folder/'scientific_rules.json'),'findings':evidence['findings']}
+    if path is None:
+        from disorder_auto import mainline_trial
+        candidate=timed(root,state,'bounded_disorder',lambda:mainline_trial(root,state,a.source,folder/'disorder'),{'source':a.source})
+        state['automatic_disorder']=candidate
+        if candidate.get('stage'):
+            a.source=candidate['stage'];second=folder/'candidate_review';second.mkdir()
+            evidence,path=timed(root,state,'disorder_scientific_rules',lambda:review_current(root,state,a.source,second,execution_mode=getattr(a,'execution_mode','standard')),{'source':a.source})
+            state['rule_review']={'status':evidence['status'],'record':str(second/'scientific_rules.json'),'findings':evidence['findings']}
     if path is None:state['status']='needs_scientific_review';save(root,state);return
     a.review=str(path);finish(root,state,a)
     complete_report_qa(root,state,a)
@@ -162,6 +170,7 @@ def finish(root,state,a):
         zh+=' 存在先前聊天信息，不属于完全未知样品盲测。';en+=' Prior conversational exposure prevents describing this as a fully naive blind test.'
     config={'collect_reports_with_alerts':True,'candidate':str(root/'session'/args.name),'stem':'model',**tools,'renderer':profile['renderer'],'timeout':a.timeout,'max_weight_updates':a.max_weight_updates,'execution_mode':getattr(a,'execution_mode','standard'),
             'review':{'chemistry_and_h_reviewed':True,'basis':review['basis'],'review_mode':review.get('review_mode'),'bilingual_notes':{'zh':{'provenance':zh},'en':{'provenance':en}}}}
+    if (stage/'chemical_context.json').is_file():config['chemistry_context']=read(stage/'chemical_context.json')
     raw_hkl=state.get('intake',{}).get('inputs',{}).get('hkl',{}).get('path')
     data_dir=state.get('data_directory') or (str(Path(raw_hkl).parent) if raw_hkl else None)
     if data_dir:config['data_dir']=data_dir

@@ -68,7 +68,8 @@
         "chemistry-screen",
         "hydrogen-continue",
         "model-strategy",
-        "fragment-place"
+        "fragment-place",
+        "disorder-auto"
       ],
       "source": [
         "scripts/graph_assignment.py",
