@@ -17,7 +17,7 @@ The launcher supplies the pinned profile. Other machines can call `scripts/compl
 ## Availability and review are different
 Explicit PLATON missing-check.def errors are recorded as unavailable, with null local counts and original logs. Only this narrow availability case may proceed to the independent official route; arbitrary parse, hash or numerical failures remain errors. Use the existing HTTP submission script first. A local rules-file problem is not evidence of an IUCr website problem. Do not repeatedly replay an uncertain upload; recover saved official URLs through `iucr_validation.py recover`.
 
-Remaining AB/965 findings stay in the decision packet and report limitations. Diagnostic reports can be generated for a consistent, numerically admissible candidate before all AB are solved. Automatic report QA still requires scientific review for AB; generating those files is not acceptance. Correct the model in a new version, then validate the exact changed CIF again.
+Remaining AB/965 findings stay in the decision packet and report limitations. Diagnostic reports can be generated for a consistent, numerically admissible candidate before all AB are solved. Report QA records AB separately as pending scientific review; it does not block packaging of an otherwise consistent diagnostic delivery. Generating those files is not scientific acceptance. Correct the model in a new version, then validate the exact changed CIF again.
 
 ## Concrete completion check
 ```text
@@ -58,3 +58,5 @@ Install the optional Python package with the interpreter that runs Cairystal: `p
 Only an explicit refusal (HTTP 403) from the ordinary form or its exact upload endpoint is eligible. The browser uses the authorized byte snapshot, the full structure-factor option, PDF, and a single submit. A timeout, authentication request, challenge, rate limit or uncertain submission requires review. After a receipt, resume report GETs with `recover-checkcif --directory OFFICIAL_DIRECTORY`. The normal delivery step continues with both Word reports.
 
 中文安装说明：在 Cairystal 使用的 Python 环境中安装上述 Playwright 包。Windows 默认使用本机 Edge 和临时窗口。上传记录位于本次交付目录的 official/submission.json，包含提交路线、CIF 指纹、回执和下载记录。已收到回执时，凭回执恢复下载即可。
+
+For an already sealed delivery, use the [lean export path](lean-delivery.md) instead of rerunning the completeness checker, report QA, renderer or official submission.

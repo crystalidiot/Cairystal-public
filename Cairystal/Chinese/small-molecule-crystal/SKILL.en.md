@@ -59,3 +59,5 @@ For a known rigid fragment with missing heavy atoms, `fragment-place` combines i
 For a supplied 2D structure, use [known-structure routing](references/known-structure-routing.md) for ordinary molecules as well as coordination, clusters and MOFs. Prefer graph/element comparison when scoped sites are present; use `fragment-place` for an incomplete rigid fragment with trustworthy anchors. A molecular drawing does not automatically define the asymmetric-unit composition.
 
 Use bounded `disorder-auto` comparisons for reviewed-chain short bonds and supported special-site/mirror tBu hypotheses, then rerun scientific review. Normal chains skip; zero AB is not acceptance. See [disorder mainline](references/disorder-mainline.en.md).
+
+Use [lean delivery](references/lean-delivery.en.md): `run export` reuses sealed files without resolving, uploading or rebuilding reports. Preserve AB as scientific findings rather than file-packaging failures.

@@ -97,7 +97,7 @@ def check_document(docx,pdf,page_images):
 def run(delivery_root,output):
     started=time.perf_counter();document_timings={}
     root=Path(delivery_root);read=lambda p:json.loads(Path(p).read_text('utf-8-sig'));record=read(root/'result.json');manifest=read(root/'qa/render_manifest.json');build=read(root/'qa/report_build.json')
-    findings=[];results={}
+    findings=[];scientific_findings=[];results={}
     if not build.get('same_numeric_tables'):findings.append('Bilingual numerical table equality missing')
     for job in manifest['jobs']:
         for p in job['pages']:
@@ -112,13 +112,13 @@ def run(delivery_root,output):
     official_pdf=root/'delivery/IUCr_checkCIF.pdf'
     parsed=parse_official_text('\n'.join(p.extract_text() or '' for p in PdfReader(official_pdf).pages))
     if parsed['counts']!=record['official']['counts']:findings.append('Official alert counts differ')
-    if parsed['counts']['A'] or parsed['counts']['B']:findings.append('Official A/B requires scientific review')
+    if parsed['counts']['A'] or parsed['counts']['B']:scientific_findings.append('Official A/B requires scientific review; diagnostic file delivery may continue')
     stem=check_stem(record.get('stem','model'))
     if sha(root/'frozen'/f'{stem}.cif')!=record['official']['cif_sha256']:findings.append('Official result is not for the frozen CIF')
     for name,digest in record['delivery_seal'].items():
         if sha(root/'delivery'/name)!=digest:findings.append('Delivery changed: '+name)
     result={'status':'needs_review' if findings or any(r['status']!='automatic_checks_passed' for r in results.values()) else 'automatic_checks_passed','at':utc_now(),'findings':findings,'documents':results,'official_counts':parsed['counts'],'delivery_hashes':record['delivery_seal'],'render_manifest_sha256':sha(root/'qa/render_manifest.json'),'visual_review_performed':False,'AI_calls':0,'scope':'PDF glyph/page/image/table-edge geometry; DOCX source-character preservation; paired bilingual numerical tables; fresh official PDF structure-factor confirmation and A/B counts. This does not assess aesthetics, semantic correctness of figure labels or scientific identity.'}
-    result.update(rule_version='20261106-02',implementation_sha256=sha(__file__),elapsed_s=round(time.perf_counter()-started,6),document_timings_s=document_timings,geometry_index='exact_x_range_v1')
+    result.update(rule_version='20261204-01',implementation_sha256=sha(__file__),elapsed_s=round(time.perf_counter()-started,6),document_timings_s=document_timings,geometry_index='exact_x_range_v1',scientific_findings=scientific_findings,scientific_review_required=bool(scientific_findings),scientific_acceptance='not_established_by_report_qa')
     write_json(output,result);return result
 
 def main():

@@ -1,5 +1,5 @@
 """Publish verified deliverables to the specimen folder without changing model bytes."""
-import argparse,json,shutil,sys,uuid
+import argparse,json,shutil,sys,uuid,hashlib,os
 from datetime import datetime
 from pathlib import Path
 from crystal_runtime import sha,write_json,utc_now,check_stem
@@ -17,21 +17,17 @@ def publish(run,data_dir):
     record=json.loads((root/'result.json').read_text('utf-8-sig'))
     if record.get('status') not in {'delivery_complete_needs_scientific_review','customer_export_failed'}:
         raise ValueError('Finalize and review the delivery before customer export')
-    from delivery_contract import require
-    stem=check_stem(record.get('stem','model'));require(root,stem)
-    sealed=record.get('delivery_seal') or {}
+    from delivery_reuse import verified_seal
+    stem=check_stem(record.get('stem','model'))
     required=[f'{stem}.cif','IUCr_checkCIF.pdf','晶体学报表_中文.docx','Crystallographic_Report_EN.docx']
-    if any(n not in sealed for n in required):raise ValueError('Required final files are not sealed')
-    hashes={}
-    for name,digest in sealed.items():
-        if Path(name).name!=name or name in {'.','..'}:raise ValueError('Invalid sealed filename')
-        p=unlinked(source/name)
-        if not p.is_file() or sha(p)!=digest:raise ValueError('Sealed delivery changed: '+name)
-        hashes[name]=digest
-    sums=unlinked(source/'SHA256SUMS.json')
-    if json.loads(sums.read_text('utf-8'))!=sealed:raise ValueError('Delivery checksum manifest differs')
-    hashes[sums.name]=sha(sums)
-    receipt_path=root/'customer_delivery.json'
+    hashes=verified_seal(root,record)
+    legacy=root/'customer_delivery.json'
+    key=hashlib.sha256(os.path.normcase(str(data.resolve())).encode('utf-8')).hexdigest()
+    receipts=unlinked(root/'exports');receipts.mkdir(exist_ok=True)
+    receipt_path=unlinked(receipts/(key+'.json'))
+    if not receipt_path.exists() and legacy.exists():
+        old=json.loads(legacy.read_text('utf-8'))
+        if old.get('data_directory')==str(data):receipt_path=legacy
     def completed(info):
         record.update(status='delivery_complete_needs_scientific_review',customer_delivery=info,customer_notice=info['notice'])
         record.pop('customer_export_error',None)
@@ -58,7 +54,7 @@ def publish(run,data_dir):
     try:
         for name,digest in hashes.items():
             shutil.copy2(source/name,pending/name)
-            if sha(pending/name)!=digest or sha(source/name)!=digest:raise ValueError('Copy hash mismatch: '+name)
+            if sha(pending/name)!=digest:raise ValueError('Copy hash mismatch: '+name)
         info['files']={key:str(target/name) for key,name in zip(['final_cif','official_checkcif_pdf','word_zh','word_en'],required)}
         info['notice']='最终 CIF、IUCr 官网 checkCIF PDF 和中英文 Word 晶体学表已保存至：'+str(target)+'。'
         if info['AB_alerts']:info['notice']+=' 仍有 A/B 警告，具体内容请查看官网报告。'
@@ -70,6 +66,7 @@ def publish(run,data_dir):
         if target.exists():raise ValueError('Destination appeared during export; retained pending copy, no overwrite')
         pending.rename(target)
         write_json(receipt_path,info)
+        if not legacy.exists():write_json(legacy,info)
         return completed(info)
     except Exception as exc:
         write_json(root/'customer_delivery_attempt.json',dict(info,status='failed',error=str(exc),retained_pending=str(pending)))

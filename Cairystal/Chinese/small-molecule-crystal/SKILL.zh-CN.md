@@ -57,3 +57,5 @@ python -B cairystal.py run TOOL -- --help
 有二维结构式时，普通小分子也使用[已知结构辅助路线](references/known-structure-routing.md)：原子齐全先匹配元素；缺少已知刚性片段且有可信锚点时用 `fragment-place`。二维图不等于整不对称单元组成，材料类别不是启用条件。
 
 长链异常短键、特殊位置和镜面叔丁基先走一次有界 `disorder-auto` 候选比较，再回科学复核；正常链跳过，不因零 A/B 采纳。见[自动无序分支](references/disorder-mainline.md)。
+
+文件整理采用[一次检查后直接交付](references/lean-delivery.md)：已封存文件用 `run export` 复用；不重新解结构、上传或生成报表。AB 保留为科学问题，不阻断诊断文件的整理交付。

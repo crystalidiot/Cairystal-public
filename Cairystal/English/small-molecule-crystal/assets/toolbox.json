@@ -2418,6 +2418,41 @@
         "references/disorder-mainline.en.md"
       ],
       "example": "--baseline CURRENT_BUNDLE --output NEW_COMPARISON --profile LOCAL_PROFILE.json --chemistry-context CONTEXT.json"
+    },
+    {
+      "id": "export",
+      "group": "delivery",
+      "script": "customer_delivery.py",
+      "prefix": [],
+      "title": {
+        "zh-CN": "直接导出已封存文件",
+        "en": "Export existing sealed deliverables"
+      },
+      "inputs": {
+        "zh-CN": "已完成 DELIVERY_RUN 和已存在的目标数据目录",
+        "en": "Completed DELIVERY_RUN and existing target data directory"
+      },
+      "outputs": {
+        "zh-CN": "目标 Cairystal 文件夹和逐目标回执",
+        "en": "Target Cairystal folder and destination-bound receipt"
+      },
+      "effects": {
+        "zh-CN": "核对后复制文件；不求解、不渲染、不上传",
+        "en": "Verify and copy; no solve, rendering or upload"
+      },
+      "requires": {
+        "zh-CN": "使用已配置 Python；具体科学包、原生软件/渲染器按本工具 --help 及环境说明检查。目录查询本身只需标准库。",
+        "en": "Use the configured Python; check this tool's dependencies/native programs/renderers via help and environment docs. Catalog lookup itself needs only the standard library."
+      },
+      "boundary": {
+        "zh-CN": "只复用已封存成品；保留全部警告，不表示科学确证",
+        "en": "Sealed completed artifacts only; preserve every alert, no scientific acceptance claim"
+      },
+      "references": [
+        "references/lean-delivery.md",
+        "references/lean-delivery.en.md"
+      ],
+      "example": "--run DELIVERY_RUN --data-dir TARGET_DATA_DIR"
     }
   ]
 }

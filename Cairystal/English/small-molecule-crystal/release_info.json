@@ -1,17 +1,16 @@
 {
   "schema": 1,
-  "release_id": "disorder_mainline_20261203_01",
-  "previous_release": "ordinary_fragment_20261203_01",
-  "tools": 69,
+  "release_id": "lean_delivery_20261204_01",
+  "previous_release": "disorder_mainline_20261203_01",
+  "tools": 70,
   "status": "tested_local_preview",
   "default_skill_route": "autorun",
   "standard_mode_preserved": true,
   "scientific_acceptance": "not_automatic",
   "changes": [
-    "Bounded reviewed-chain torsion reconstruction and failure retention",
-    "Measured same-cell symmetry and mirror tBu configuration comparisons with occupancy audit",
-    "Mainline chemical-context handoff and one bounded re-review branch",
-    "Preserve raw HKL when normalizing leading blank records for native tools"
+    "Reuse sealed deliverables for organization without re-running scientific programs or reports",
+    "One source fingerprint pass plus verified copy, with separate idempotent destination receipts",
+    "Separate AB scientific findings from report-layout/packaging failures"
   ],
   "available_modes": [
     "standard",
@@ -20,20 +19,14 @@
   "version_source": "release_info.json",
   "workflow_source": "assets/console/workflow-data.json",
   "verification": {
-    "status": "completed_with_limited_scientific_scope",
-    "new_tests": 15,
-    "offline_tests": 1394,
-    "fresh_development_cases": 3,
-    "reference_models_read": false,
+    "status": "completed_packaging_scope",
+    "targeted_software_tests": 130,
+    "existing_real_deliveries_tested": 2,
+    "fresh_solutions": 0,
     "official_upload_this_change": false,
     "token_usage_measured": false,
-    "previous_stable_preserved": true,
-    "known_limitations": [
-      "Chain reconstruction did not resolve the tested chain",
-      "Mirror example remains a partial model with guest/H and presentation alerts",
-      "Not generic automation for all special positions"
-    ]
+    "previous_stable_preserved": true
   },
-  "distribution_version": "0.3.7-preview",
-  "distribution_note": "Public academic preview; no specimen inputs or models included."
+  "distribution_version": "0.3.8-preview",
+  "distribution_note": "Public academic preview; code and instructions only, no specimen data."
 }

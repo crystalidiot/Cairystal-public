@@ -2,6 +2,12 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-04 · 0.3.8-preview
+
+已完成产物用 export 直接整理：一次源文件指纹核对、复制后核对，支持多个目标和同目标重复调用。无需重解、重传、重建报表或反复逐页检查。AB 单列为科学问题，正常交付诊断文件；内容/对应关系/版面错误仍需处理。两套既有真实交付的整理实测约 0.90–0.94 秒降到 0.38–0.39 秒；仅为文件整理耗时，不是结构解析全流程加速。
+
+Export completed sealed artifacts directly with one source-hash pass and verified copies; independent destination receipts support repeat exports. No repeated solve, upload, report generation or unchanged-page review. Preserve AB as scientific findings while delivering diagnostic files; integrity/content/layout errors still require correction. Two existing real deliveries took about 0.90–0.94 s before and 0.38–0.39 s after for export only, not total refinement.
+
 ## 2026-12-03 · 0.3.7-preview
 
 将有依据的长链重建、同晶胞高对称筛查与镜面叔丁基候选接入主线；传递二维图映射，精修后核对特殊位置占有率。修复原始 HKL 前导空行、氢重建时序和碳标签问题。三例复测：镜面例改善，长链与团簇仍保留未解决问题。

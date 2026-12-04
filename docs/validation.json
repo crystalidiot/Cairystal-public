@@ -1,116 +1,47 @@
 {
-  "date": "2026-12-03",
-  "release": "0.3.7-preview",
-  "engine": "disorder_mainline_20261203_01",
+  "date": "2026-12-04",
+  "release": "0.3.8-preview",
+  "engine": "lean_delivery_20261204_01",
   "distribution_tests": {
     "Chinese": {
-      "tests": 1394,
       "success": true,
-      "failures": 0,
-      "errors": 0,
-      "initial_suite": {
-        "tests": 1394,
-        "failures": 0,
-        "errors": 5,
-        "success": false,
-        "failure_tests": [],
-        "error_tests": [
-          "test_built_assets_local_and_present (test_crystal_console.HTTPTests.test_built_assets_local_and_present)",
-          "test_private_api_requires_cookie_even_when_encoded (test_crystal_console.HTTPTests.test_private_api_requires_cookie_even_when_encoded)",
-          "test_real_registration_and_utf8_download (test_crystal_console.HTTPTests.test_real_registration_and_utf8_download)",
-          "test_unexpected_host_rejected (test_crystal_console.HTTPTests.test_unexpected_host_rejected)",
-          "test_writes_require_origin_and_token (test_crystal_console.HTTPTests.test_writes_require_origin_and_token)"
-        ],
-        "seconds": 170.25715880002826
-      },
-      "loopback_retry": {
-        "tests": 5,
-        "success": true,
-        "failures": 0,
-        "errors": 0,
-        "seconds": 1.879188199993223,
-        "scope": "Only temporary 127.0.0.1 HTTP fixture; no customer data or external upload"
-      }
+      "tests": 130,
+      "scope": "targeted delivery/report regressions"
     },
     "English": {
-      "tests": 1394,
       "success": true,
-      "failures": 0,
-      "errors": 0,
-      "initial_suite": {
-        "tests": 1394,
-        "failures": 0,
-        "errors": 5,
-        "success": false,
-        "failure_tests": [],
-        "error_tests": [
-          "test_built_assets_local_and_present (test_crystal_console.HTTPTests.test_built_assets_local_and_present)",
-          "test_private_api_requires_cookie_even_when_encoded (test_crystal_console.HTTPTests.test_private_api_requires_cookie_even_when_encoded)",
-          "test_real_registration_and_utf8_download (test_crystal_console.HTTPTests.test_real_registration_and_utf8_download)",
-          "test_unexpected_host_rejected (test_crystal_console.HTTPTests.test_unexpected_host_rejected)",
-          "test_writes_require_origin_and_token (test_crystal_console.HTTPTests.test_writes_require_origin_and_token)"
-        ],
-        "seconds": 165.69902850000653
-      },
-      "loopback_retry": {
-        "tests": 5,
-        "success": true,
-        "failures": 0,
-        "errors": 0,
-        "seconds": 1.5255564000690356,
-        "scope": "Only temporary 127.0.0.1 HTTP fixture; no customer data or external upload"
-      }
+      "tests": 130,
+      "scope": "same targeted regressions; runtime Python identical"
     }
   },
-  "runtime_python_matches_tested_source": true,
-  "license_and_third_party_assets_unchanged": true,
-  "new_disorder_tests": 15,
-  "native_development_retest": [
+  "existing_real_deliveries": 2,
+  "fresh_solves": 0,
+  "new_official_upload": false,
+  "new_report_generation": false,
+  "export_measurements": [
     {
-      "category": "F54",
-      "status": "partial_model",
-      "R1_before": 0.076,
-      "R1_after": 0.076,
-      "local_AB": {
-        "A": 2,
-        "B": 4
-      },
-      "automatic_branch_seconds": 12.01315239991527,
-      "model_correctness": "not_established"
+      "case": "V26",
+      "version": "old",
+      "seconds": 0.9362711000012496
     },
     {
-      "category": "MOF03",
-      "status": "partial_model",
-      "R1_before": 0.0712,
-      "R1_after": 0.0536,
-      "local_AB": {
-        "A": 0,
-        "B": 2
-      },
-      "automatic_branch_seconds": 15.022039200062864,
-      "model_correctness": "not_established"
+      "case": "V26",
+      "version": "new",
+      "seconds": 0.3840632999999798
     },
     {
-      "category": "CL08",
-      "status": "partial_model",
-      "R1_before": 0.0595,
-      "R1_after": 0.0595,
-      "local_AB": {
-        "A": 2,
-        "B": 9
-      },
-      "automatic_branch_seconds": 1.143190799979493,
-      "model_correctness": "not_established"
+      "case": "M93",
+      "version": "new",
+      "seconds": 0.39392769999903976
+    },
+    {
+      "case": "M93",
+      "version": "old",
+      "seconds": 0.8966614000000845
     }
   ],
-  "actual_ab_mainline": {
-    "status": "disorder_candidate_comparison_ready",
-    "seconds": 15.325,
-    "source_unchanged": true
-  },
-  "new_official_upload": false,
-  "fresh_raw_solves": 3,
-  "unseen_external_test": false,
-  "token_measured": false,
-  "scope": "Software regressions and fresh re-solving of three reused development inputs without reference models; local validation only, no private specimen data in distribution."
+  "AB_scientific_flags_preserved": true,
+  "license_and_third_party_assets_unchanged": true,
+  "token_count": null,
+  "scope": "File-organization optimization only. No new structural accuracy or end-to-end speed claim."
 }

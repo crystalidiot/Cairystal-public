@@ -132,7 +132,7 @@ def complete_report_qa(root,state,a):
     if state['status']!='awaiting_visual_review':return
     dr=Path(state['finish_root'])/'delivery_run';qa_path=dr/'automatic_qa.json'
     qa=timed(root,state,'automated_report_qa',lambda:automated_qa(dr,qa_path),{'delivery':str(dr)})
-    state['automatic_report_qa']={'status':qa['status'],'record':str(qa_path),'flagged_pages':{lang:[p['number'] for p in v['pages'] if p['issues']] for lang,v in qa['documents'].items()},'findings':qa['findings']}
+    state['automatic_report_qa']={'status':qa['status'],'record':str(qa_path),'flagged_pages':{lang:[p['number'] for p in v['pages'] if p['issues']] for lang,v in qa['documents'].items()},'findings':qa['findings'],'scientific_findings':qa.get('scientific_findings',[]),'scientific_review_required':qa.get('scientific_review_required',False)}
     if qa['status']!='automatic_checks_passed':state['status']='needs_report_review';save(root,state);return
     state['status']='awaiting_visual_review';a.automatic_qa=str(qa_path);a.review_note='Automated exact-file consistency and measured PDF/DOCX layout rules passed. No actual visual inspection claimed; scientific identity and original processing validity remain unestablished.'
     a.reviewed_zh=a.reviewed_en=a.reviewed_official=False
@@ -204,7 +204,8 @@ def finish(root,state,a):
     save(root,state)
 
     # Reviewed manual and automatic chemistry enter the same exact-file report
-    # QA/export path. AB or layout findings still stop this continuation.
+    # QA/export path. Layout/integrity findings stop packaging; AB stays visible
+    # as scientific review, without blocking delivery of diagnostic reports.
     complete_report_qa(root,state,a)
 
 def deliver(root,state,a):
