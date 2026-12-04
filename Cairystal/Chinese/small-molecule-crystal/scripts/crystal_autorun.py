@@ -97,7 +97,7 @@ def capture(root,state,source,role):
 def create(config,output,execution_mode=None):
     config=regular(unlinked(config));cfg=read(config)
     if execution_mode is not None:cfg['execution_mode']=execution_mode
-    allowed={'schema','case_id','data_dir','profile','elements','stem','specimen','graph','donor_basis','deliver','authorize_iucr_upload','prior_conversation_exposure','max_candidates','max_weight_updates','timeout','intake_state','ab_policy','solver_fallback','execution_mode'}
+    allowed={'schema','case_id','data_dir','profile','elements','stem','specimen','graph','donor_basis','deliver','authorize_iucr_upload','prior_conversation_exposure','max_candidates','max_weight_updates','timeout','intake_state','ab_policy','solver_fallback','execution_mode','include_viewer'}
     from execution_mode import options
     cfg=options(cfg)
     if set(cfg)-allowed:raise ValueError('Unknown config keys: '+str(sorted(set(cfg)-allowed)))
@@ -108,7 +108,7 @@ def create(config,output,execution_mode=None):
     if not isinstance(cfg['elements'],list) or not cfg['elements']:raise ValueError('Explicit element list is required')
     if cfg.get('donor_basis') is not None and not isinstance(cfg['donor_basis'],str):
         raise ValueError('The H/protonation basis must be text')
-    for k in ['deliver','authorize_iucr_upload','prior_conversation_exposure']:
+    for k in ['deliver','authorize_iucr_upload','prior_conversation_exposure','include_viewer']:
         if k in cfg and not isinstance(cfg[k],bool):raise ValueError(k+' must be a boolean')
     for k,default,lo,hi in [('max_candidates',6,1,6),('max_weight_updates',4,0,6)]:
         value=cfg.get(k,default)
@@ -307,6 +307,7 @@ def arguments(root,state,action,source=None):
     elif action=='finish':
         cmd+=['autofinish','--run',str(root/'pipeline'),'--source',source,'--name','auto_finish','--max-weight-updates',str(cfg['max_weight_updates']),'--timeout',str(cfg['timeout'])]
         if cfg.get('execution_mode')=='fast':cmd+=['--execution-mode','fast']
+        if cfg.get('include_viewer'):cmd+=['--include-viewer']
         if cfg.get('ab_policy'):cmd+=['--ab-policy',cfg['ab_policy']]
         if not cfg['deliver']:cmd+=['--local-only']
         if cfg['deliver'] and cfg['authorize_iucr_upload']:

@@ -1,16 +1,18 @@
 {
   "schema": 1,
-  "release_id": "lean_delivery_20261204_01",
-  "previous_release": "disorder_mainline_20261203_01",
+  "release_id": "streamlined_mainline_20261204_01",
+  "previous_release": "lean_delivery_20261204_01",
   "tools": 70,
-  "status": "tested_local_preview",
+  "status": "tested_preview",
   "default_skill_route": "autorun",
   "standard_mode_preserved": true,
   "scientific_acceptance": "not_automatic",
   "changes": [
-    "Reuse sealed deliverables for organization without re-running scientific programs or reports",
-    "One source fingerprint pass plus verified copy, with separate idempotent destination receipts",
-    "Separate AB scientific findings from report-layout/packaging failures"
+    "Combine applicable graph/H preparation and label normalization in one native refinement",
+    "Merge final label normalization with a necessary weight update, preserving fallback",
+    "Conservative model-stability weight stopping, with explicit reason",
+    "Two initial alternatives per AB recipe, deduplicated and deferred alternatives retained",
+    "Optional interactive viewer; official PDF and bilingual Word remain required"
   ],
   "available_modes": [
     "standard",
@@ -19,14 +21,19 @@
   "version_source": "release_info.json",
   "workflow_source": "assets/console/workflow-data.json",
   "verification": {
-    "status": "completed_packaging_scope",
-    "targeted_software_tests": 130,
-    "existing_real_deliveries_tested": 2,
-    "fresh_solutions": 0,
-    "official_upload_this_change": false,
+    "status": "completed_targeted_and_real_comparison",
+    "date": "2026-12-04",
+    "targeted_software_tests_per_language": 207,
+    "crystal_inputs": 2,
+    "fresh_solutions": 4,
+    "official_pdfs": 4,
+    "word_files": 8,
+    "execution_mode": "standard",
+    "historical_3d_models_read": false,
     "token_usage_measured": false,
-    "previous_stable_preserved": true
+    "previous_stable_preserved": true,
+    "limitations": "Reused development specimens, sequential single runs. P71 requires current-model boundary and convergence intervention and retains C/G findings. No universal end-to-end speedup or structural-correctness claim."
   },
-  "distribution_version": "0.3.8-preview",
+  "distribution_version": "0.3.9-preview",
   "distribution_note": "Public academic preview; code and instructions only, no specimen data."
 }

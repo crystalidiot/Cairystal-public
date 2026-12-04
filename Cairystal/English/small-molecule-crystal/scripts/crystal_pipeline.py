@@ -169,6 +169,7 @@ def finish(root,state,a):
     if state['prior_conversation_exposure']:
         zh+=' 存在先前聊天信息，不属于完全未知样品盲测。';en+=' Prior conversational exposure prevents describing this as a fully naive blind test.'
     config={'collect_reports_with_alerts':True,'candidate':str(root/'session'/args.name),'stem':'model',**tools,'renderer':profile['renderer'],'timeout':a.timeout,'max_weight_updates':a.max_weight_updates,'execution_mode':getattr(a,'execution_mode','standard'),
+            'include_viewer':getattr(a,'include_viewer',False),
             'review':{'chemistry_and_h_reviewed':True,'basis':review['basis'],'review_mode':review.get('review_mode'),'bilingual_notes':{'zh':{'provenance':zh},'en':{'provenance':en}}}}
     if (stage/'chemical_context.json').is_file():config['chemistry_context']=read(stage/'chemical_context.json')
     raw_hkl=state.get('intake',{}).get('inputs',{}).get('hkl',{}).get('path')
@@ -314,11 +315,11 @@ def main():
     s.add_argument('--name',default='02_graph');s.add_argument('--max-candidates',type=int,default=6);s.add_argument('--add-hydrogens',action='store_true');s.add_argument('--donor-basis',default='')
     s=sub.add_parser('finish')
     for k in ['run','source','review']:s.add_argument('--'+k,required=True)
-    s.add_argument('--name',default='finish_01');s.add_argument('--deliver',action='store_true',default=True);s.add_argument('--local-only',dest='deliver',action='store_false');s.add_argument('--authorize-iucr-upload',action='store_true');s.add_argument('--timeout',type=float,default=180);s.add_argument('--max-weight-updates',type=int,default=4)
+    s.add_argument('--name',default='finish_01');s.add_argument('--deliver',action='store_true',default=True);s.add_argument('--local-only',dest='deliver',action='store_false');s.add_argument('--authorize-iucr-upload',action='store_true');s.add_argument('--timeout',type=float,default=180);s.add_argument('--max-weight-updates',type=int,default=4);s.add_argument('--include-viewer',action='store_true')
     s.add_argument('--ab-policy');s.add_argument('--execution-mode',choices=['standard','fast'],default='standard')
     s=sub.add_parser('autofinish')
     for k in ['run','source']:s.add_argument('--'+k,required=True)
-    s.add_argument('--name',default='finish_01');s.add_argument('--deliver',action='store_true',default=True);s.add_argument('--local-only',dest='deliver',action='store_false');s.add_argument('--authorize-iucr-upload',action='store_true');s.add_argument('--timeout',type=float,default=180);s.add_argument('--max-weight-updates',type=int,default=4);s.add_argument('--baseline-seconds',type=float)
+    s.add_argument('--name',default='finish_01');s.add_argument('--deliver',action='store_true',default=True);s.add_argument('--local-only',dest='deliver',action='store_false');s.add_argument('--authorize-iucr-upload',action='store_true');s.add_argument('--timeout',type=float,default=180);s.add_argument('--max-weight-updates',type=int,default=4);s.add_argument('--include-viewer',action='store_true');s.add_argument('--baseline-seconds',type=float)
     s.add_argument('--ab-policy');s.add_argument('--execution-mode',choices=['standard','fast'],default='standard')
     s=sub.add_parser('deliver');s.add_argument('--run',required=True);s.add_argument('--authorize-iucr-upload',action='store_true');s.add_argument('--baseline-seconds',type=float)
     s=sub.add_parser('finalize');s.add_argument('--run',required=True);s.add_argument('--review-note',required=True);s.add_argument('--baseline-seconds',type=float)

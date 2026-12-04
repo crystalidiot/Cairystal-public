@@ -177,27 +177,39 @@ def run_pipeline(root,state,a):
         if proposal['status']!='candidates_ready':result.update(status='needs_review',reason=proposal.get('reason'));return result
         expected_h,_=hydrogen_scope(graph)
         for candidate in proposal['candidates']:
-            stage=name+'_'+candidate['id'];plan=folder/(candidate['id']+'_plan.json');write_json(plan,candidate['plan'])
+            combined_h=None;trial_plan=candidate['plan']
+            if len(proposal['candidates'])==1 and a.add_hydrogens and expected_h:
+                from workflow_efficiency import combined_hydrogen_plan
+                try:
+                    trial_plan,combined_h=combined_hydrogen_plan(root/'session',model,graph,candidate['mapping'],trial_plan,a.donor_basis,folder/(candidate['id']+'_prepared.res'))
+                    result['combined_unique_graph_and_H']=True
+                except (ValueError,KeyError) as exc:result['combined_preparation_fallback']=str(exc)
+            stage=name+'_'+candidate['id'];plan=folder/(candidate['id']+'_plan.json');write_json(plan,trial_plan)
             cp.step(root,state,SimpleNamespace(source=a.source,plan=str(plan),name=stage))
-            current=root/'session/stages'/stage;gate=assess(current,'model')
+            actual_stage=stage+'_hbonds' if (root/'session/stages'/(stage+'_hbonds')/'model.res').is_file() else stage
+            current=root/'session/stages'/actual_stage;gate=assess(current,'model')
             try:
-                atoms,near,_=model_context(current/'model.res',require_h=bool(expected_h));h=generate(graph,candidate['mapping'],atoms,near,a.donor_basis)
+                if combined_h:h=combined_h
+                else:
+                    atoms,near,_=model_context(current/'model.res',require_h=bool(expected_h));h=generate(graph,candidate['mapping'],atoms,near,a.donor_basis)
             except (ValueError,KeyError) as exc:h={'status':'needs_review','failure':str(exc)}
-            trial={'id':candidate['id'],'stage':stage,'metrics':gate['metrics'],'execution_complete':gate['execution_complete'],'review_reasons':gate['review_reasons'],'graph_H_check':h['status'],'H_decisions':h,'mapping':candidate['mapping']}
+            trial={'id':candidate['id'],'stage':actual_stage,'summary_stage':stage,'combined_H':bool(combined_h),'metrics':gate['metrics'],'execution_complete':gate['execution_complete'],'review_reasons':gate['review_reasons'],'graph_H_check':h['status'],'H_decisions':h,'mapping':candidate['mapping']}
             result['trials'].append(trial);write_json(folder/'result.json',result)
         result.update(select_trial(result['trials']))
         if result['status']=='ready_for_model_review':
             selected=next(t for t in result['trials'] if t['id']==result['selected_id']);write_json(folder/'mapping.json',selected['mapping'])
-            cp.register_summary(root,state,root/'session'/(selected['stage']+'_summary.json'))
+            cp.register_summary(root,state,root/'session'/(selected.get('summary_stage',selected['stage'])+'_summary.json'))
             if a.add_hydrogens:
                 h=selected['H_decisions'];h['input_hashes']={str(graphpath):sha(graphpath),str(folder/'mapping.json'):sha(folder/'mapping.json'),str(root/'session/stages'/selected['stage']/'model.res'):sha(root/'session/stages'/selected['stage']/'model.res')};h['ai_calls']=0
                 write_json(folder/'hydrogen_decisions.json',h)
                 if not expected_h and not h['commands'] and h['expected_H_sites_for_accepted_rules']==0:
                     result.update(hydrogen_handling='none_in_complete_graph',finish_stage=selected['stage'])
                 else:
-                    plan=folder/'hydrogen_plan.json';write_json(plan,plan_from_decisions(h))
-                    stage=name+'_H';cp.step(root,state,SimpleNamespace(source=selected['stage'],plan=str(plan),name=stage))
-                    result['hydrogen_stage']=stage+'_hbonds' if (root/'session/stages'/(stage+'_hbonds')/'model.res').exists() else stage
+                    if selected.get('combined_H'):result['hydrogen_stage']=selected['stage']
+                    else:
+                        plan=folder/'hydrogen_plan.json';write_json(plan,plan_from_decisions(h))
+                        stage=name+'_H';cp.step(root,state,SimpleNamespace(source=selected['stage'],plan=str(plan),name=stage))
+                        result['hydrogen_stage']=stage+'_hbonds' if (root/'session/stages'/(stage+'_hbonds')/'model.res').exists() else stage
                     import gemmi
                     from audit_occupancy import audit
                     built=audit(root/'session/stages'/result['hydrogen_stage']/'model.res',gemmi)

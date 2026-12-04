@@ -2,6 +2,14 @@
   "schema": 1,
   "entries": [
     {
+      "id": "streamlined_mainline_20261204_01",
+      "date": "2026-12-04",
+      "release": "0.3.9-preview",
+      "status": "release",
+      "zh": "合并唯一图匹配的元素/标签/加氢准备；将必要改名并入权重精修，模型稳定时有据停止追权重；异常候选去重并保留未运行方案；旋转网页改为选配。化学判断、官网含结构因子验证及中英文 Word 保留。两套输入各做新旧从头求解；高氯酸盐官网外耗时约 37.94→36.20 秒，但官网等待增加使总耗时 120.56→148.63 秒，不能声称普遍全流程提速。第二组有边界接触和收敛介入，保留 C 警告及限制。",
+      "en": "Combine element, label and H preparation for a unique complete graph; merge necessary naming with weighting, stop only on documented model stability, deduplicate bounded exception trials while retaining deferred plans, and make the interactive viewer optional. Chemistry checks, official structure-factor validation and bilingual Word remain. Two inputs were independently solved with both versions. Perchlorate time outside official validation decreased from 37.94 to 36.20 s, but official waiting raised total time from 120.56 to 148.63 s; no general end-to-end speedup is claimed. The second input required boundary-contact and convergence intervention; remaining C alerts and limitations are retained."
+    },
+    {
       "id": "lean_delivery_20261204_01",
       "date": "2026-12-04",
       "release": "0.3.8-preview",

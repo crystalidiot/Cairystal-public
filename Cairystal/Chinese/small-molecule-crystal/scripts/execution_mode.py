@@ -51,7 +51,7 @@ def automatic_repairs(selected=STANDARD):
 
 
 def weight_stop_blocks(stop, selected=STANDARD):
-    return stop != 'coefficients_stable' and mode(selected) == STANDARD
+    return stop not in {'coefficients_stable','model_stable_weights_near'} and mode(selected) == STANDARD
 
 
 def annotate_notes(notes, state):

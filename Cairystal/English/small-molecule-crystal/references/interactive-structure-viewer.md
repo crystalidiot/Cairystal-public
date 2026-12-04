@@ -1,12 +1,12 @@
 # 交互结构查看器
 
-在最终结构报告交付时使用。由当前 CIF、同版本 RES 和已保存的验证计数生成离线网页，不依赖 Olex2、网络/CDN 或 AI。仅需要原有 Gemmi 环境。网页拖动/缩放不会重新精修，也不会改变原始文件。
+在需要交互展示时使用，默认精简交付不生成该附加网页。由当前 CIF、同版本 RES 和已保存的验证计数生成离线网页，不依赖 Olex2、网络/CDN 或 AI。仅需要原有 Gemmi 环境。网页拖动/缩放不会重新精修，也不会改变原始文件。
 
 ## 正常自动流程
 
-`crystal_delivery.run` 在最终 CIF、官网 PDF 和双语 Word 完整性检查后生成 `delivery/structure_viewer.html`、`delivery/structure_viewer.json`，纳入交付哈希与 ZIP。核心四件交付仍然必需，查看器不能替代它们。
+设置 `include_viewer=true`（autorun 配置）或 `deliver run --include-viewer` 后，`crystal_delivery.run` 在最终 CIF、官网 PDF 和双语 Word 完整性检查后生成 `delivery/structure_viewer.html`、`delivery/structure_viewer.json`，纳入交付哈希与 ZIP。未启用时跳过这一步；核心四件交付仍然必需，查看器不能替代它们。
 
-`crystal_delivery.finalize` 完成封存后默认请求系统浏览器打开该网页，结果写入本次运行的 `viewer_open.json`。这也覆盖通过 `complete_candidate`、`routine_finish`、`crystal_pipeline`、`crystal_autorun` 调用的正常交付流程。浏览器返回成功只表示已请求打开，不宣称用户已看到页面。不能弹窗的宿主应由 agent 使用支持的文件/浏览器打开工具展示返回的 HTML，或提供可点击链接。避免重复打开已经请求打开的同一个页面。
+已启用并生成查看器时，`crystal_delivery.finalize` 完成封存后请求系统浏览器打开该网页，结果写入本次运行的 `viewer_open.json`。未启用时不请求打开。浏览器返回成功只表示已请求打开，不宣称用户已看到页面。不能弹窗的宿主可提供该 HTML 的可点击链接。避免重复打开已经请求打开的同一个页面。
 
 批量或无界面测试可以显式设置 `CAIRYSTAL_NO_OPEN=1`；直接 delivery 命令也可用 `--no-open-viewer`。仅禁止自动弹窗，仍生成网页。查看器失败会记录原因，不能把这个附加显示问题改写为晶体精修失败，也不能删除已经通过核对的四件交付。最终答复应说明显示失败和修复入口。
 

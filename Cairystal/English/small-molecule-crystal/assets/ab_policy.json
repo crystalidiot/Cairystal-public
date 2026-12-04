@@ -124,5 +124,6 @@
     "numerical_fit_and_model_economy"
   ],
   "unknown_chemistry_is_not_pass": true,
-  "reference_model_policy": "Use supplied/authorized references with current-data verification and explicit provenance; explicit blind/no-reference instructions still govern that run."
+  "reference_model_policy": "Use supplied/authorized references with current-data verification and explicit provenance; explicit blind/no-reference instructions still govern that run.",
+  "max_per_recipe": 2
 }

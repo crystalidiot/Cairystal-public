@@ -49,7 +49,7 @@ def _run(root,authorize=False):
  paired_bundle(state['selected'],'model')
  a=SimpleNamespace(input=state['selected'],stem='model',output=str(root/'delivery_run'),notes=state['notes'],
   platon=cfg['platon'],renderer=cfg['renderer'],powershell=cfg.get('powershell'),soffice=cfg.get('soffice'),pdftoppm=cfg['pdftoppm'],
-  authorize_iucr_upload=True,official_cache=None,local_cache=str(Path(state['selected']).parent/'local_validation' if state.get('selected_omit') else root/'local_validation'),timeout=cfg.get('timeout',180),metadata_source=None,pairing_evidence=None)
+  authorize_iucr_upload=True,official_cache=None,include_viewer=cfg.get('include_viewer',False),local_cache=str(Path(state['selected']).parent/'local_validation' if state.get('selected_omit') else root/'local_validation'),timeout=cfg.get('timeout',180),metadata_source=None,pairing_evidence=None)
  event={'name':'official_and_bilingual_delivery','started_at':utc_now(),'status':'running','resumed_from_local_checkpoint':True}
  state['events'].append(event);state.update(status='delivering',phase=event['name']);write_json(root/'state.json',state);start=time.perf_counter()
  try:

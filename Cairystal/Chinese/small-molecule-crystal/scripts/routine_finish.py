@@ -179,7 +179,7 @@ def factual_notes(cif,state,review):
     zh={'title':'晶体学报表','summary':f'最终候选模型记录为 {formula}，空间群 {sg}。本报告由最终文件及实际运行记录自动生成；化学身份和结构解释以已记录的科学复核为准，程序不独立证明其正确性。',
         'methods':f'候选模型含 {len(nh)} 个非氢原子位点，其中 {ani} 个各向异性；氢位点 {hydrogen} 个，处理方式沿用所选模型。执行 {updates} 次有界建议权重更新，最终 WGHT a/b={active[0]:.6g}/{active[1]:.6g}。每次核对参数类型、坐标/占有率变化、反射数、收敛和 NPD；不以 GoF 接近 1 作为单独接受条件。计算细节见随附日志。',
         'provenance':'本段描述已复核候选模型的自动收尾阶段；更早的求解来源见本任务记录。实验参数从同一衍射数据对应的候选 CIF 保留，来源核验见审计记录。',
-        'limitations':'权重检查：'+{'coefficients_stable':'系数已稳定','suggestion_missing':'未提供建议值','update_budget_reached':'已达到迭代上限'}.get(condition,'需复核')+'。完整警告见 IUCr 报告。'}
+        'limitations':'权重检查：'+{'coefficients_stable':'系数已稳定','model_stable_weights_near':'模型稳定、权重接近时提前结束；未声明建议系数完全一致','suggestion_missing':'未提供建议值','update_budget_reached':'已达到迭代上限'}.get(condition,'需复核')+'。完整警告见 IUCr 报告。'}
     en={'title':'Crystallographic Report','summary':f'The final candidate records {formula} in {sg}. This report is generated from the final files and actual execution ledger. Chemical identity and interpretation depend on the recorded scientific review; automation does not independently establish correctness.',
         'methods':f'The model contains {len(nh)} non-H sites, including {ani} anisotropic sites, and {hydrogen} H sites with the selected model treatment retained. {updates} bounded suggested-weight updates were executed; final WGHT a/b={active[0]:.6g}/{active[1]:.6g}. Each update checked parameterization, coordinate/population movement, reflection count, convergence and NPD. GoF near one was not a sole acceptance criterion. Native logs retain calculation details.',
         'provenance':'This paragraph describes automatic completion of the reviewed candidate; the origin of the earlier solution is documented in this job. Experimental scalars were retained from the candidate CIF paired to the same reflection data; see provenance audits.',
@@ -284,11 +284,28 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
             if not plan['changed']:return source,current_gate,plan
             before=root/'numbered_before.res';before.write_text(native,encoding='ascii')
             destination=root/'numbered'
-            args=SimpleNamespace(executable=cfg['shelxl'],ins=str(before),hkl=str(source/'model.hkl'),fab=audit['files'].get('fab'),output=str(destination),stem='model',reason='Final atom-label normalization only, followed by native full-matrix refinement. Preserve atom order, all atom parameters, SFAC, PART/AFIX, restraints and the reflection set.',timeout=cfg.get('timeout',180))
+            active,suggested=read_weights((source/'model.res').read_text('latin1'))
+            merged=bool(cfg.get('merge_naming_weight',True) and int(cfg.get('max_weight_updates',4))>0 and suggested is not None and not weights_close(active,suggested))
+            prepared=before
+            if merged:
+                prepared=root/'numbered_with_weight.ins';prepared.write_text(weight_ins(native,suggested,cycles=20),encoding='ascii')
+            args=SimpleNamespace(executable=cfg['shelxl'],ins=str(prepared),hkl=str(source/'model.hkl'),fab=audit['files'].get('fab'),output=str(destination),stem='model',reason='Final atom naming in the required native refinement; merge one pending suggested-WGHT update when supported. Preserve atom order, SFAC, PART/AFIX, parameterization and reflections.',timeout=cfg.get('timeout',180))
             with contextlib.redirect_stdout(io.StringIO()):rc=native_run(args)
-            if rc:raise ValueError('Numbered native continuation failed; original model retained: '+str(destination/'attempt.json'))
-            gate=assess(destination,'model')
-            plan['continuation_stability']=movement_review(before,destination/'model.res',current_gate,gate,selected_mode)
+            try:
+                if rc:raise ValueError('Native naming/weight continuation failed')
+                gate=assess(destination,'model')
+                check=movement_review(before,destination/'model.res',current_gate,gate,selected_mode)
+            except ValueError as exc:
+                if not merged:raise
+                plan['merged_weight_rejected']={'error':str(exc),'output':str(destination)}
+                destination=root/'numbered_fallback';args.ins=str(before);args.output=str(destination);args.reason='Merged weight update did not pass the existing stability gate; retain it and restore separate label-only refinement.'
+                with contextlib.redirect_stdout(io.StringIO()):rc=native_run(args)
+                if rc:raise ValueError('Separate label-only fallback failed')
+                gate=assess(destination,'model');check=movement_review(before,destination/'model.res',current_gate,gate,selected_mode);merged=False
+            plan['continuation_stability']=check
+            if merged:
+                state['weight_trials'].append({'source':str(source),'output':str(destination),'active_before':active,'applied':suggested,'before_metrics':current_gate['metrics'],'metrics':gate['metrics'],'stability':check,'unchanged_continuations':[],'combined_with_atom_numbering':True})
+                plan['merged_weight_update']=True
             if sha(destination/'model.hkl')!=audit['source_sha256']['hkl']:raise ValueError('HKL changed during numbering')
             require_normalized((destination/'model.res').read_text('latin1'))
             plan['result_res_sha256']=sha(destination/'model.res');write_json(root/'atom_label_map.json',plan)
@@ -307,7 +324,12 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
             text=(current/'model.res').read_text(encoding='latin1');active,suggested=read_weights(text)
             if weights_close(active,suggested):stop='coefficients_stable';break
             if suggested is None:stop='suggestion_missing';break
-            if index==max_updates:stop='update_budget_reached';break
+            if state['weight_trials'] and cfg.get('adaptive_weights',True):
+                from workflow_efficiency import stable_weight_model
+                last=state['weight_trials'][-1]
+                if stable_weight_model(active,suggested,last.get('before_metrics',{}),current_gate,last['stability']):
+                    stop='model_stable_weights_near';state['weight_early_stop']={'reason':stop,'active':active,'suggested':suggested,'evidence_trial':len(state['weight_trials'])};break
+            if len(state['weight_trials'])>=max_updates:stop='update_budget_reached';break
             prepared=root/f'weight_{index+1:02d}.ins';prepared.write_text(weight_ins(text,suggested),encoding='ascii');destination=root/f'weight_{index+1:02d}'
             args=SimpleNamespace(executable=cfg['shelxl'],ins=str(prepared),hkl=str(initial/'model.hkl'),fab=audit['files'].get('fab'),output=str(destination),stem='model',reason='Bounded suggested-WGHT update only; preserve chemical model, hydrogen constraints, ADP types, occupancy parameterization and original reflections.',timeout=cfg.get('timeout',180))
             def run_trial():
@@ -335,7 +357,7 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
                 if sha(candidate/'model.hkl')!=audit['source_sha256']['hkl']:raise ValueError('Measured HKL changed')
                 return gate,check,candidate,continuations
             new_gate,check,destination,continuations=step('weight_'+str(index+1),run_trial)
-            state['weight_trials'].append({'source':str(current),'output':str(destination),'active_before':active,'applied':suggested,'metrics':new_gate['metrics'],'stability':check,'unchanged_continuations':continuations});current=destination;current_gate=new_gate;save()
+            state['weight_trials'].append({'source':str(current),'output':str(destination),'active_before':active,'applied':suggested,'before_metrics':current_gate['metrics'],'metrics':new_gate['metrics'],'stability':check,'unchanged_continuations':continuations});current=destination;current_gate=new_gate;save()
         state['weights']={'active':active,'suggested':suggested,'status':stop,'max_updates':max_updates};save()
         if weight_stop_blocks(stop,selected_mode):
             state['status']='needs_weight_review';decision_packet([],root,'Weight iteration stopped: '+stop);save();return state,root
@@ -432,7 +454,7 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
         if deliver:
             if not authorize:state['status']='official_upload_not_authorized';save();return state,root
             from crystal_delivery import run as delivery_run
-            a=SimpleNamespace(input=str(frozen),stem='model',output=str(root/'delivery_run'),notes=str(root/'reviewer_notes.json'),platon=cfg['platon'],renderer=cfg['renderer'],powershell=cfg.get('powershell'),soffice=cfg.get('soffice'),pdftoppm=cfg['pdftoppm'],authorize_iucr_upload=True,official_cache=official_cache,local_cache=state.get('local_validation_directory',str(root/'local_validation')),timeout=cfg.get('timeout',180),metadata_source=None,pairing_evidence=None)
+            a=SimpleNamespace(input=str(frozen),stem='model',output=str(root/'delivery_run'),notes=str(root/'reviewer_notes.json'),platon=cfg['platon'],renderer=cfg['renderer'],powershell=cfg.get('powershell'),soffice=cfg.get('soffice'),pdftoppm=cfg['pdftoppm'],authorize_iucr_upload=True,official_cache=official_cache,include_viewer=cfg.get('include_viewer',False),local_cache=state.get('local_validation_directory',str(root/'local_validation')),timeout=cfg.get('timeout',180),metadata_source=None,pairing_evidence=None)
             def deliver_run():
                 with contextlib.redirect_stdout(io.StringIO()) as out:rc=delivery_run(a)
                 if rc:raise ValueError('Delivery failed; see '+str(root/'delivery_run/result.json')+' '+out.getvalue())

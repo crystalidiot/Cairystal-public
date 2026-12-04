@@ -105,8 +105,11 @@ def run(args):
         from delivery_contract import require
         record['completion']=timed('delivery_completeness',lambda:require(root,args.stem))
         from structure_viewer import prepare_delivery
-        record['structure_viewer']=timed('structure_viewer',lambda:prepare_delivery(delivery/f'{args.stem}.cif',delivery/f'{args.stem}.res',delivery,parsed['counts']))
-        record['viewer_auto_open']=not getattr(args,'no_open_viewer',False)
+        if getattr(args,'include_viewer',False):
+            record['structure_viewer']=timed('structure_viewer',lambda:prepare_delivery(delivery/f'{args.stem}.cif',delivery/f'{args.stem}.res',delivery,parsed['counts']))
+        else:record['structure_viewer']=None
+        record['viewer_requested']=bool(getattr(args,'include_viewer',False))
+        record['viewer_auto_open']=record['viewer_requested'] and not getattr(args,'no_open_viewer',False)
         record['delivery_seal']={p.name:sha(p) for p in delivery.iterdir() if p.is_file()}
         record['qa_seal']={str(p.relative_to(qa)):sha(p) for p in qa.rglob('*') if p.is_file()}
         if not all(sha(path)==audit['source_sha256'][ext] for ext,path in audit['files'].items()):raise ValueError('Source changed during pipeline')
@@ -188,7 +191,8 @@ if __name__=='__main__':
     p.add_argument('--stem',default='model');p.add_argument('--renderer',choices=['word','libreoffice'],required=True);p.add_argument('--soffice')
     p.add_argument('--powershell',help='Approved host PowerShell executable for Word COM; never changes execution policy')
     p.add_argument('--authorize-iucr-upload',action='store_true');p.add_argument('--official-cache');p.add_argument('--timeout',type=float,default=180)
-    p.add_argument('--no-open-viewer',action='store_true',help='Generate the viewer but do not request a browser window')
+    p.add_argument('--include-viewer',action='store_true',help='Also generate the optional interactive structure page')
+    p.add_argument('--no-open-viewer',action='store_true',help='When --include-viewer is set, do not open a browser window')
     p.add_argument('--metadata-source');p.add_argument('--pairing-evidence');p.add_argument('--local-cache',help='Reuse only a complete exact-hash local validation for these CIF/FCF and executable')
     p.add_argument('--render-cache',help='Explicit same-job QA directory; reuse only unchanged bilingual DOCX and render environment. Never searches old jobs.')
     p=sub.add_parser('finalize');p.add_argument('--run',required=True);p.add_argument('--review-note',required=True)

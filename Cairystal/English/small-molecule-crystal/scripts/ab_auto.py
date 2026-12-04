@@ -16,13 +16,13 @@ def load_policy(path=None):
     default=json.loads((ROOT/'assets/ab_policy.json').read_text('utf-8'))
     if path:
         changes=json.loads(Path(path).read_text('utf-8-sig'))
-        allowed={'automatic_candidates','automatic_reflection_trials','allow_automatic_reflection_omission','max_hypotheses','cycles','adp_sigma','adp_terminal_sigma','oh_angles'}
+        allowed={'automatic_candidates','automatic_reflection_trials','allow_automatic_reflection_omission','max_hypotheses','max_per_recipe','cycles','adp_sigma','adp_terminal_sigma','oh_angles'}
         if not isinstance(changes,dict) or set(changes)-allowed:raise ValueError('Only bounded job policy overrides are accepted: '+str(sorted(allowed)))
         default.update(changes)
     if type(default['automatic_candidates']) is not bool:raise ValueError('automatic_candidates must be boolean')
     if type(default.get('automatic_reflection_trials',False)) is not bool:raise ValueError('automatic_reflection_trials must be boolean')
     if type(default['allow_automatic_reflection_omission']) is not bool:raise ValueError('allow_automatic_reflection_omission must be boolean')
-    for key,lo,hi in [('max_hypotheses',1,20),('cycles',1,100)]:
+    for key,lo,hi in [('max_hypotheses',1,20),('max_per_recipe',1,20),('cycles',1,100)]:
         value=default[key]
         if type(value) is not int or not lo<=value<=hi:raise ValueError(key+' outside supported range')
     for key in ['adp_sigma','adp_terminal_sigma']:
@@ -272,10 +272,13 @@ def resolve(directory,stem,validation,output,software,policy=None,execute=True,c
             for finding in findings:
                 finding['evidence_tools']=[x for x in result['evidence_tools'] if x['tool'] in finding['tools']]
             write_json(out/'requests.json',requests);result['baseline_AB']={level:sum(a['level']==level for a in packet['AB_alerts']) for level in 'AB'}
-            proposals=[];preview=out/'preview';preview.mkdir()
+            proposals=[];preview=out/'preview';preview.mkdir();used_recipes={};seen_trials=set()
             for i,request in enumerate(requests):
                 try:
                     trials=compile_trials(base,request)[1:]
+                    from workflow_efficiency import bounded_recipe_trials
+                    trials,deferred=bounded_recipe_trials(request['recipe'],trials,used_recipes,seen_trials,policy['max_per_recipe'])
+                    result.setdefault('deferred',[]).extend(deferred)
                     if len(proposals)+len(trials)>policy['max_hypotheses']:
                         result.setdefault('deferred',[]).append({'recipe':request['recipe'],'reason':'Hypothesis budget reached; no endless repeated edits'});continue
                     # Build all variants before accepting a recipe, so partial preconditions cannot leak through.

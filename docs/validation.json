@@ -1,47 +1,172 @@
 {
   "date": "2026-12-04",
-  "release": "0.3.8-preview",
-  "engine": "lean_delivery_20261204_01",
+  "release": "0.3.9-preview",
+  "engine": "streamlined_mainline_20261204_01",
   "distribution_tests": {
     "Chinese": {
       "success": true,
-      "tests": 130,
-      "scope": "targeted delivery/report regressions"
+      "tests": 207,
+      "scope": "targeted graph, H, refinement, AB scheduling, delivery and report regressions"
     },
     "English": {
       "success": true,
-      "tests": 130,
-      "scope": "same targeted regressions; runtime Python identical"
+      "tests": 207,
+      "scope": "targeted graph, H, refinement, AB scheduling, delivery and report regressions"
     }
   },
-  "existing_real_deliveries": 2,
-  "fresh_solves": 0,
-  "new_official_upload": false,
-  "new_report_generation": false,
-  "export_measurements": [
+  "crystal_inputs": 2,
+  "fresh_solves": 4,
+  "new_official_uploads": 4,
+  "new_word_files": 8,
+  "measurements": [
     {
       "case": "V26",
       "version": "old",
-      "seconds": 0.9362711000012496
+      "status": "complete",
+      "active_invocations_s": 120.5643,
+      "wall_elapsed_s": 120.5641,
+      "manual_and_wait_gap_s": 0,
+      "official_validation_s": 82.625,
+      "active_excluding_official_s": 37.9393,
+      "measured_native_refine_calls": 10,
+      "metrics": {
+        "wR2": 0.13,
+        "GooF": 1.086,
+        "R1_observed": 0.0481,
+        "R1_all": 0.0614,
+        "observed": 1900,
+        "unique": 2343,
+        "NPD_atoms": 0,
+        "last_mean_shift_esd": 0.0,
+        "last_abs_max_shift_esd": 0.0,
+        "duplicate_atom_labels": [],
+        "anisotropic_nonH_atoms": 17,
+        "isotropic_nonH_atoms": 0
+      },
+      "official_counts": {
+        "A": 0,
+        "B": 0,
+        "C": 4,
+        "G": 10
+      },
+      "merged_naming_weight": false,
+      "weight_trials": 3
     },
     {
       "case": "V26",
       "version": "new",
-      "seconds": 0.3840632999999798
+      "status": "complete",
+      "active_invocations_s": 148.6322,
+      "wall_elapsed_s": 148.6326,
+      "manual_and_wait_gap_s": 0.0004,
+      "official_validation_s": 112.435,
+      "active_excluding_official_s": 36.1972,
+      "measured_native_refine_calls": 9,
+      "metrics": {
+        "wR2": 0.13,
+        "GooF": 1.087,
+        "R1_observed": 0.0481,
+        "R1_all": 0.0614,
+        "observed": 1900,
+        "unique": 2343,
+        "NPD_atoms": 0,
+        "last_mean_shift_esd": 0.0,
+        "last_abs_max_shift_esd": 0.0,
+        "duplicate_atom_labels": [],
+        "anisotropic_nonH_atoms": 17,
+        "isotropic_nonH_atoms": 0
+      },
+      "official_counts": {
+        "A": 0,
+        "B": 0,
+        "C": 4,
+        "G": 10
+      },
+      "merged_naming_weight": true,
+      "weight_trials": 3
     },
     {
-      "case": "M93",
-      "version": "new",
-      "seconds": 0.39392769999903976
-    },
-    {
-      "case": "M93",
+      "case": "P71",
       "version": "old",
-      "seconds": 0.8966614000000845
+      "status": "complete",
+      "active_invocations_s": 706.8577,
+      "wall_elapsed_s": 1716.531,
+      "manual_and_wait_gap_s": 1009.6733,
+      "official_validation_s": 614.259,
+      "active_excluding_official_s": 92.5987,
+      "measured_native_refine_calls": 8,
+      "metrics": {
+        "wR2": 0.0801,
+        "GooF": 1.034,
+        "R1_observed": 0.0305,
+        "R1_all": 0.0312,
+        "observed": 9063,
+        "unique": 9273,
+        "NPD_atoms": 0,
+        "last_mean_shift_esd": 0.0,
+        "last_abs_max_shift_esd": 0.001,
+        "duplicate_atom_labels": [],
+        "anisotropic_nonH_atoms": 66,
+        "isotropic_nonH_atoms": 0
+      },
+      "official_counts": {
+        "A": 0,
+        "B": 0,
+        "C": 17,
+        "G": 16
+      },
+      "merged_naming_weight": false,
+      "weight_trials": 3
+    },
+    {
+      "case": "P71",
+      "version": "new",
+      "status": "complete",
+      "active_invocations_s": 760.3407,
+      "wall_elapsed_s": 1016.7687,
+      "manual_and_wait_gap_s": 256.428,
+      "official_validation_s": 670.591,
+      "active_excluding_official_s": 89.7497,
+      "measured_native_refine_calls": 6,
+      "metrics": {
+        "wR2": 0.0801,
+        "GooF": 1.034,
+        "R1_observed": 0.0305,
+        "R1_all": 0.0312,
+        "observed": 9063,
+        "unique": 9273,
+        "NPD_atoms": 0,
+        "last_mean_shift_esd": 0.0,
+        "last_abs_max_shift_esd": 0.001,
+        "duplicate_atom_labels": [],
+        "anisotropic_nonH_atoms": 66,
+        "isotropic_nonH_atoms": 0
+      },
+      "official_counts": {
+        "A": 0,
+        "B": 0,
+        "C": 17,
+        "G": 16
+      },
+      "merged_naming_weight": true,
+      "weight_trials": 3
     }
   ],
   "AB_scientific_flags_preserved": true,
   "license_and_third_party_assets_unchanged": true,
   "token_count": null,
-  "scope": "File-organization optimization only. No new structural accuracy or end-to-end speed claim."
+  "timing_definition": "V26 automatic end-to-end invocation. P71 requires current-graph and convergence review: report wall elapsed and summed active invocations separately; gaps include AI work, other task work and waiting. Official time includes transfer and server.",
+  "scope": "Reused development specimens with supplied 2D priors, no historical 3D model read. Sequential single trials, not a population speed/accuracy benchmark. Boundary review uses a task-local continuation, not a newly automated production rule. Adaptive weight and per-recipe budgeting have regression coverage; inspect real records for triggered branches.",
+  "model_comparisons": [
+    {
+      "case": "V26",
+      "nonH_RMS_A": 4.517825248307313e-16,
+      "max_nonH_distance_A": 1.1160627977346849e-15
+    },
+    {
+      "case": "P71",
+      "nonH_RMS_A": 0.00010807171108535323,
+      "max_nonH_distance_A": 0.0008669656666664733
+    }
+  ]
 }

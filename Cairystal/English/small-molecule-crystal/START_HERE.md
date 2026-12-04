@@ -1,4 +1,4 @@
-# Cairystal installation and entry
+# Cairystal 安装与入口
 
 ```text
 python -B cairystal.py version --json

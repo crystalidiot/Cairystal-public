@@ -30,7 +30,7 @@
 
 完整解析/精修任务最后必须分别提供 **四个可点击文件链接：最终 CIF、IUCr_checkCIF.pdf、中文晶体学 Word、英文晶体学 Word**。PDF 对应确切最终 CIF，两版 Word 来自同一模型。文件夹、网页、ZIP 或 Markdown 不能替代四个直接链接；缺项必须说明原因，标记交付未完成，不能伪造。保留配对的原生文件和独立完整审计日志。报告渲染 PDF 只作内部 QA，不作为额外晶体学表 PDF 交付。
 
-`autofinish` 可以通过 [自动排版与科学说明检查](automatic-report-review.md) 封存，但必须写明未实际目视检查；手动封存的逐页复核标志必须有真实检查依据。中文报告不能堆英文日志。报告完成后脚本生成并封存离线 [交互结构界面](interactive-structure-viewer.md)，含元素颜色/图注、PART 筛选、原子信息及有边界的对称聚拢；默认请求打开浏览器，尊重 headless/批量选择，不重复开页。HTML 为补充，提供链接但不替代四份主文件；界面故障独立记录，不掩盖有效报告，也不代表科学成功或失败。
+`autofinish` 可以通过 [自动排版与科学说明检查](automatic-report-review.md) 封存，但必须写明未实际目视检查；手动封存的逐页复核标志必须有真实检查依据。中文报告不能堆英文日志。离线 [交互结构界面](interactive-structure-viewer.md) 为选配：`include_viewer=true` 或 `deliver run --include-viewer` 启用，生成元素图例、PART 筛选和有边界的对称聚拢。未启用时不生成、不弹窗；已启用时尊重 headless/批量选择，不重复开页。HTML 不替代四份主文件；界面故障独立记录，不掩盖有效报告，也不代表科学成功或失败。
 
 ## 按问题加载知识和脚本
 

@@ -4,11 +4,11 @@
 
 Cairystal 为具备本地文件和程序执行能力的 AI 助手提供小分子单晶结构求解、精修、checkCIF 验证及中英文报告工作流。可交给 ChatGPT/Codex、WorkBuddy 或连接 Windows 执行端的助手使用；第三方晶体学软件需另行安装。
 
-**当前版本：0.3.8-preview（2026-12-03）。** 本仓库公开提供完整 skill，采用[非商业学术使用许可 1.1](LICENSE)，不是允许自由商用、修改和再分发的开源许可证。平台和第三方许可例外仍适用。
+**当前版本：0.3.9-preview（2026-12-03）。** 本仓库公开提供完整 skill，采用[非商业学术使用许可 1.1](LICENSE)，不是允许自由商用、修改和再分发的开源许可证。平台和第三方许可例外仍适用。
 
 ## 下载与安装
 
-- [完整安装与分享包](downloads/Cairystal-0.3.8-preview-public-academic.zip) · [版本下载页](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.8-preview)
+- [完整安装与分享包](downloads/Cairystal-0.3.9-preview-public-academic.zip) · [版本下载页](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.9-preview)
 - [中文技能导入 ZIP](downloads/Cairystal-zh-CN.skill.zip) · [English import ZIP](downloads/Cairystal-en.skill.zip)
 - [安装指南](Cairystal/INSTALL.md) · [中文交接](Cairystal/交接说明.md) · [平台能力要求](Cairystal/跨平台使用.md) · [SHA256](downloads/SHA256.json)
 
@@ -56,6 +56,11 @@ This release routes supplied 2D chemistry for ordinary molecules as well as exte
 2026-12-03 / 0.3.7: bounded chain, same-cell symmetry and mirror tBu comparisons are connected to the mainline. One mirror example improved; chain and cluster remain partial. No universal disorder success rate is claimed.
 
 
-2026-12-04 / 0.3.8-preview
+2026-12-04 / 0.3.9-preview
 
 已完成产物用 export 直接整理：一次源文件指纹核对、复制后核对，支持多个目标和同目标重复调用。无需重解、重传、重建报表或反复逐页检查。AB 单列为科学问题，正常交付诊断文件；内容/对应关系/版面错误仍需处理。两套既有真实交付的整理实测约 0.90–0.94 秒降到 0.38–0.39 秒；仅为文件整理耗时，不是结构解析全流程加速。
+
+
+2026-12-04 / 0.3.9-preview
+
+合并唯一图匹配的元素/标签/加氢准备；将必要改名并入权重精修，模型稳定时有据停止追权重；异常候选去重并保留未运行方案；旋转网页改为选配。化学判断、官网含结构因子验证及中英文 Word 保留。两套输入各做新旧从头求解；高氯酸盐官网外耗时约 37.94→36.20 秒，但官网等待增加使总耗时 120.56→148.63 秒，不能声称普遍全流程提速。第二组有边界接触和收敛介入，保留 C 警告及限制。

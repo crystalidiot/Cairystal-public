@@ -2,6 +2,12 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-04 · 0.3.9-preview
+
+合并唯一图匹配的元素/标签/加氢准备；将必要改名并入权重精修，模型稳定时有据停止追权重；异常候选去重并保留未运行方案；旋转网页改为选配。化学判断、官网含结构因子验证及中英文 Word 保留。两套输入各做新旧从头求解；高氯酸盐官网外耗时约 37.94→36.20 秒，但官网等待增加使总耗时 120.56→148.63 秒，不能声称普遍全流程提速。第二组有边界接触和收敛介入，保留 C 警告及限制。
+
+Combine element, label and H preparation for a unique complete graph; merge necessary naming with weighting, stop only on documented model stability, deduplicate bounded exception trials while retaining deferred plans, and make the interactive viewer optional. Chemistry checks, official structure-factor validation and bilingual Word remain. Two inputs were independently solved with both versions. Perchlorate time outside official validation decreased from 37.94 to 36.20 s, but official waiting raised total time from 120.56 to 148.63 s; no general end-to-end speedup is claimed. The second input required boundary-contact and convergence intervention; remaining C alerts and limitations are retained.
+
 ## 2026-12-04 · 0.3.8-preview
 
 已完成产物用 export 直接整理：一次源文件指纹核对、复制后核对，支持多个目标和同目标重复调用。无需重解、重传、重建报表或反复逐页检查。AB 单列为科学问题，正常交付诊断文件；内容/对应关系/版面错误仍需处理。两套既有真实交付的整理实测约 0.90–0.94 秒降到 0.38–0.39 秒；仅为文件整理耗时，不是结构解析全流程加速。

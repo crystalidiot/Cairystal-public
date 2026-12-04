@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "default_language": "en",
+  "default_language": "zh-CN",
   "supported_languages": [
     "zh-CN",
     "en"

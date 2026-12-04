@@ -178,18 +178,24 @@ def hydrogen(root,state,a):
     try:
         rename=short_labels(atoms);write_json(folder/'rename.json',rename)
         selected=a.source
-        if any(k!=v for k,v in rename.items()):
-            selected=run_step(root,state,folder,a.source,a.name+'_labels',dict(reason='Normalize current heavy labels before native H generation; coordinates and atom identities are preserved.',rename=rename,cycles=6))
+        renamed=any(k!=v for k,v in rename.items())
         mapping={k:rename[v] for k,v in mapping.items()};write_json(folder/'mapping.json',mapping)
-        model=root/'session/stages'/selected/'model.res'
+        if renamed:
+            from workflow_efficiency import combined_hydrogen_plan
+            combined,h=combined_hydrogen_plan(root/'session',source,graph,mapping,dict(reason='Normalize H-parent labels in the required H refinement.',rename=rename,cycles=16),a.basis,folder/'renamed_preview.res')
+            model=folder/'renamed_preview.res'
+            result['combined_naming_and_H']=True
+        else:model=root/'session/stages'/selected/'model.res'
         atoms,near,_=model_context(model,require_h=bool(expected))
         h=generate(graph,mapping,atoms,near,a.basis);write_json(folder/'hydrogen_decisions.json',h)
         if h['status']!='ready_for_refinement':
             result.update(status='needs_review',findings=h['findings']);return result
         final=selected
         if expected:
-            final=run_step(root,state,folder,selected,a.name+'_H',plan_from_decisions(h))
+            final=run_step(root,state,folder,selected,a.name+'_H',combined if renamed else plan_from_decisions(h))
             if (root/'session/stages'/(final+'_hbonds')/'model.res').is_file():final+='_hbonds'
+        if not expected and renamed:
+            final=run_step(root,state,folder,selected,a.name+'_labels',dict(reason='Normalize labels for a complete H-free graph.',rename=rename,cycles=6))
         built=audit(root/'session/stages'/final/'model.res',gemmi)
         actual=sum(x['element'].upper()=='H' for x in built['atoms'])
         gate=assess(root/'session/stages'/final,'model')

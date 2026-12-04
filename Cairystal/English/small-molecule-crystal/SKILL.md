@@ -61,3 +61,5 @@ For a supplied 2D structure, use [known-structure routing](references/known-stru
 Use bounded `disorder-auto` comparisons for reviewed-chain short bonds and supported special-site/mirror tBu hypotheses, then rerun scientific review. Normal chains skip; zero AB is not acceptance. See [disorder mainline](references/disorder-mainline.en.md).
 
 Use [lean delivery](references/lean-delivery.en.md): `run export` reuses sealed files without resolving, uploading or rebuilding reports. Preserve AB as scientific findings rather than file-packaging failures.
+
+Use [continuous execution and bounded trials](references/streamlined-mainline.en.md): combine supported preparation/refinement steps, stop evidenced stable weight iterations, retain deferred alternatives, and generate the optional viewer only when requested. Chemistry checks, official PDF and both Word languages remain.
