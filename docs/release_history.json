@@ -2,6 +2,14 @@
   "schema": 1,
   "entries": [
     {
+      "id": "homepage_sync_20261205_01",
+      "date": "2026-12-05",
+      "release": "0.3.10-preview",
+      "status": "documentation",
+      "zh": "修正仓库中英文首页日期，将官网 checkCIF 仅下载 PDF 的最新说明置顶，移除重复及错误版本标记的首页旧摘要；发布脚本同步核对首页版本、日期和最新说明。本次仅更新仓库文档与发布检查，技能代码、下载包及旧 Release 均不变。",
+      "en": "Correct both repository homepage dates, put PDF-only official checkCIF retrieval first, and remove duplicated or incorrectly versioned homepage summaries. Release tooling now generates and verifies homepage version, date and latest notes. Repository documentation and release checks only; skill code, archives and existing releases are unchanged."
+    },
+    {
       "id": "checkcif_transport_20261205_01",
       "date": "2026-12-05",
       "release": "0.3.10-preview",

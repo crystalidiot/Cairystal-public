@@ -2,6 +2,12 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-05 · 0.3.10-preview；仓库文档修正，发行包不变 / repository documentation only; archives unchanged
+
+修正仓库中英文首页日期，将官网 checkCIF 仅下载 PDF 的最新说明置顶，移除重复及错误版本标记的首页旧摘要；发布脚本同步核对首页版本、日期和最新说明。本次仅更新仓库文档与发布检查，技能代码、下载包及旧 Release 均不变。
+
+Correct both repository homepage dates, put PDF-only official checkCIF retrieval first, and remove duplicated or incorrectly versioned homepage summaries. Release tooling now generates and verifies homepage version, date and latest notes. Repository documentation and release checks only; skill code, archives and existing releases are unchanged.
+
 ## 2026-12-05 · 0.3.10-preview
 
 官网默认只下载 checkCIF PDF，不再等待 ckf.html；含结构因子验证、PDF 结构因子确认与 A/B 解析、中英文 Word 均保留。增加无损压缩响应、分段计时及完整/部分回执复用，POST 结果不明时不重复上传。两份既有 CIF 未改动、未重新求解精修，各提交一次后新旧下载流程共用回执；V26 下载 47.86→4.39 秒，P71 272.76→10.68 秒。此为官网回执后的下载阶段，不是结构解析总耗时。
