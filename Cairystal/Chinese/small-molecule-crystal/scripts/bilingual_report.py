@@ -63,11 +63,67 @@ FIELDS=[
  ('残余密度 max / min / e Å⁻³','Residual density max / min / e Å⁻³',['_refine_diff_density_max','_refine_diff_density_min']),
  ('消光参数','Extinction parameter','_refine_ls_extinction_coef')]
 
+def _table(doc,headers,values,widths,size=9.5):
+    from docx.shared import Inches,Pt
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.enum.table import WD_TABLE_ALIGNMENT
+    t=doc.add_table(rows=1,cols=len(headers));t.alignment=WD_TABLE_ALIGNMENT.CENTER;t.autofit=False
+    for c,w in zip(t.columns,widths):c.width=Inches(w)
+    for cell,text in zip(t.rows[0].cells,headers):cell.text=str(text)
+    t.rows[0]._tr.get_or_add_trPr().append(OxmlElement('w:tblHeader'))
+    for row in values:
+        for cell,text in zip(t.add_row().cells,row):cell.text=str(text)
+    borders=OxmlElement('w:tblBorders')
+    for edge in ['top','left','bottom','right','insideH','insideV']:
+        x=OxmlElement('w:'+edge);x.set(qn('w:val'),'single');x.set(qn('w:sz'),'4');x.set(qn('w:color'),'D9D9D9');borders.append(x)
+    t._tbl.tblPr.append(borders)
+    for i,row in enumerate(t.rows):
+        row._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
+        for cell,w in zip(row.cells,widths):
+            cell.width=Inches(w)
+            if i==0:
+                x=OxmlElement('w:shd');x.set(qn('w:fill'),'F2F2F2');cell._tc.get_or_add_tcPr().append(x)
+            for para in cell.paragraphs:
+                para.paragraph_format.space_after=Pt(1);para.paragraph_format.space_before=Pt(1);para.paragraph_format.line_spacing=1
+                if i==0:para.paragraph_format.keep_with_next=True
+                for run in para.runs:run.font.size=Pt(size);run.font.bold=i==0
+    # A spacer paragraph can spill onto a new page by itself before a
+    # heading-level page break. Use paragraph styles for section spacing.
+    return t
+
+
+def table_layouts(zh):
+    return {
+        'atoms': (['原子','元素','x','y','z','Ueq/Uiso','占有率','类型'] if zh else ['Atom','El.','x','y','z','Ueq/Uiso','Occ.','Type'], [.8,.5,1.2,1.2,1.2,1.1,.6,.6], 9),
+        'ani': (['原子' if zh else 'Atom','U11','U22','U33','U23','U13','U12'], [.75,1.075,1.075,1.075,1.075,1.075,1.075], 9),
+        'bonds': (['原子1','原子2','距离 / Å','原子2对称码'] if zh else ['Atom 1','Atom 2','Distance / Å','Symmetry 2'], [1.2,1.2,2.4,2.4], 9.5),
+        'angles': (['原子1','原子2','原子3','角度 / °','对称码1','对称码3'] if zh else ['Atom 1','Atom 2','Atom 3','Angle / °','Sym. 1','Sym. 3'], [.9,.9,.9,1.5,1.5,1.5], 9.5),
+        'hbonds': (['D–H···A','D–H / Å','H···A / Å','D···A / Å','角度 / °','对称码A'] if zh else ['D–H···A','D–H / Å','H···A / Å','D···A / Å','Angle / °','Sym. A'], [1.8,.9,.9,1.3,1,1.3], 9),
+        'symmetry': (['编号','对称操作'] if zh else ['ID','Symmetry operation'], [1,6.2], 9.5),
+    }
+
+def prepare_report_tables(cif):
+    """Build only CIF-dependent numeric tables in memory. Never emit a draft report."""
+    from docx import Document
+    start=time.perf_counter()
+    data=extract(cif)
+    prepared={}
+    for lang in ('zh','en'):
+        scratch=Document()
+        prepared[lang]={}
+        for key,(headers,widths,size) in table_layouts(lang=='zh').items():
+            if key=='hbonds' and not data[key]:
+                continue
+            table=_table(scratch,headers,data[key],widths,size)
+            prepared[lang][key]=table._tbl
+    return data,prepared,start,time.perf_counter()
+
 def build_reports(cif,official,notes,output,qa,figure=None):
     return build_from_dataset(cif,extract(cif),official,notes,output,qa,figure)
 
 
-def build_from_dataset(cif,data,official,notes,output,qa,figure=None):
+def build_from_dataset(cif,data,official,notes,output,qa,figure=None,prepared=None):
     from docx import Document
     from docx.shared import Inches,Pt,RGBColor
     from docx.oxml import OxmlElement
@@ -109,29 +165,14 @@ def build_from_dataset(cif,data,official,notes,output,qa,figure=None):
             heading=doc.add_heading(title,1)
             heading.paragraph_format.page_break_before=True
         def table(headers,values,widths,size=9.5):
-            t=doc.add_table(rows=1,cols=len(headers));t.alignment=WD_TABLE_ALIGNMENT.CENTER;t.autofit=False
-            for c,w in zip(t.columns,widths):c.width=Inches(w)
-            for cell,text in zip(t.rows[0].cells,headers):cell.text=str(text)
-            t.rows[0]._tr.get_or_add_trPr().append(OxmlElement('w:tblHeader'))
-            for row in values:
-                for cell,text in zip(t.add_row().cells,row):cell.text=str(text)
-            borders=OxmlElement('w:tblBorders')
-            for edge in ['top','left','bottom','right','insideH','insideV']:
-                x=OxmlElement('w:'+edge);x.set(qn('w:val'),'single');x.set(qn('w:sz'),'4');x.set(qn('w:color'),'D9D9D9');borders.append(x)
-            t._tbl.tblPr.append(borders)
-            for i,row in enumerate(t.rows):
-                row._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
-                for cell,w in zip(row.cells,widths):
-                    cell.width=Inches(w)
-                    if i==0:
-                        x=OxmlElement('w:shd');x.set(qn('w:fill'),'F2F2F2');cell._tc.get_or_add_tcPr().append(x)
-                    for para in cell.paragraphs:
-                        para.paragraph_format.space_after=Pt(1);para.paragraph_format.space_before=Pt(1);para.paragraph_format.line_spacing=1
-                        if i==0:para.paragraph_format.keep_with_next=True
-                        for run in para.runs:run.font.size=Pt(size);run.font.bold=i==0
-            # A spacer paragraph can spill onto a new page by itself before a
-            # heading-level page break. Use paragraph styles for section spacing.
-            return t
+            return _table(doc, headers, values, widths, size)
+        def add_data_table(key):
+            if prepared is None:
+                headers,widths,size=layouts[key]
+                table(headers,data[key],widths,size)
+            else:
+                doc._element.body.insert_element_before(prepared[lang][key], 'w:sectPr')
+        layouts = table_layouts(zh)
         title=notes.get(lang,{}).get('title') or ('晶体学报表' if zh else 'Crystallographic report')
         doc.add_paragraph(title,'Title');p(notes[lang]['summary'])
         counts=official['counts'];p(('IUCr 官网警告 ' if zh else 'Official IUCr alerts ')+ ' / '.join(f'{counts[k]} {k}' for k in 'ABCG'))
@@ -153,23 +194,23 @@ def build_from_dataset(cif,data,official,notes,output,qa,figure=None):
         if figure:page('原子坐标与占有率' if zh else 'Atomic coordinates and occupancies')
         else:doc.add_heading('原子坐标与占有率' if zh else 'Atomic coordinates and occupancies',1)
         p('分数坐标；Ueq 或 Uiso 单位为 Å²；括号为标准不确定度。占有率和 Uani/Uiso 按最终 CIF 原样报告。' if zh else 'Fractional coordinates; Ueq or Uiso in Å². Parentheses denote standard uncertainties. Occupancies and Uani/Uiso types are reported directly from the final CIF.')
-        table(['原子','元素','x','y','z','Ueq/Uiso','占有率','类型'] if zh else ['Atom','El.','x','y','z','Ueq/Uiso','Occ.','Type'],data['atoms'],[.8,.5,1.2,1.2,1.2,1.1,.6,.6],9)
+        add_data_table('atoms')
         # Coordinates may end with only a few rows on a continuation page.
         # Flow the ADP section into the remaining body area instead of wasting it.
         doc.add_heading('各向异性位移参数' if zh else 'Anisotropic displacement parameters',1)
         p('Uij 单位为 Å²，采用 CIF 晶体学坐标定义。各向同性位点不出现在此表中。' if zh else 'Uij values are in Å² using the CIF crystallographic basis. Isotropic sites are excluded from this table.')
-        table(['原子' if zh else 'Atom','U11','U22','U33','U23','U13','U12'],data['ani'],[.75,1.075,1.075,1.075,1.075,1.075,1.075],9)
+        add_data_table('ani')
         doc.add_heading('非氢原子键长' if zh else 'Non-hydrogen bond lengths',2)
-        table(['原子1','原子2','距离 / Å','原子2对称码'] if zh else ['Atom 1','Atom 2','Distance / Å','Symmetry 2'],data['bonds'],[1.2,1.2,2.4,2.4])
+        add_data_table('bonds')
         page('非氢原子键角' if zh else 'Non-hydrogen bond angles')
-        table(['原子1','原子2','原子3','角度 / °','对称码1','对称码3'] if zh else ['Atom 1','Atom 2','Atom 3','Angle / °','Sym. 1','Sym. 3'],data['angles'],[.9,.9,.9,1.5,1.5,1.5])
+        add_data_table('angles')
         p('表格仅按原子元素筛除含 H/D 的键长键角，未重新判定 CIF 中每个接触的化学性质。' if zh else 'H/D-containing covalent geometry is excluded by element. The chemical validity of every CIF-listed contact is not reassessed by this formatter.')
         doc.add_heading('供氢接触与对称码' if zh else 'Donor contacts and symmetry codes',1)
         if data['hbonds']:
-            table(['D–H···A','D–H / Å','H···A / Å','D···A / Å','角度 / °','对称码A'] if zh else ['D–H···A','D–H / Å','H···A / Å','D···A / Å','Angle / °','Sym. A'],data['hbonds'],[1.8,.9,.9,1.3,1,1.3],9)
+            add_data_table('hbonds')
         else:p('CIF 未提供氢键表；不能据此认定不存在氢键。' if zh else 'No hydrogen-bond table is supplied in the CIF; this does not establish absence of hydrogen bonding.')
         p('长距离或弯曲接触不等于已确认的强氢键。' if zh else 'Long or bent contacts do not establish strong hydrogen bonds.')
-        table(['编号','对称操作'] if zh else ['ID','Symmetry operation'],data['symmetry'],[1,6.2])
+        add_data_table('symmetry')
         p('对称码 n_abc 表示采用编号 n 的操作后，分别平移 (a−5,b−5,c−5) 个晶胞；点号为原位。' if zh else 'Code n_abc applies operation n followed by translation (a−5,b−5,c−5) in unit cells. A dot denotes the original site.')
         doc.add_heading('验证结果与限制' if zh else 'Validation findings and limitations',1)
         p('以下逐条列出官网 A/B 警告；已支持的条目给出中文概述，重复代码不合并。完整数值与 A/B/C/G 原文见随附官方 PDF。' if zh else 'Every official A/B alert is retained below. Repeated codes refer to distinct sites or peaks and are not merged. See the official PDF for the full C/G findings.')

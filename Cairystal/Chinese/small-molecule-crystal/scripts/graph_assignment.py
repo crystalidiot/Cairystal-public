@@ -176,6 +176,7 @@ def run_pipeline(root,state,a):
         write_json(folder/'proposal.json',proposal);result['proposal_status']=proposal['status']
         if proposal['status']!='candidates_ready':result.update(status='needs_review',reason=proposal.get('reason'));return result
         expected_h,_=hydrogen_scope(graph)
+        probe_competitors = len(proposal['candidates']) > 1
         for candidate in proposal['candidates']:
             combined_h=None;trial_plan=candidate['plan']
             if len(proposal['candidates'])==1 and a.add_hydrogens and expected_h:
@@ -185,17 +186,51 @@ def run_pipeline(root,state,a):
                     result['combined_unique_graph_and_H']=True
                 except (ValueError,KeyError) as exc:result['combined_preparation_fallback']=str(exc)
             stage=name+'_'+candidate['id'];plan=folder/(candidate['id']+'_plan.json');write_json(plan,trial_plan)
-            cp.step(root,state,SimpleNamespace(source=a.source,plan=str(plan),name=stage))
-            actual_stage=stage+'_hbonds' if (root/'session/stages'/(stage+'_hbonds')/'model.res').is_file() else stage
-            current=root/'session/stages'/actual_stage;gate=assess(current,'model')
+            from staged_graph_trials import broken_bonds, run_candidate, settled
+            try:
+                outcome, attempts, rejected = run_candidate(root,state,folder,a.source,stage,candidate,
+                    trial_plan,graph,probe_competitors)
+                if probe_competitors and len(attempts)>1:
+                    probe_competitors=False
+                    result['scheduling_note']='The first unfinished probe needed another native call. Later siblings use a single full-budget call.'
+            except (ValueError, RuntimeError, OSError) as exc:
+                # Keep the remaining independent trials running. An execution error is unresolved.
+                trial={'id':candidate['id'],'stage':stage,'execution_complete':False,'metrics':None,
+                       'disposition':'unresolved_execution','error':str(exc),'mapping':candidate['mapping'],
+                       'attempt_log':str(folder/(candidate['id']+'_attempts.json'))}
+                result['trials'].append(trial)
+                write_json(folder/'result.json',result)
+                cp.checked(root,state)
+                continue
+            stage,actual_stage,gate=outcome
+            current=root/'session/stages'/actual_stage
+            if len(proposal['candidates'])>1 and not rejected and settled(gate) and not stage.endswith('_probe'):
+                try:
+                    rejected=broken_bonds(current/'model.res',graph,candidate['mapping'])
+                except (KeyError,ValueError,RuntimeError):
+                    rejected=[]
+            if rejected:
+                result['trials'].append({'id':candidate['id'],'stage':stage,'execution_complete':True,
+                    'disposition':'incompatible_supplied_graph','broken_required_bonds':rejected,
+                    'metrics':gate['metrics'],'mapping':candidate['mapping'],'attempts':attempts})
+                write_json(folder/'result.json',result)
+                continue
             try:
                 if combined_h:h=combined_h
                 else:
                     atoms,near,_=model_context(current/'model.res',require_h=bool(expected_h));h=generate(graph,candidate['mapping'],atoms,near,a.donor_basis)
             except (ValueError,KeyError) as exc:h={'status':'needs_review','failure':str(exc)}
             trial={'id':candidate['id'],'stage':actual_stage,'summary_stage':stage,'combined_H':bool(combined_h),'metrics':gate['metrics'],'execution_complete':gate['execution_complete'],'review_reasons':gate['review_reasons'],'graph_H_check':h['status'],'H_decisions':h,'mapping':candidate['mapping']}
+            trial['attempts']=attempts
             result['trials'].append(trial);write_json(folder/'result.json',result)
-        result.update(select_trial(result['trials']))
+        competing=[t for t in result['trials'] if t.get('disposition')!='incompatible_supplied_graph']
+        result['unresolved_candidates']=[t['id'] for t in competing if not t.get('execution_complete')]
+        result['rejected_candidates']=[t['id'] for t in result['trials'] if t not in competing]
+        result.update(select_trial(competing))
+        if result['rejected_candidates']:
+            counts={t.get('metrics',{}).get('unique') for t in result['trials'] if t.get('metrics')}
+            if not competing or len(counts)!=1:
+                result.update(status='needs_review',reason='No compatible assignment or unequal reflection counts across trials.')
         if result['status']=='ready_for_model_review':
             selected=next(t for t in result['trials'] if t['id']==result['selected_id']);write_json(folder/'mapping.json',selected['mapping'])
             cp.register_summary(root,state,root/'session'/(selected.get('summary_stage',selected['stage'])+'_summary.json'))

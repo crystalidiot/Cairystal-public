@@ -33,7 +33,9 @@ class ReleaseNotesTests(unittest.TestCase):
 
     def test_documentation_does_not_rewrite_bundle_history(self):
         self.assertEqual(notes.render(notes.bundle_history(self.history)),(ROOT/'Cairystal/CHANGELOG.md').read_text('utf-8'))
-        self.assertNotEqual(self.history['entries'][0]['id'],self.current['id'])
+        included=notes.bundle_history(self.history)['entries']
+        self.assertEqual(included, [row for row in self.history['entries'] if row['status']!='documentation'])
+        self.assertIn(self.current,included)
 
     def test_ambiguous_markers_rejected(self):
         for text in ['',notes.END+notes.START,notes.START+notes.START+notes.END]:

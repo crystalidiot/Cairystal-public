@@ -76,15 +76,27 @@ def run(args):
         record['resume_binding']={'frozen_files':sealed_files(frozen),'notes_sha256':sha(root/'resume_notes.json')}
         record['local_counts']=(local.get('alerts') or {}).get('counts')
         save()
-        official,parsed=timed('official_validation',lambda:validate(frozen/f'{args.stem}.cif',root/'official',args.authorize_iucr_upload,args.official_cache,args.timeout))
+        from concurrent.futures import ThreadPoolExecutor
+        from bilingual_report import prepare_report_tables
+        with ThreadPoolExecutor(max_workers=1, thread_name_prefix='report-tables') as worker:
+            pending_tables=worker.submit(prepare_report_tables,frozen/f'{args.stem}.cif')
+            validation_start=time.perf_counter()
+            official,parsed=timed('official_validation',lambda:validate(frozen/f'{args.stem}.cif',root/'official',args.authorize_iucr_upload,args.official_cache,args.timeout))
+            validation_end=time.perf_counter()
+            dataset,prepared_tables,table_start,table_end=pending_tables.result()
+        record['report_preparation']={
+            'seconds':round(table_end-table_start,5),
+            'overlap_with_validation_s':round(max(0,min(table_end,validation_end)-max(table_start,validation_start)),5),
+            'cif_sha256':dataset['cif_sha256']}
+        if dataset['cif_sha256']!=official['cif_sha256']:
+            raise ValueError('Prebuilt tables and official receipt belong to different CIF files')
+
         record['official']={'cif_sha256':official['cif_sha256'],'cache_hit':official['cache_hit'],'counts':parsed['counts'],'pdf_url':official['pdf_url'],'ckf_url':official['ckf_url']}
         record['AB_alerts']=[a for a in parsed['alerts'] if a['level'] in 'AB'];record['local_counts']=(local.get('alerts') or {}).get('counts');record['local_validation_available']=local.get('available',True)
         append_local_limit(notes,local)
         if record['AB_alerts']:mark_provisional(notes,record['AB_alerts'])
         write_json(root/'reviewer_notes.json',notes);record['effective_notes_sha256']=sha(root/'reviewer_notes.json');save()
         qa=root/'qa';qa.mkdir();delivery=root/'delivery';shutil.copytree(frozen,delivery)
-        from bilingual_report import extract
-        dataset=extract(frozen/f'{args.stem}.cif')
         write_json(delivery/'full_audit_records.json',{'source_notes':notes,'source_narratives':{k.lower():v for k,v in dataset['scalars'].items() if k.lower() in {'_publ_section_exptl_refinement','_exptl_absorpt_special_details'}},'text_preflight':text_preflight,'cairystal_attribution':attribution,'routine_consistency':final_audit['routine_checks'],'input_audit':audit,'native_log':f'{args.stem}.lst'})
         shutil.copy2(root/'official/IUCr_checkCIF.pdf',delivery/'IUCr_checkCIF.pdf');shutil.copy2(root/'official/submission.json',delivery/'IUCr_submission.json')
         figure=None
@@ -92,7 +104,7 @@ def run(args):
         for p in PdfReader(root/'official/IUCr_checkCIF.pdf').pages:
             if 'ellipsoid plot' in (p.extract_text() or '').lower() and list(p.images):
                 im=max(p.images,key=lambda i:len(i.data));figure=qa/('official_structure'+Path(im.name).suffix);figure.write_bytes(im.data);break
-        reports=timed('bilingual_docx',lambda:build_from_dataset(delivery/f'{args.stem}.cif',dataset,parsed,notes,delivery,qa,figure))
+        reports=timed('bilingual_docx',lambda:build_from_dataset(delivery/f'{args.stem}.cif',dataset,parsed,notes,delivery,qa,figure,prepared_tables))
         rendered=timed('rendering',lambda:render_reports(reports,qa,args.renderer,args.pdftoppm,args.soffice,args.powershell,getattr(args,'render_cache',None)))
         record['report_render_cache']={k:rendered.get(k) for k in ('cache_hit','cache_source','cache_miss_reason')}
         def official_previews():

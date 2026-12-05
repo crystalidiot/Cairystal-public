@@ -1,7 +1,7 @@
 # 验证范围 / Validation scope
 
-2026-12-05：中英文各 199 项相关软件测试通过。两份已有 CIF 内容不变，本轮求解与精修调用为 0。各进行一次官网验证，新旧流程下载同一回执，PDF 哈希一致；新版不下载非必需 FCF HTML，官网结构因子检查及 PDF 确认保持。生成两份新官网 PDF 和四份中英文 Word；现有科学问题没有因下载优化而消失。
+五个既有开发样本以两版从原始反射独立求解，各跑一次。到各例指定阶段并完成本机验证合计 125.39 → 119.30 秒。两例仅在本次改动中留出。两版均有一例进入官网交付阶段，四例保留科学复核或部分模型。两份此前冻结的 CIF 另行测试交付，复用对应官网 PDF，重新生成四份 Word；35 页逐页渲染与旧版一致。以已有回执重试官网下载时返回 HTTP 404。
 
-官网下载时间：V26 47.86→4.39 秒，P71 272.76→10.68 秒。共用提交和 Word 生成时间分别记录，不能视为从头解晶体总耗时；单次网络对照不代表普遍加速倍数。原链接 404、缓存恢复及模拟断点均单独记录。无真实 Token 计量。
+中英文各通过 225 项相关软件测试。局部耗时不含官网和 Word，未测 Token。
 
-199 targeted checks per language. Two unchanged CIFs, zero solving/refinement calls, one authorized official submission per CIF, paired report downloads from identical receipts, two official PDFs and four Word reports. Download-only timing, not total structure solution. Model limitations retained; no measured token usage.
+Five previously studied examples were solved independently from reflections in each version. Total time to the specified local checkpoints plus local evaluation was 125.39 versus 119.30 seconds, one paired run. Two cases were held out for this change only. One case reached the delivery gate in each arm. Four remain provisional or need review. Separate delivery checks used two sealed CIFs and their cached official PDFs. Four regenerated Word documents matched across 35 rendered pages. One live retrieval from an earlier receipt returned HTTP 404. 225 software tests per language passed. The crystal timings exclude official validation and Word. Token usage was not measured.

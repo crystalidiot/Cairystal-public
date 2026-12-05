@@ -6,11 +6,11 @@ Cairystal provides small-molecule crystal solving, refinement, checkCIF and bili
 
 <!-- cairystal:release:start -->
 
-**Version: 0.3.10-preview (2026-12-05).**
+**Version: 0.3.11-preview (2026-12-05).**
 
 ## Latest update
 
-Official delivery downloads only the checkCIF PDF by default, without waiting for ckf.html. Structure-factor validation, PDF confirmation and A/B parsing, and bilingual Word remain. Add lossless response compression, transport phase timing and complete/partial receipt reuse, without retrying an uncertain POST. Two unchanged existing CIFs were each submitted once, with both download versions sharing the same receipt; retrieval was 47.86→4.39 s for V26 and 272.76→10.68 s for P71. These are report-retrieval times, not complete structure-solution times.
+Screen competing ordinary C/N/O graph assignments with short refinement; use full cycles for later assignments when the first probe needs continuation. Keep failed comparisons unresolved while evaluating their siblings. Check convergence, connectivity, displacement parameters and fit separately. Prepare bilingual tables from the frozen CIF during official validation, then bind the actual PDF alerts. Add paired regression checkpoints for five real crystal examples.
 
 [Complete changelog](CHANGELOG.md)
 
@@ -20,7 +20,7 @@ This public source repository uses [Noncommercial Academic Use License 1.1](LICE
 
 ## Download and setup
 
-- [Complete package](downloads/Cairystal-0.3.10-preview-public-academic.zip) · [Release](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.10-preview)
+- [Complete package](downloads/Cairystal-0.3.11-preview-public-academic.zip) · [Release](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.11-preview)
 - [Chinese import ZIP](downloads/Cairystal-zh-CN.skill.zip) · [English import ZIP](downloads/Cairystal-en.skill.zip)
 - [Installation](Cairystal/INSTALL.md) · [Handoff](Cairystal/HANDOFF.en.md) · [Host requirements](Cairystal/跨平台使用.md) · [SHA256](downloads/SHA256.json)
 

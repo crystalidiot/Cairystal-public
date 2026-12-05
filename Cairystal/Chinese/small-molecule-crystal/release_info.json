@@ -1,17 +1,16 @@
 {
   "schema": 1,
-  "release_id": "checkcif_transport_20261205_01",
-  "previous_release": "streamlined_mainline_20261204_01",
+  "release_id": "staged_candidates_20261205_01",
+  "previous_release": "checkcif_transport_20261205_01",
   "tools": 70,
-  "status": "tested_preview",
+  "status": "preview",
   "default_skill_route": "autorun",
   "standard_mode_preserved": true,
   "scientific_acceptance": "not_automatic",
   "changes": [
-    "Official PDF-only delivery by default; full structure-factor validation remains enabled",
-    "Lossless compressed responses with header/body/decode timing and size limits",
-    "Exact-CIF receipt and independent report reuse, including partial caches, without duplicate POST",
-    "Bilingual Word and unchanged model/AB checks remain required"
+    "Bounded six-cycle probes for competing models; preserve failures and chemistry evidence",
+    "Prepare frozen-CIF report tables during official validation; bind the final receipt and alert-dependent text",
+    "Paired fixed development and held-out regression checkpoints"
   ],
   "available_modes": [
     "standard",
@@ -20,18 +19,9 @@
   "version_source": "release_info.json",
   "workflow_source": "assets/console/workflow-data.json",
   "verification": {
-    "status": "completed_targeted_and_real_official_comparison",
-    "date": "2026-12-05",
-    "targeted_software_tests_per_language": 199,
-    "crystal_inputs": 2,
-    "fresh_solutions": 0,
-    "native_refinements": 0,
-    "official_pdfs": 2,
-    "word_files": 4,
-    "token_usage_measured": false,
-    "previous_stable_preserved": true,
-    "limitations": "Each unchanged CIF submitted once; old/new retrieval uses the same new official job, in counterbalanced order. Prior URLs returned 404 and are retained as failed retrieval attempts. Retrieval timings exclude shared submission and later Word generation. Single trials, no full crystal-solution speed claim."
+    "scope": "See the dated public validation record for paired regression and official-PDF reuse measurements.",
+    "date": "2026-12-05"
   },
-  "distribution_version": "0.3.10-preview",
+  "distribution_version": "0.3.11-preview",
   "distribution_note": "Public academic preview; code and instructions only, no specimen data."
 }

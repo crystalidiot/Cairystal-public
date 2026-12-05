@@ -187,6 +187,25 @@ def execute(root,name,text,program,reason,fab=None,timeout=600):
         return record
     return timed(root,name,perform)
 
+def initial_baseline(root,source,name,competing):
+    """Compare multiple phasing models in stages; keep the one-model native path."""
+    from staged_graph_trials import settled
+    def run(stage,origin,cycles,reason):
+        text,_=edit_candidate(root,origin,{'cycles':cycles,'anisotropic':True,'asu_formula_bookkeeping':True})
+        return root/'stages'/stage,execute(root,stage,text,'shelxl',reason)
+    if competing:
+        try:
+            stage,record=run(name+'_probe',source,6,'Six-cycle initial anisotropic comparison on the original HKL.')
+            if settled(record['gate']):
+                return stage,record
+            if record['gate']['execution_complete']:
+                return run(name,stage/'model.res',6,'Continue unsettled baseline from this probe, same assignment and weights.')
+        except (OSError,ValueError,RuntimeError):
+            # Preserve the failed stage and use an independent full-budget calculation.
+            name += '_full'
+    return run(name,source,12,'Fresh solver candidate, provisional elements. Original HKL; first non-H anisotropic baseline.')
+
+
 def compact_candidates(payload):
     result=dict(payload);result['candidates']=[]
     for candidate in payload['candidates']:
@@ -270,9 +289,9 @@ def start(a):
                 from solver_fallback import candidate
                 screened=candidate(src,gemmi.UnitCell(*meta['cell']),a.elements,meta['wavelength'])
                 if screened['status']!='candidate_requires_refinement':raise ValueError(screened['reason'])
-                text,account=edit_candidate(root,src,{'cycles':12,'anisotropic':True,'asu_formula_bookkeeping':True})
-                c=execute(root,f'01_baseline_{index}',text,'shelxl','Fresh solver candidate, provisional elements. Original HKL; first non-H anisotropic baseline.')
-                stage=root/'stages'/f'01_baseline_{index}'
+                name=f'01_baseline_{index}'
+                competing=len(result.get('candidate_outputs',[])[:4])>1
+                stage,c=initial_baseline(root,src,name,competing)
                 from initial_model_review import save_review
                 initial_review=save_review(stage,'model',m['elements'],stage/'initial_review.json')
                 candidates.append({'stage':str(stage),'metrics':c['gate']['metrics'],'review':c['review'],'initial_review':initial_review})

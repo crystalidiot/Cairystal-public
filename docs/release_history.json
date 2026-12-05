@@ -2,6 +2,14 @@
   "schema": 1,
   "entries": [
     {
+      "id": "staged_candidates_20261205_01",
+      "date": "2026-12-05",
+      "release": "0.3.11-preview",
+      "status": "release",
+      "zh": "在普通二维结构的多个 C/N/O 指认间先做短程精修。首个试算需要续算时，其余指认沿用完整轮数。保留单一候选失败的记录，继续测试其他候选；收敛、连接关系、热参数和拟合质量分别检查。官网验证期间从冻结的 CIF 预生成双语表格，收到官网 PDF 后填入实际警告。增加五类真实样本的成对回归对照。",
+      "en": "Screen competing ordinary C/N/O graph assignments with short refinement; use full cycles for later assignments when the first probe needs continuation. Keep failed comparisons unresolved while evaluating their siblings. Check convergence, connectivity, displacement parameters and fit separately. Prepare bilingual tables from the frozen CIF during official validation, then bind the actual PDF alerts. Add paired regression checkpoints for five real crystal examples."
+    },
+    {
       "id": "homepage_sync_20261205_01",
       "date": "2026-12-05",
       "release": "0.3.10-preview",

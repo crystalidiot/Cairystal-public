@@ -1,3 +1,3 @@
 # Public distribution review
 
-2026-12-05: tested Python, bilingual instructions and release metadata overlaid on the previous audited distribution. No crystal inputs, model coordinates, private reports, machine profiles, credentials or native scientific binaries added. Academic licence 1.1, notices, fonts and cleared logo unchanged.
+2026-12-05. The public package contains reviewed code, instructions, software tests and aggregate validation measurements. The private paired benchmark retains the experimental inputs, intermediate models, reports and local configuration on the maintainer’s computer. The academic licence, upstream notices and logo are unchanged.

@@ -2,6 +2,12 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-05 · 0.3.11-preview
+
+在普通二维结构的多个 C/N/O 指认间先做短程精修。首个试算需要续算时，其余指认沿用完整轮数。保留单一候选失败的记录，继续测试其他候选；收敛、连接关系、热参数和拟合质量分别检查。官网验证期间从冻结的 CIF 预生成双语表格，收到官网 PDF 后填入实际警告。增加五类真实样本的成对回归对照。
+
+Screen competing ordinary C/N/O graph assignments with short refinement; use full cycles for later assignments when the first probe needs continuation. Keep failed comparisons unresolved while evaluating their siblings. Check convergence, connectivity, displacement parameters and fit separately. Prepare bilingual tables from the frozen CIF during official validation, then bind the actual PDF alerts. Add paired regression checkpoints for five real crystal examples.
+
 ## 2026-12-05 · 0.3.10-preview；仓库文档修正，发行包不变 / repository documentation only; archives unchanged
 
 修正仓库中英文首页日期，将官网 checkCIF 仅下载 PDF 的最新说明置顶，移除重复及错误版本标记的首页旧摘要；发布脚本同步核对首页版本、日期和最新说明。本次仅更新仓库文档与发布检查，技能代码、下载包及旧 Release 均不变。

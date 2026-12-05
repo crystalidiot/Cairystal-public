@@ -2,6 +2,12 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-05 · 0.3.11-preview
+
+在普通二维结构的多个 C/N/O 指认间先做短程精修。首个试算需要续算时，其余指认沿用完整轮数。保留单一候选失败的记录，继续测试其他候选；收敛、连接关系、热参数和拟合质量分别检查。官网验证期间从冻结的 CIF 预生成双语表格，收到官网 PDF 后填入实际警告。增加五类真实样本的成对回归对照。
+
+Screen competing ordinary C/N/O graph assignments with short refinement; use full cycles for later assignments when the first probe needs continuation. Keep failed comparisons unresolved while evaluating their siblings. Check convergence, connectivity, displacement parameters and fit separately. Prepare bilingual tables from the frozen CIF during official validation, then bind the actual PDF alerts. Add paired regression checkpoints for five real crystal examples.
+
 ## 2026-12-05 · 0.3.10-preview
 
 官网默认只下载 checkCIF PDF，不再等待 ckf.html；含结构因子验证、PDF 结构因子确认与 A/B 解析、中英文 Word 均保留。增加无损压缩响应、分段计时及完整/部分回执复用，POST 结果不明时不重复上传。两份既有 CIF 未改动、未重新求解精修，各提交一次后新旧下载流程共用回执；V26 下载 47.86→4.39 秒，P71 272.76→10.68 秒。此为官网回执后的下载阶段，不是结构解析总耗时。

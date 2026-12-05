@@ -1,34 +1,36 @@
 {
-  "release": "checkcif_transport_20261205_01",
+  "release": "staged_candidates_20261205_01",
   "distribution": "public-academic-preview",
   "verified_source_manifests": {
     "Chinese": {
-      "source_manifest_sha256": "97a25d0dda8471a957bcccfbe554c63f7eecad65bbf0a1a4a952f524ec47fbe6",
+      "source_manifest_sha256": "f77647879284e0ef0b7e35a5a16590dd4041146f80abeea357c4ecc0a80c7d47",
       "changed_files": [
         "release_info.json",
         "SKILL.en.md",
         "SKILL.md",
         "SKILL.zh-CN.md",
-        "references/delivery-completion.md",
-        "references/official-pdf-transfer.en.md",
-        "references/official-pdf-transfer.md",
-        "scripts/iucr_validation.py",
-        "tests/test_iucr_transport.py"
+        "scripts/bilingual_report.py",
+        "scripts/crystal_delivery.py",
+        "scripts/crystal_session.py",
+        "scripts/graph_assignment.py",
+        "scripts/staged_graph_trials.py",
+        "tests/test_staged_comparisons.py"
       ],
       "runtime_python_matches": true
     },
     "English": {
-      "source_manifest_sha256": "94314831ea32af0f4414165ab7a7216dc0dcb548400e1127c8c0f50c3751b6eb",
+      "source_manifest_sha256": "0e4c1baec8397790b046a55a1f2f2a6fc958209ffb1b11f7264262856f2022f3",
       "changed_files": [
         "release_info.json",
         "SKILL.en.md",
         "SKILL.md",
         "SKILL.zh-CN.md",
-        "references/delivery-completion.md",
-        "references/official-pdf-transfer.en.md",
-        "references/official-pdf-transfer.md",
-        "scripts/iucr_validation.py",
-        "tests/test_iucr_transport.py"
+        "scripts/bilingual_report.py",
+        "scripts/crystal_delivery.py",
+        "scripts/crystal_session.py",
+        "scripts/graph_assignment.py",
+        "scripts/staged_graph_trials.py",
+        "tests/test_staged_comparisons.py"
       ],
       "runtime_python_matches": true
     }
@@ -39,8 +41,8 @@
     "en"
   ],
   "distribution_revision": "public-1",
-  "distribution_changes": "Official PDF-only retrieval, compressed transport and exact-CIF recovery; bilingual Word retained",
-  "github_release": "0.3.10-preview",
+  "distribution_changes": "Staged refinement candidates; sibling isolation; concurrent bilingual table preparation",
+  "github_release": "0.3.11-preview",
   "public_repository": "https://github.com/crystalidiot/Cairystal-public",
   "default_mode": "standard",
   "standard_mode_available": true

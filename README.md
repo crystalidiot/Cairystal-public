@@ -6,11 +6,11 @@ Cairystal 为具备本地文件和程序执行能力的 AI 助手提供小分子
 
 <!-- cairystal:release:start -->
 
-**当前版本：0.3.10-preview（2026-12-05）。**
+**当前版本：0.3.11-preview（2026-12-05）。**
 
 ## 最新更新
 
-官网默认只下载 checkCIF PDF，不再等待 ckf.html；含结构因子验证、PDF 结构因子确认与 A/B 解析、中英文 Word 均保留。增加无损压缩响应、分段计时及完整/部分回执复用，POST 结果不明时不重复上传。两份既有 CIF 未改动、未重新求解精修，各提交一次后新旧下载流程共用回执；V26 下载 47.86→4.39 秒，P71 272.76→10.68 秒。此为官网回执后的下载阶段，不是结构解析总耗时。
+在普通二维结构的多个 C/N/O 指认间先做短程精修。首个试算需要续算时，其余指认沿用完整轮数。保留单一候选失败的记录，继续测试其他候选；收敛、连接关系、热参数和拟合质量分别检查。官网验证期间从冻结的 CIF 预生成双语表格，收到官网 PDF 后填入实际警告。增加五类真实样本的成对回归对照。
 
 [完整更新记录](CHANGELOG.md)
 
@@ -20,7 +20,7 @@ Cairystal 为具备本地文件和程序执行能力的 AI 助手提供小分子
 
 ## 下载与安装
 
-- [完整安装与分享包](downloads/Cairystal-0.3.10-preview-public-academic.zip) · [版本下载页](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.10-preview)
+- [完整安装与分享包](downloads/Cairystal-0.3.11-preview-public-academic.zip) · [版本下载页](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.11-preview)
 - [中文技能导入 ZIP](downloads/Cairystal-zh-CN.skill.zip) · [English import ZIP](downloads/Cairystal-en.skill.zip)
 - [安装指南](Cairystal/INSTALL.md) · [中文交接](Cairystal/交接说明.md) · [平台能力要求](Cairystal/跨平台使用.md) · [SHA256](downloads/SHA256.json)
 

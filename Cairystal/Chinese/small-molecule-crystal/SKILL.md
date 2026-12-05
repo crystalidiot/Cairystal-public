@@ -65,3 +65,5 @@ python -B cairystal.py run TOOL -- --help
 正常步骤按[连续执行与有界试修](references/streamlined-mainline.md)合并：唯一适用图的元素/标签/氢一起精修，标签与必要权重更新合并，稳定模型提前结束权重迭代，异常首轮每类两个候选。旋转网页选配；化学检查、官网 PDF 和中英文 Word 保留。
 
 官网按[PDF 与断点续接](references/official-pdf-transfer.md)执行：默认只下载官网 PDF，不等待 FCF HTML 明细；含结构因子验证、A/B 核对及双语 Word 保留，相同 CIF 优先复用回执。
+
+多个普通二维元素候选或空间群初解候选先试修 6 轮，记录收敛、ADP 和化学证据。执行错误保留为未决，查看各候选 attempts 记录。已收敛且显著违反给定必需 C/N/O 键的指认可排除。冻结 CIF 后在官网等待期间准备双语表格，官网 PDF 回来后填实际警告。
