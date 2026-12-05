@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "release_id": "resi_solvents_20261205_01",
-  "previous_release": "staged_candidates_20261205_01",
+  "release_id": "expanded_solvents_20261205_01",
+  "previous_release": "resi_solvents_20261205_01",
   "tools": 71,
   "status": "preview",
   "default_skill_route": "autorun",
   "standard_mode_preserved": true,
   "scientific_acceptance": "not_automatic",
   "changes": [
-    "Twelve independent ideal solvent conformers and specimen-bound SHELXL RESI blocks",
-    "Residue-qualified hydrogen placement, refinement and final CIF/FCF/RES pairing",
-    "Preserve repeated native labels, parent occupancies, and disorder controls in delivery"
+    "Extend the native solvent residue catalogue from 12 to 38 neutral molecules with Chinese names, molecular formulas and aliases",
+    "Check solvent identity ambiguity when several candidates share the same heavy-atom graph",
+    "Request CIF and structure-factor output for residue continuation on a working copy; record zero-cycle to refinement conversion"
   ],
   "available_modes": [
     "standard",
@@ -20,8 +20,8 @@
   "workflow_source": "assets/console/workflow-data.json",
   "verification": {
     "date": "2026-12-05",
-    "scope": "See the paired real-case, native and publication validation records."
+    "scope": "All 38 templates exercised with native SHELXL and synthetic reflections. See the dated validation record."
   },
-  "distribution_version": "0.3.12-preview",
+  "distribution_version": "0.3.13-preview",
   "distribution_note": "Public academic preview; code and instructions only, no specimen data."
 }

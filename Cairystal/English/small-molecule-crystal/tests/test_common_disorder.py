@@ -27,6 +27,15 @@ class CommonDisorderTests(unittest.TestCase):
  def test_solvent_names_normalized_without_AI(self):
   self.assertEqual(normalize_solvents(['乙醇','EtOH','THF','二氯甲烷']),{'ethanol','thf','dichloromethane'})
   with self.assertRaises(ValueError):normalize_solvents(['未知混合溶剂'])
+ def test_shared_heavy_graph_preserves_ambiguity_and_uses_supplied_identity(self):
+  base=fixture(self.root/'c6_ring','carbon_ring')
+  for names,expected in [([],None),(['苯','环己烷'],None),(['cyclohexane'],'cyclohexane'),(['苯'],'benzene')]:
+   with self.subTest(names=names):
+    site,=[s for s in detect(base,possible_solvents=names)['sites'] if s['family']=='solvent']
+    self.assertEqual(site['solvent'],expected)
+    self.assertEqual(set(site['solvent_candidates']),{'benzene','cyclohexane'})
+    self.assertEqual(site['status'],'screenable' if expected=='benzene' else 'needs_review')
+    if expected=='cyclohexane':self.assertGreater(site['max_bond_deviation_A'],.1)
  def test_tampered_prepared_baseline_stops_before_native_work(self):
   from unittest.mock import patch
   script=Path(__file__);job={'software':{'shelxl':str(script),'platon':str(script)},'baseline':str(self.base),'baseline_sha256':{'case.res':'wrong'},'implementation_sha256':{}}

@@ -1,19 +1,1585 @@
 {
   "schema": 1,
-  "aliases": {"甲醇":"methanol","meoh":"methanol","乙醇":"ethanol","etoh":"ethanol","乙醚":"diethyl_ether","et2o":"diethyl_ether","四氢呋喃":"thf","乙腈":"acetonitrile","mecn":"acetonitrile","二氯甲烷":"dichloromethane","dcm":"dichloromethane","氯仿":"chloroform","三氯甲烷":"chloroform","丙酮":"acetone","n,n-二甲基甲酰胺":"dmf","二甲基甲酰胺":"dmf","二甲基亚砜":"dmso","甲苯":"toluene","正己烷":"hexane","己烷":"hexane","n-hexane":"hexane"},
+  "aliases": {
+    "甲醇": "methanol",
+    "meoh": "methanol",
+    "乙醇": "ethanol",
+    "etoh": "ethanol",
+    "乙醚": "diethyl_ether",
+    "et2o": "diethyl_ether",
+    "四氢呋喃": "thf",
+    "乙腈": "acetonitrile",
+    "mecn": "acetonitrile",
+    "二氯甲烷": "dichloromethane",
+    "dcm": "dichloromethane",
+    "氯仿": "chloroform",
+    "三氯甲烷": "chloroform",
+    "丙酮": "acetone",
+    "n,n-二甲基甲酰胺": "dmf",
+    "二甲基甲酰胺": "dmf",
+    "二甲基亚砜": "dmso",
+    "甲苯": "toluene",
+    "正己烷": "hexane",
+    "己烷": "hexane",
+    "n-hexane": "hexane",
+    "etoa": "ethyl_acetate",
+    "乙酸乙酯": "ethyl_acetate",
+    "ethyl acetate": "ethyl_acetate",
+    "etoac": "ethyl_acetate",
+    "醋酸乙酯": "ethyl_acetate",
+    "meoa": "methyl_acetate",
+    "乙酸甲酯": "methyl_acetate",
+    "methyl acetate": "methyl_acetate",
+    "meoac": "methyl_acetate",
+    "醋酸甲酯": "methyl_acetate",
+    "gbl": "gamma_butyrolactone",
+    "γ-丁内酯": "gamma_butyrolactone",
+    "gamma butyrolactone": "gamma_butyrolactone",
+    "gamma-butyrolactone": "gamma_butyrolactone",
+    "γ-butyrolactone": "gamma_butyrolactone",
+    "伽马丁内酯": "gamma_butyrolactone",
+    "npro": "propan_1_ol",
+    "正丙醇": "propan_1_ol",
+    "propan 1 ol": "propan_1_ol",
+    "1-propanol": "propan_1_ol",
+    "n-propanol": "propan_1_ol",
+    "nproh": "propan_1_ol",
+    "1-丙醇": "propan_1_ol",
+    "ipro": "propan_2_ol",
+    "异丙醇": "propan_2_ol",
+    "propan 2 ol": "propan_2_ol",
+    "2-propanol": "propan_2_ol",
+    "isopropyl alcohol": "propan_2_ol",
+    "isopropanol": "propan_2_ol",
+    "ipa": "propan_2_ol",
+    "iproh": "propan_2_ol",
+    "2-丙醇": "propan_2_ol",
+    "nbuo": "butan_1_ol",
+    "正丁醇": "butan_1_ol",
+    "butan 1 ol": "butan_1_ol",
+    "1-butanol": "butan_1_ol",
+    "n-butanol": "butan_1_ol",
+    "nbuoh": "butan_1_ol",
+    "1-丁醇": "butan_1_ol",
+    "tbuo": "tert_butanol",
+    "叔丁醇": "tert_butanol",
+    "tert butanol": "tert_butanol",
+    "tert-butanol": "tert_butanol",
+    "tbuoh": "tert_butanol",
+    "tert-butyl alcohol": "tert_butanol",
+    "etgl": "ethylene_glycol",
+    "乙二醇": "ethylene_glycol",
+    "ethylene glycol": "ethylene_glycol",
+    "ethane-1,2-diol": "ethylene_glycol",
+    "eg": "ethylene_glycol",
+    "dmac": "dimethylacetamide",
+    "n,n-二甲基乙酰胺": "dimethylacetamide",
+    "dimethylacetamide": "dimethylacetamide",
+    "n,n-dimethylacetamide": "dimethylacetamide",
+    "二甲基乙酰胺": "dimethylacetamide",
+    "nmp": "n_methyl_2_pyrrolidone",
+    "n-甲基吡咯烷酮": "n_methyl_2_pyrrolidone",
+    "n methyl 2 pyrrolidone": "n_methyl_2_pyrrolidone",
+    "n-methyl-2-pyrrolidone": "n_methyl_2_pyrrolidone",
+    "n-methylpyrrolidone": "n_methyl_2_pyrrolidone",
+    "n-甲基-2-吡咯烷酮": "n_methyl_2_pyrrolidone",
+    "def": "diethylformamide",
+    "n,n-二乙基甲酰胺": "diethylformamide",
+    "diethylformamide": "diethylformamide",
+    "n,n-diethylformamide": "diethylformamide",
+    "二乙基甲酰胺": "diethylformamide",
+    "pyrd": "pyridine",
+    "吡啶": "pyridine",
+    "pyridine": "pyridine",
+    "benz": "benzene",
+    "苯": "benzene",
+    "benzene": "benzene",
+    "clbz": "chlorobenzene",
+    "氯苯": "chlorobenzene",
+    "chlorobenzene": "chlorobenzene",
+    "一氯苯": "chlorobenzene",
+    "odcb": "ortho_dichlorobenzene",
+    "邻二氯苯": "ortho_dichlorobenzene",
+    "ortho dichlorobenzene": "ortho_dichlorobenzene",
+    "1,2-dichlorobenzene": "ortho_dichlorobenzene",
+    "o-dichlorobenzene": "ortho_dichlorobenzene",
+    "1,2-二氯苯": "ortho_dichlorobenzene",
+    "oxyl": "ortho_xylene",
+    "邻二甲苯": "ortho_xylene",
+    "ortho xylene": "ortho_xylene",
+    "o-xylene": "ortho_xylene",
+    "1,2-dimethylbenzene": "ortho_xylene",
+    "mxyl": "meta_xylene",
+    "间二甲苯": "meta_xylene",
+    "meta xylene": "meta_xylene",
+    "m-xylene": "meta_xylene",
+    "1,3-dimethylbenzene": "meta_xylene",
+    "pxyl": "para_xylene",
+    "对二甲苯": "para_xylene",
+    "para xylene": "para_xylene",
+    "p-xylene": "para_xylene",
+    "1,4-dimethylbenzene": "para_xylene",
+    "diox": "dioxane_1_4",
+    "1,4-二氧六环": "dioxane_1_4",
+    "dioxane 1 4": "dioxane_1_4",
+    "1,4-dioxane": "dioxane_1_4",
+    "1,4-二噁烷": "dioxane_1_4",
+    "1,4-二氧杂环己烷": "dioxane_1_4",
+    "glym": "dimethoxyethane_1_2",
+    "乙二醇二甲醚": "dimethoxyethane_1_2",
+    "dimethoxyethane 1 2": "dimethoxyethane_1_2",
+    "1,2-dimethoxyethane": "dimethoxyethane_1_2",
+    "glyme": "dimethoxyethane_1_2",
+    "monoglyme": "dimethoxyethane_1_2",
+    "1,2-二甲氧基乙烷": "dimethoxyethane_1_2",
+    "mtbe": "methyl_tert_butyl_ether",
+    "甲基叔丁基醚": "methyl_tert_butyl_ether",
+    "methyl tert butyl ether": "methyl_tert_butyl_ether",
+    "methyl tert-butyl ether": "methyl_tert_butyl_ether",
+    "叔丁基甲醚": "methyl_tert_butyl_ether",
+    "pent": "pentane",
+    "正戊烷": "pentane",
+    "pentane": "pentane",
+    "n-pentane": "pentane",
+    "戊烷": "pentane",
+    "hept": "heptane",
+    "正庚烷": "heptane",
+    "heptane": "heptane",
+    "n-heptane": "heptane",
+    "庚烷": "heptane",
+    "cyhx": "cyclohexane",
+    "环己烷": "cyclohexane",
+    "cyclohexane": "cyclohexane",
+    "edcl": "dichloroethane_1_2",
+    "1,2-二氯乙烷": "dichloroethane_1_2",
+    "dichloroethane 1 2": "dichloroethane_1_2",
+    "1,2-dichloroethane": "dichloroethane_1_2",
+    "1,2-dce": "dichloroethane_1_2",
+    "ethylene dichloride": "dichloroethane_1_2",
+    "mek": "butan_2_one",
+    "2-丁酮": "butan_2_one",
+    "butan 2 one": "butan_2_one",
+    "butan-2-one": "butan_2_one",
+    "2-butanone": "butan_2_one",
+    "methyl ethyl ketone": "butan_2_one",
+    "丁酮": "butan_2_one"
+  },
   "scope": "Heavy-atom topology candidates only; possible solvent identity must come from this specimen. Rigid orientations do not model flexible ring/chain conformers. Water H orientation uses a separate workflow.",
   "solvents": {
-    "methanol": {"elements":["C","O"],"bonds":[[0,1]]},
-    "ethanol": {"elements":["C","C","O"],"bonds":[[0,1],[1,2]]},
-    "diethyl_ether": {"elements":["C","C","O","C","C"],"bonds":[[0,1],[1,2],[2,3],[3,4]]},
-    "thf": {"elements":["O","C","C","C","C"],"bonds":[[0,1],[1,2],[2,3],[3,4],[4,0]]},
-    "acetonitrile": {"elements":["C","C","N"],"bonds":[[0,1],[1,2]]},
-    "dichloromethane": {"elements":["Cl","C","Cl"],"bonds":[[0,1],[1,2]]},
-    "chloroform": {"elements":["Cl","C","Cl","Cl"],"bonds":[[0,1],[1,2],[1,3]]},
-    "acetone": {"elements":["C","C","C","O"],"bonds":[[0,1],[1,2],[1,3]]},
-    "dmf": {"elements":["C","N","C","C","O"],"bonds":[[0,1],[1,2],[1,3],[3,4]]},
-    "dmso": {"elements":["C","S","C","O"],"bonds":[[0,1],[1,2],[1,3]]},
-    "toluene": {"elements":["C","C","C","C","C","C","C"],"bonds":[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[0,6]]},
-    "hexane": {"elements":["C","C","C","C","C","C"],"bonds":[[0,1],[1,2],[2,3],[3,4],[4,5]]}
+    "methanol": {
+      "elements": [
+        "C",
+        "O"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.4157
+      ]
+    },
+    "ethanol": {
+      "elements": [
+        "C",
+        "C",
+        "O"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5146,
+        1.4202
+      ]
+    },
+    "diethyl_ether": {
+      "elements": [
+        "C",
+        "C",
+        "O",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5164,
+        1.4254,
+        1.4258,
+        1.5183
+      ]
+    },
+    "thf": {
+      "elements": [
+        "O",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          0
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.4347,
+        1.5132,
+        1.5072,
+        1.5132,
+        1.4347
+      ]
+    },
+    "acetonitrile": {
+      "elements": [
+        "C",
+        "C",
+        "N"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.4619,
+        1.1602
+      ]
+    },
+    "dichloromethane": {
+      "elements": [
+        "Cl",
+        "C",
+        "Cl"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.7672,
+        1.7672
+      ]
+    },
+    "chloroform": {
+      "elements": [
+        "Cl",
+        "C",
+        "Cl",
+        "Cl"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.7717,
+        1.7717,
+        1.7717
+      ]
+    },
+    "acetone": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "O"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5048,
+        1.5048,
+        1.2301
+      ]
+    },
+    "dmf": {
+      "elements": [
+        "C",
+        "N",
+        "C",
+        "C",
+        "O"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.4499,
+        1.4484,
+        1.3795,
+        1.2241
+      ]
+    },
+    "dmso": {
+      "elements": [
+        "C",
+        "S",
+        "C",
+        "O"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.8091,
+        1.8091,
+        1.5
+      ]
+    },
+    "toluene": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.4004,
+        1.396,
+        1.3936,
+        1.3936,
+        1.396,
+        1.4004,
+        1.4998
+      ]
+    },
+    "hexane": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5204,
+        1.5285,
+        1.5296,
+        1.5285,
+        1.5204
+      ]
+    },
+    "ethyl_acetate": {
+      "elements": [
+        "C",
+        "C",
+        "O",
+        "O",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.4982,
+        1.2226,
+        1.3612,
+        1.4352,
+        1.5172
+      ]
+    },
+    "methyl_acetate": {
+      "elements": [
+        "C",
+        "C",
+        "O",
+        "O",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.498,
+        1.2228,
+        1.3612,
+        1.4281
+      ]
+    },
+    "gamma_butyrolactone": {
+      "elements": [
+        "O",
+        "C",
+        "O",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.2198,
+        1.366,
+        1.4988,
+        1.4272,
+        1.5062,
+        1.5077
+      ]
+    },
+    "propan_1_ol": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "O"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.518,
+        1.522,
+        1.4213
+      ]
+    },
+    "propan_2_ol": {
+      "elements": [
+        "C",
+        "C",
+        "O",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5211,
+        1.4243,
+        1.5211
+      ]
+    },
+    "butan_1_ol": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "C",
+        "O"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5203,
+        1.526,
+        1.523,
+        1.4213
+      ]
+    },
+    "tert_butanol": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "C",
+        "O"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5272,
+        1.528,
+        1.528,
+        1.4281
+      ]
+    },
+    "ethylene_glycol": {
+      "elements": [
+        "O",
+        "C",
+        "C",
+        "O"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.429,
+        1.5243,
+        1.4259
+      ]
+    },
+    "dimethylacetamide": {
+      "elements": [
+        "C",
+        "C",
+        "O",
+        "N",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          5
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5081,
+        1.2314,
+        1.3898,
+        1.4547,
+        1.4538
+      ]
+    },
+    "n_methyl_2_pyrrolidone": {
+      "elements": [
+        "C",
+        "N",
+        "C",
+        "C",
+        "C",
+        "C",
+        "O"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.4435,
+        1.4391,
+        1.3896,
+        1.5153,
+        1.5244,
+        1.5105,
+        1.2197
+      ]
+    },
+    "diethylformamide": {
+      "elements": [
+        "C",
+        "C",
+        "N",
+        "C",
+        "C",
+        "C",
+        "O"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5202,
+        1.4576,
+        1.4594,
+        1.3834,
+        1.5197,
+        1.2239
+      ]
+    },
+    "pyridine": {
+      "elements": [
+        "N",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.3509,
+        1.3509,
+        1.3858,
+        1.391,
+        1.391,
+        1.3858
+      ]
+    },
+    "benzene": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.3948,
+        1.3948,
+        1.3948,
+        1.3948,
+        1.3948,
+        1.3948
+      ]
+    },
+    "chlorobenzene": {
+      "elements": [
+        "Cl",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.7209,
+        1.3942,
+        1.3942,
+        1.3958,
+        1.3956,
+        1.3956,
+        1.3958
+      ]
+    },
+    "ortho_dichlorobenzene": {
+      "elements": [
+        "Cl",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "Cl"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.7279,
+        1.3988,
+        1.3995,
+        1.3962,
+        1.3939,
+        1.3962,
+        1.3988,
+        1.7279
+      ]
+    },
+    "ortho_xylene": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5041,
+        1.4039,
+        1.4099,
+        1.3946,
+        1.3908,
+        1.3946,
+        1.4039,
+        1.5041
+      ]
+    },
+    "meta_xylene": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          5,
+          7
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.4999,
+        1.3991,
+        1.4017,
+        1.3947,
+        1.3947,
+        1.3991,
+        1.4999,
+        1.4017
+      ]
+    },
+    "para_xylene": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.4996,
+        1.3991,
+        1.3991,
+        1.3972,
+        1.3991,
+        1.4996,
+        1.3991,
+        1.3972
+      ]
+    },
+    "dioxane_1_4": {
+      "elements": [
+        "O",
+        "C",
+        "C",
+        "O",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.4352,
+        1.4352,
+        1.5279,
+        1.4352,
+        1.4352,
+        1.5279
+      ]
+    },
+    "dimethoxyethane_1_2": {
+      "elements": [
+        "C",
+        "O",
+        "C",
+        "C",
+        "O",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.4215,
+        1.4276,
+        1.5275,
+        1.428,
+        1.4213
+      ]
+    },
+    "methyl_tert_butyl_ether": {
+      "elements": [
+        "C",
+        "O",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          5
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.4193,
+        1.4356,
+        1.5355,
+        1.5334,
+        1.5334
+      ]
+    },
+    "pentane": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5204,
+        1.5285,
+        1.5285,
+        1.5204
+      ]
+    },
+    "heptane": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5212,
+        1.5292,
+        1.5321,
+        1.531,
+        1.531,
+        1.5209
+      ]
+    },
+    "cyclohexane": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "C",
+        "C",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5263,
+        1.5263,
+        1.5263,
+        1.5263,
+        1.5263,
+        1.5263
+      ]
+    },
+    "dichloroethane_1_2": {
+      "elements": [
+        "Cl",
+        "C",
+        "C",
+        "Cl"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.7813,
+        1.517,
+        1.7813
+      ]
+    },
+    "butan_2_one": {
+      "elements": [
+        "C",
+        "C",
+        "C",
+        "O",
+        "C"
+      ],
+      "bonds": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "ideal_bond_lengths_A": [
+        1.5154,
+        1.5131,
+        1.231,
+        1.5062
+      ]
+    }
   }
 }

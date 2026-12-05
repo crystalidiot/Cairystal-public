@@ -11,7 +11,7 @@ Use `common_disorder.py` on **this run's assembled, paired candidate** when loca
 | Short alkyl chain | Identify a distal acyclic C path, 2–7 atoms; require current explicit CH2/CH3 riding-H evidence and single-bond-like geometry; test alternate torsions. | The rule preserves a current H hypothesis; it does not prove hybridization. No long-chain conformer search, branched chain generalization or periodic self-bond handling. |
 | Common solvent | Match a whole disconnected heavy-atom topology, with solvent identity supplied for this specimen; test rigid orientations/translations. | No automatic solvent identification from formula alone; no internal ring puckering, flexible ether/chain conformation, water orientation, special-site or fractional solvent treatment. |
 
-The catalog includes methanol, ethanol, diethyl ether, THF, acetonitrile, dichloromethane, chloroform, acetone, DMF, DMSO, toluene and hexane. A catalog entry is a topology hypothesis, not an empirical coordinate template. No historical crystal coordinates are embedded. THF in this version means **whole-molecule alternate orientation**, not a solved envelope/twist disorder model.
+See the [complete solvent list](resi-solvents.md). Screening considers the supplied solvent names and current-model connectivity. Where several solvents share a heavy-atom graph, retain all matches. A unique supplied match may be trialled after checking comparable bonds sorted within each element pair; a maximum length deviation above 0.10 Å requests review. This is a screening tolerance. For THF and other flexible rings the rigid trial changes the orientation of the current conformer.
 
 ## Commands
 
@@ -50,6 +50,6 @@ For a reliable host with genuinely diffuse solvent, use the separate consent-awa
 
 ## Validation claims
 
-Native synthetic diffraction tests exercise CF3, tert-butyl, a short chain with riding H and a rigid solvent. They test program execution, bookkeeping, alternative rejection and preserved input, not accuracy on unknown experimental structures. Catalog coverage is not twelve-solvent experimental validation. Report native execution/local checking time separately from reasoning and end-to-end time. Zero LLM calls inside a helper is not a measurement of billed-token savings for a whole crystal job.
+Native synthetic diffraction tests exercise CF3, tert-butyl, a short chain with riding H and a rigid solvent. They test program execution, bookkeeping, alternative rejection and preserved input, not accuracy on unknown experimental structures. Catalog coverage does not establish accuracy for every solvent on experimental reflections. Report native execution/local checking time separately from reasoning and end-to-end time. Zero LLM calls inside a helper is not a measurement of billed-token savings for a whole crystal job.
 
 For mixed PART/BIND connectivity, ineffective restraints or H geometry after splitting, read [原生限制与氢几何 / native restraint and H audit](part-hydrogen-native-audit.md). This documents diagnostic limits and conditional trials; it does not enable automatic model acceptance.

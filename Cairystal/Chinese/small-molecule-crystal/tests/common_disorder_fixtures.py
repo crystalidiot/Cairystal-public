@@ -9,6 +9,8 @@ def fixture(root,family='cf3',hydrogens=False):
     elif family=='tert_butyl':coords=[('C0','C',[-2.05,-1.45,0]),('C1','C',[-1.54,0,0]),('C2','C',[0,0,0])]+[(f'C{i+3}','C',[.51,1.45*math.cos(2*math.pi*i/3),1.45*math.sin(2*math.pi*i/3)]) for i in range(3)]
     elif family=='alkyl_chain':coords=[('C1','C',[-1.5,0,0]),('C2','C',[0,0,0]),('C3','C',[.51,1.45,0]),('C4','C',[2.02,1.57,0])]
     elif family=='solvent':coords=[('O1','O',[0,0,0]),('C1','C',[1.43,0,0]),('C2','C',[1.93,1.42,0])]
+    elif family=='carbon_ring':
+        coords=[(f'C{i+1}','C',[1.40*math.cos(i*math.pi/3),1.40*math.sin(i*math.pi/3),0]) for i in range(6)]
     else:raise ValueError(family)
     symbols=list(dict.fromkeys(el for _,el,_ in coords))+(['H'] if hydrogens else [])
     cell=gemmi.UnitCell(14,15,16,90,90,90);xyz={};rows=[];atomdata=[]

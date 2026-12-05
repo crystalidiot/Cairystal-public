@@ -68,4 +68,4 @@ python -B cairystal.py run TOOL -- --help
 
 多个普通二维元素候选或空间群初解候选先试修 6 轮，记录收敛、ADP 和化学证据。执行错误保留为未决，查看各候选 attempts 记录。已收敛且显著违反给定必需 C/N/O 键的指认可排除。冻结 CIF 后在官网等待期间准备双语表格，官网 PDF 回来后填实际警告。
 
-遇到已有编号 RESI 或已辨认的常见溶剂时，调用 `resi-solvents`。可按当前样品坐标生成 12 类溶剂的原生片段、分组加氢并续修。保留局部名称及占有率，随后用常规交付流程核对 CIF/FCF/RES、官网 PDF 和中英文 Word。具体命令见 [溶剂 RESI](references/resi-solvents.md)。
+遇到已有编号 RESI 或已辨认的常见溶剂时，调用 `resi-solvents`。可按当前样品坐标生成常见溶剂的原生片段、分组加氢并续修。保留局部名称及占有率，随后用常规交付流程核对 CIF/FCF/RES、官网 PDF 和中英文 Word。具体命令见 [溶剂 RESI](references/resi-solvents.md)。

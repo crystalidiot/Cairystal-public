@@ -35,10 +35,17 @@ class Residues(unittest.TestCase):
         self.sample.write_text(BASE + insert + END)
         return self.sample
 
-    def test_all_twelve_against_independent_topology_and_hydrogen_counts(self):
+    def test_catalog_topology_and_hydrogen_counts(self):
         original = json.loads((ASSETS / 'common_disorder_solvents.json').read_text('utf-8'))['solvents']
         totals = dict(methanol=4, ethanol=6, diethyl_ether=10, thf=8, acetonitrile=3,
                       dichloromethane=2, chloroform=1, acetone=6, dmf=7, dmso=6, toluene=8, hexane=14)
+        totals.update(ethyl_acetate=8, methyl_acetate=6, gamma_butyrolactone=6,
+                      propan_1_ol=8, propan_2_ol=8, butan_1_ol=10, tert_butanol=10, ethylene_glycol=6,
+                      dimethylacetamide=9, n_methyl_2_pyrrolidone=9, diethylformamide=11, pyridine=5,
+                      benzene=6, chlorobenzene=5, ortho_dichlorobenzene=4, ortho_xylene=10, meta_xylene=10,
+                      para_xylene=10, dioxane_1_4=8, dimethoxyethane_1_2=10, methyl_tert_butyl_ether=12,
+                      pentane=12, heptane=16, cyclohexane=12, dichloroethane_1_2=4, butan_2_one=8)
+        self.assertEqual(len({item['residue_class'] for item in LIB.values()}),len(totals))
         self.assertEqual(set(original), set(LIB))
         self.assertEqual(set(LIB), set(totals))
         for name, spec in LIB.items():
@@ -73,12 +80,50 @@ class Residues(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Conflicting classes'):
             atom_records(records(BASE+placed+'RESI 2 THF\nO3 4 .1 .3 .5 11 .04\n'+END))
 
+    def test_paired_output_controls_for_a_working_ins(self):
+        fragment=block(self.source,'EtOAc',7,origin=[.3,.4,.5])
+        for initial in ['', 'LIST 6\n', 'ACTA 48\nLIST 4\n']:
+            model=self.write_sample(initial+fragment)
+            source=model.read_bytes()
+            prepared,plan=prepare(model,paired_output=True)
+            rows=records(prepared)
+            self.assertEqual([r for r in rows if r[0]=='LIST'],[['LIST','4']])
+            self.assertEqual([r for r in rows if r[0]=='ACTA'],[['ACTA','48']] if 'ACTA' in initial else [['ACTA']])
+            self.assertEqual(plan['output_controls']['added_ACTA'],'ACTA' not in initial)
+            self.assertEqual(model.read_bytes(),source)
+        model.write_text(model.read_text().replace('L.S. 4','L.S. 0'))
+        self.assertIn(['L.S.','0'],records(prepare(model)[0]))
+        self.assertIn(['L.S.','10'],records(prepare(model,paired_output=True)[0]))
+
     def test_aliases_and_atomic_scopes(self):
         self.assertEqual(scope(['thf','4']),(4,'THF'))
         with self.assertRaises(ValueError):scope(['THF'])
         with self.assertRaises(ValueError):scope(['1','2'])
         self.assertIs(template('正己烷'),template('HEXN'))
         with self.assertRaises(ValueError):template('unassigned')
+
+    def test_solvent_names_and_isomers(self):
+        from common_disorder import normalize_solvents
+        for name, alias in [('ethyl_acetate','EtOAc'),('dimethylacetamide','N,N-二甲基乙酰胺'),
+                            ('dioxane_1_4','1,4-dioxane'),('dichloroethane_1_2','1,2-二氯乙烷'),
+                            ('n_methyl_2_pyrrolidone','NMP'),('diethylformamide','DEF')]:
+            self.assertIs(template(alias),LIB[name])
+            self.assertEqual(normalize_solvents([alias]),{name})
+        for ambiguous in ['二甲苯','xylene','石油醚','DME']:
+            with self.assertRaises(ValueError):template(ambiguous)
+        from collections import deque
+        for name,expected in [('邻二甲苯',3),('间二甲苯',4),('对二甲苯',5)]:
+            item=template(name);graph={i:set() for i in range(len(item['atoms']))}
+            for i,j in item['bonds']:graph[i].add(j);graph[j].add(i)
+            ends=[i for i,atom in enumerate(item['atoms']) if atom['H']==3]
+            self.assertEqual(len(ends),2)
+            queue=deque([(ends[0],0)]);seen={ends[0]}
+            while queue:
+                vertex,distance=queue.popleft()
+                if vertex==ends[1]:break
+                for neighbor in graph[vertex]-seen:
+                    seen.add(neighbor);queue.append((neighbor,distance+1))
+            self.assertEqual(distance,expected)
 
     def test_bad_map_missing_fvar_and_geometric_disagreement(self):
         with self.assertRaisesRegex(ValueError,'FVAR'):block(self.source,'THF',2,origin=[.3,.4,.5],sof=91)

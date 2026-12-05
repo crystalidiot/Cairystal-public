@@ -6,11 +6,11 @@ Cairystal provides small-molecule crystal solving, refinement, checkCIF and bili
 
 <!-- cairystal:release:start -->
 
-**Version: 0.3.12-preview (2026-12-05).**
+**Version: 0.3.13-preview (2026-12-05).**
 
 ## Latest update
 
-Add twelve callable SHELXL solvent residues, with specimen-bound placement into a fragment or working INS. Continue numbered residues through hydrogen placement, refinement and CIF/RES pairing with qualified atom names, occupancy and ADP checks. Validate repeated THF and an inversion-related half-occupied dichloromethane against measured reflections, official structure-factor PDFs and bilingual reports.
+Expand the solvent RESI catalogue from 12 to 38 entries, adding 26 neutral solvents with Chinese names, formulas and aliases. Keep candidates that share a heavy-atom graph; check supplied identities and bond lengths before disorder trials. Supply missing ACTA/LIST 4 output requests on the working copy for CIF and structure-factor pairing.
 
 [Complete changelog](CHANGELOG.md)
 
@@ -20,7 +20,7 @@ This public source repository uses [Noncommercial Academic Use License 1.1](LICE
 
 ## Download and setup
 
-- [Complete package](downloads/Cairystal-0.3.12-preview-public-academic.zip) · [Release](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.12-preview)
+- [Complete package](downloads/Cairystal-0.3.13-preview-public-academic.zip) · [Release](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.13-preview)
 - [Chinese import ZIP](downloads/Cairystal-zh-CN.skill.zip) · [English import ZIP](downloads/Cairystal-en.skill.zip)
 - [Installation](Cairystal/INSTALL.md) · [Handoff](Cairystal/HANDOFF.en.md) · [Host requirements](Cairystal/跨平台使用.md) · [SHA256](downloads/SHA256.json)
 

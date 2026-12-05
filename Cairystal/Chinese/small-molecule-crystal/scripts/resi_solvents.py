@@ -165,7 +165,7 @@ def requests(rows,path,groups,explicit,hydroxyl):
     return sites,physical,todo,expected,children
 
 
-def prepare(path,groups=None,explicit=(),hydroxyl=False):
+def prepare(path,groups=None,explicit=(),hydroxyl=False,*,paired_output=False):
     path=Path(path);text=path.read_text('latin1');rows=records(text)
     if any(r[0].upper().split('_')[0]=='HFIX' for r in rows):
         raise ValueError('Existing HFIX generators: refine the source INS once, then use its explicit RES to avoid adding H twice')
@@ -181,8 +181,27 @@ def prepare(path,groups=None,explicit=(),hydroxyl=False):
         unit[idx]=f'{target:.8g}'
         first=next(i for i,r in enumerate(rows) if r[0].upper() in {'FVAR','RESI'} or r[0].upper()==next(iter(sites.values()))['label'])
         rows[first:first]=[['HFIX',str(c),k] for k,c in todo.items()]
+    # The paired continuation needs both a CIF and an Fo²/Fc² table. A working INS
+    # from an interactive session may have requested neither.
+    output_controls={}
+    if paired_output:
+        list_cards=[r for r in rows if r[0].upper()=='LIST']
+        if len(list_cards)>1:raise ValueError('Check conflicting LIST cards before residue continuation')
+        old_list=list_cards[0][1:].copy() if list_cards else None
+        added_acta=not any(r[0].upper()=='ACTA' for r in rows)
+        if list_cards:
+            if not old_list or old_list[0]!='4':list_cards[0][1:]=['4']
+        else:rows.insert(-1,['LIST','4'])
+        if added_acta:rows.insert(-1,['ACTA'])
+        output_controls=dict(source_LIST=old_list,added_ACTA=added_acta)
+        for row in rows:
+            if row[0].upper() in {'L.S.','CGLS'} and len(row)>1 and float(row[1])==0:
+                row[1]='10'
+                output_controls['geometry_only_to_refinement']={'command':row[0],'from':0,'to':10}
     native='TITL Cairystal residue-aware refinement\n'+render_records(rows)+'END\n'
-    return native,dict(source_sha256=sha(path),added=todo,expected=expected,preserved_existing={k:v for k,v in children.items() if v})
+    return native,dict(source_sha256=sha(path),added=todo,expected=expected,
+                       output_controls=output_controls,
+                       preserved_existing={k:v for k,v in children.items() if v})
 
 
 def refine(args):
@@ -199,7 +218,7 @@ def refine(args):
         if existing_generators:
             execute(source,out/'materialized','Expand pre-existing native HFIX generators once')
             source=out/'materialized/model.res'
-        native,record=prepare(source,spec.get('groups'),spec.get('hydrogens',()),args.hydroxyl)
+        native,record=prepare(source,spec.get('groups'),spec.get('hydrogens',()),args.hydroxyl,paired_output=True)
         record.update(input_sha256=sha(args.model),materialized_existing_hfix=existing_generators)
         record['hkl_sha256']=sha(args.hkl);write_json(out/'hydrogen_plan.json',record)
         inp=out/'prepared.ins';inp.write_text(native,'ascii')
@@ -241,7 +260,12 @@ def main():
     report_mode.add_argument('--local-only',action='store_true');report_mode.add_argument('--authorize-iucr-upload',action='store_true')
     r.add_argument('--fab');r.add_argument('--plan');r.add_argument('--hydroxyl',action='store_true');r.add_argument('--timeout',type=float,default=180)
     a=p.parse_args()
-    if a.command=='list':print(json.dumps({k:{'class':v['residue_class'],'labels':[s['label'] for s in v['atoms']]} for k,v in LIB.items()},indent=2));return
+    if a.command=='list':
+        catalog={key:{'class':v['residue_class'],'labels':[s['label'] for s in v['atoms']],
+                      'zh':v['zh'],'formula':v['formula']} for key,v in LIB.items()}
+        try:print(json.dumps(catalog,ensure_ascii=False,indent=2))
+        except UnicodeEncodeError:print(json.dumps(catalog,indent=2))
+        return
     if a.command=='template':
         points=json.loads(Path(a.coordinates).read_text('utf-8-sig')) if a.coordinates else None
         content=block(a.model,a.solvent,a.number,points,a.origin,a.part,a.sof)

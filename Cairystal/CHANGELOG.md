@@ -2,6 +2,12 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-05 · 0.3.13-preview
+
+常见溶剂 RESI 模板由 12 种扩充至 38 种。新增 26 种醇、酯、酮、醚、烃、卤代烃及含氮溶剂；清单支持中文名称、分子式和分残基调用。重原子连接图相同时保留可能的溶剂，按样品给定候选及键长检查进入无序试算。工作 INS 缺少 ACTA 或 LIST 4 时，在续修副本中补齐 CIF 和结构因子输出。
+
+Expand the solvent RESI catalogue from 12 to 38 entries, adding 26 neutral solvents with Chinese names, formulas and aliases. Keep candidates that share a heavy-atom graph; check supplied identities and bond lengths before disorder trials. Supply missing ACTA/LIST 4 output requests on the working copy for CIF and structure-factor pairing.
+
 ## 2026-12-05 · 0.3.12-preview
 
 增加 12 种常见溶剂的原生 SHELXL RESI 模板，支持按本次实测位置输出片段或完整工作 INS。对含编号 RESI 的模型分组加氢、续修、核对占有率和各向异性参数，保留组内标签和限制引用；同名原子在中英文报表中按编号区分。用重复 THF 和反演相关半占有二氯甲烷完成实际续修、官网结构因子验证和双语交付。

@@ -1,6 +1,6 @@
 # Cairystal handoff
 
-Release: `resi_solvents_20261205_01`. No conversation history is required. Choose English/small-molecule-crystal or Chinese/small-molecule-crystal, read INSTALL.md, verify_package.py and the chosen SKILL.md, configure this computer, and run doctor and offline acceptance before a real sample.
+Release: `expanded_solvents_20261205_01`. No conversation history is required. Choose English/small-molecule-crystal or Chinese/small-molecule-crystal, read INSTALL.md, verify_package.py and the chosen SKILL.md, configure this computer, and run doctor and offline acceptance before a real sample.
 
 This is a Windows x64 / Python 3.12 workflow. It calls the user's authorized SHELX and PLATON installations and needs Word or LibreOffice plus Poppler for report rendering. Programs, model weights, scientific datasets and account credentials are not distributed in this archive.
 

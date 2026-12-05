@@ -62,9 +62,9 @@ def component(graph,start,cut=None):
 
 def matches_template(keys,heavy,graph,template):
     elements=template['elements'];edges=template['bonds']
+    if len(keys)!=len(elements):return False
     tg={i:set() for i in range(len(elements))}
     for i,j in edges:tg[i].add(j);tg[j].add(i)
-    if len(keys)!=len(elements):return False
     options={i:sorted(k for k in keys if heavy[k]['element'].upper()==elements[i].upper() and len(graph[k])==len(tg[i])) for i in tg}
     order=sorted(tg,key=lambda i:len(options[i]));mapping={}
     def visit(n):
@@ -83,7 +83,7 @@ def detect(directory,stem='case',possible_solvents=()):
     directory=Path(directory);b,cell,ops,atoms,parsed=structure(directory/(stem+'.cif'),directory/(stem+'.res'))
     heavy,g,periodic=graph_model(b,cell,atoms);hs,unsupported=h_groups(parsed)
     sites=[];used=set();known=normalize_solvents(possible_solvents);catalog=load_catalog()
-    def add(family,keys,axis=None,solvent=None):
+    def add(family,keys,axis=None,solvent=None,solvent_candidates=(),bond_deviation=None):
         keys=sorted(keys);identifier=family+'_'+('_'.join(axis) if axis else keys[0])
         if identifier in used:return
         used.add(identifier);holds=[];symmetry_sites=[]
@@ -109,7 +109,13 @@ def detect(directory,stem='case',possible_solvents=()):
                     holds.append('sp3_chain_needs_explicit_CH2_CH3_evidence:'+k)
             if any(norm(sub(pos(cell,heavy[k]),pos(cell,heavy[v])))<1.43 for k in keys for v in g[k]):holds.append('short_bond_not_established_as_single')
         if solvent and solvent not in known:holds.append('solvent_identity_not_supplied:'+solvent)
+        if solvent_candidates and solvent is None:
+            holds.append('ambiguous_solvent_topology:'+','.join(solvent_candidates))
+        if bond_deviation is not None and bond_deviation>.10:
+            holds.append('supplied_solvent_bond_lengths_need_review:'+solvent)
         sites.append({'id':identifier,'family':family,'atoms':keys,'axis':axis,'solvent':solvent,
+            **({'solvent_candidates':solvent_candidates} if solvent_candidates else {}),
+            **({'max_bond_deviation_A':round(bond_deviation,4)} if bond_deviation is not None else {}),
             'status':'screenable' if not holds else 'needs_review','review_reasons':sorted(set(holds)),
             'special_position_evidence':symmetry_sites,
             'next_tool':'occupancy' if symmetry_sites else ('density-disorder' if not holds else 'initial-review'),
@@ -142,8 +148,26 @@ def detect(directory,stem='case',possible_solvents=()):
         if k in visited:continue
         comp=component(g,k);visited.update(comp)
         if len(comp)>10:continue
-        for solvent,t in catalog.items():
-            if matches_template(comp,heavy,g,t):add('solvent',comp,solvent=solvent)
+        matches=sorted(name for name,t in catalog.items() if matches_template(comp,heavy,g,t))
+        if matches:
+            supplied=[name for name in matches if name in known]
+            candidates=supplied or matches
+            solvent=candidates[0] if len(candidates)==1 else None
+            difference=None
+            if len(matches)>1 and solvent:
+                expected=collections.defaultdict(list);observed=collections.defaultdict(list)
+                item=catalog[solvent]
+                for (i,j),distance in zip(item['bonds'],item['ideal_bond_lengths_A']):
+                    pair=tuple(sorted([item['elements'][i].upper(),item['elements'][j].upper()]))
+                    expected[pair].append(distance)
+                for left in comp:
+                    for right in g[left]:
+                        if right<=left:continue
+                        pair=tuple(sorted([heavy[left]['element'].upper(),heavy[right]['element'].upper()]))
+                        coords=[gemmi.Fractional(*heavy[k]['xyz']) for k in (left,right)]
+                        observed[pair].append(cell.find_nearest_pbc_image(*coords,0).dist())
+                difference=max(abs(d-e) for pair in expected for d,e in zip(sorted(observed[pair]),sorted(expected[pair])))
+            add('solvent',comp,solvent=solvent,solvent_candidates=matches,bond_deviation=difference)
     return {'schema':VERSION,'source_hashes':{ext:digest(directory/(stem+'.'+ext)) for ext in ['res','cif']},
         'catalog_sha256':digest(CATALOG),'possible_solvents':sorted(known),'sites':sites,'AI_calls':0,
         'scope':'Read-only topology screening; no disorder is asserted and no model is changed.'}

@@ -1,106 +1,279 @@
 {
-  "real_experimental_crystals": 2,
-  "new_official_PDFs": 2,
-  "new_bilingual_Word_documents": 4,
-  "scope": "Continuation checkpoints using existing models: repeated THF and half-occupied dichloromethane. Study-specific coordinates and reflections remain private.",
-  "template_count": 12,
-  "template_checks": "All twelve: heavy-atom graph, SFAC indices, H counts, placement on a nonorthogonal cell and working INS/UNIT inventory.",
-  "checkpoints": [
-    {
-      "removed_then_rebuilt_H": 24,
-      "added_on_repeat": 0,
-      "solvent_parent_occupancy": 1.0,
-      "solvent_PART": 0,
-      "official_alerts": {
-        "A": 0,
-        "B": 1,
-        "C": 15,
-        "G": 23
-      },
-      "factor_check_confirmed": true,
-      "native_s": 1.888,
-      "official_s": 105.631,
-      "delivery_automation_s": 158.811,
-      "secondary_finish_status": "needs_alert_review",
-      "secondary_finish_reason": "timeout"
-    },
-    {
-      "removed_then_rebuilt_H": 2,
-      "added_on_repeat": 0,
-      "solvent_parent_occupancy": 0.5,
-      "solvent_PART": -3,
-      "official_alerts": {
-        "A": 6,
-        "B": 1,
-        "C": 15,
-        "G": 21
-      },
-      "factor_check_confirmed": true,
-      "native_s": 1.583,
-      "official_s": 52.224,
-      "delivery_automation_s": 83.229,
-      "secondary_finish_status": "ready_for_official_delivery",
-      "secondary_finish_reason": null
-    }
-  ],
-  "synthetic_native_geometry_checks": {
+  "solvent_templates_total": 38,
+  "new_templates": 26,
+  "original_template_fields_preserved": true,
+  "native_shelxl_geometry_synthetic": {
     "methanol": {
       "status": "generated",
-      "hydrogens": 4
+      "hydrogens": 4,
+      "formula": "CH4O"
     },
     "ethanol": {
       "status": "generated",
-      "hydrogens": 6
+      "hydrogens": 6,
+      "formula": "C2H6O"
     },
     "diethyl_ether": {
       "status": "generated",
-      "hydrogens": 10
+      "hydrogens": 10,
+      "formula": "C4H10O"
     },
     "thf": {
       "status": "generated",
-      "hydrogens": 8
+      "hydrogens": 8,
+      "formula": "C4H8O"
     },
     "acetonitrile": {
       "status": "generated",
-      "hydrogens": 3
+      "hydrogens": 3,
+      "formula": "C2H3N"
     },
     "dichloromethane": {
       "status": "generated",
-      "hydrogens": 2
+      "hydrogens": 2,
+      "formula": "CH2Cl2"
     },
     "chloroform": {
       "status": "generated",
-      "hydrogens": 1
+      "hydrogens": 1,
+      "formula": "CHCl3"
     },
     "acetone": {
       "status": "generated",
-      "hydrogens": 6
+      "hydrogens": 6,
+      "formula": "C3H6O"
     },
     "dmf": {
       "status": "generated",
-      "hydrogens": 7
+      "hydrogens": 7,
+      "formula": "C3H7NO"
     },
     "dmso": {
       "status": "generated",
-      "hydrogens": 6
+      "hydrogens": 6,
+      "formula": "C2H6OS"
     },
     "toluene": {
       "status": "generated",
-      "hydrogens": 8
+      "hydrogens": 8,
+      "formula": "C7H8"
     },
     "hexane": {
       "status": "generated",
-      "hydrogens": 14
+      "hydrogens": 14,
+      "formula": "C6H14"
+    },
+    "ethyl_acetate": {
+      "status": "generated",
+      "hydrogens": 8,
+      "formula": "C4H8O2"
+    },
+    "methyl_acetate": {
+      "status": "generated",
+      "hydrogens": 6,
+      "formula": "C3H6O2"
+    },
+    "gamma_butyrolactone": {
+      "status": "generated",
+      "hydrogens": 6,
+      "formula": "C4H6O2"
+    },
+    "propan_1_ol": {
+      "status": "generated",
+      "hydrogens": 8,
+      "formula": "C3H8O"
+    },
+    "propan_2_ol": {
+      "status": "generated",
+      "hydrogens": 8,
+      "formula": "C3H8O"
+    },
+    "butan_1_ol": {
+      "status": "generated",
+      "hydrogens": 10,
+      "formula": "C4H10O"
+    },
+    "tert_butanol": {
+      "status": "generated",
+      "hydrogens": 10,
+      "formula": "C4H10O"
+    },
+    "ethylene_glycol": {
+      "status": "generated",
+      "hydrogens": 6,
+      "formula": "C2H6O2"
+    },
+    "dimethylacetamide": {
+      "status": "generated",
+      "hydrogens": 9,
+      "formula": "C4H9NO"
+    },
+    "n_methyl_2_pyrrolidone": {
+      "status": "generated",
+      "hydrogens": 9,
+      "formula": "C5H9NO"
+    },
+    "diethylformamide": {
+      "status": "generated",
+      "hydrogens": 11,
+      "formula": "C5H11NO"
+    },
+    "pyridine": {
+      "status": "generated",
+      "hydrogens": 5,
+      "formula": "C5H5N"
+    },
+    "benzene": {
+      "status": "generated",
+      "hydrogens": 6,
+      "formula": "C6H6"
+    },
+    "chlorobenzene": {
+      "status": "generated",
+      "hydrogens": 5,
+      "formula": "C6H5Cl"
+    },
+    "ortho_dichlorobenzene": {
+      "status": "generated",
+      "hydrogens": 4,
+      "formula": "C6H4Cl2"
+    },
+    "ortho_xylene": {
+      "status": "generated",
+      "hydrogens": 10,
+      "formula": "C8H10"
+    },
+    "meta_xylene": {
+      "status": "generated",
+      "hydrogens": 10,
+      "formula": "C8H10"
+    },
+    "para_xylene": {
+      "status": "generated",
+      "hydrogens": 10,
+      "formula": "C8H10"
+    },
+    "dioxane_1_4": {
+      "status": "generated",
+      "hydrogens": 8,
+      "formula": "C4H8O2"
+    },
+    "dimethoxyethane_1_2": {
+      "status": "generated",
+      "hydrogens": 10,
+      "formula": "C4H10O2"
+    },
+    "methyl_tert_butyl_ether": {
+      "status": "generated",
+      "hydrogens": 12,
+      "formula": "C5H12O"
+    },
+    "pentane": {
+      "status": "generated",
+      "hydrogens": 12,
+      "formula": "C5H12"
+    },
+    "heptane": {
+      "status": "generated",
+      "hydrogens": 16,
+      "formula": "C7H16"
+    },
+    "cyclohexane": {
+      "status": "generated",
+      "hydrogens": 12,
+      "formula": "C6H12"
+    },
+    "dichloroethane_1_2": {
+      "status": "generated",
+      "hydrogens": 4,
+      "formula": "C2H4Cl2"
+    },
+    "butan_2_one": {
+      "status": "generated",
+      "hydrogens": 8,
+      "formula": "C4H8O"
     }
   },
+  "synthetic_structure_factor_refinements": {
+    "ethyl_acetate": {
+      "status": "refined_and_paired",
+      "reflections": 4574,
+      "R1": 0.0002,
+      "hydrogens": 8,
+      "reason": null
+    },
+    "dioxane_1_4": {
+      "status": "refined_and_paired",
+      "reflections": 4574,
+      "R1": 0.0002,
+      "hydrogens": 8,
+      "reason": null
+    },
+    "n_methyl_2_pyrrolidone": {
+      "status": "refined_and_paired",
+      "reflections": 4574,
+      "R1": 0.0002,
+      "hydrogens": 9,
+      "reason": null
+    },
+    "propan_2_ol": {
+      "status": "refined_and_paired",
+      "reflections": 4574,
+      "R1": 0.0002,
+      "hydrogens": 8,
+      "reason": null
+    },
+    "para_xylene": {
+      "status": "refined_and_paired",
+      "reflections": 4574,
+      "R1": 0.0002,
+      "hydrogens": 10,
+      "reason": null
+    }
+  },
+  "measured_data_compatibility_cases": 2,
+  "restored_H_sites": [
+    24,
+    2
+  ],
+  "matched_refinement_inputs": true,
+  "reported_fit": [
+    {
+      "current": {
+        "R1_observed": 0.058,
+        "wR2": 0.1281,
+        "GooF": 1.081
+      },
+      "previous": {
+        "R1_observed": 0.058,
+        "wR2": 0.1281,
+        "GooF": 1.081
+      }
+    },
+    {
+      "current": {
+        "R1_observed": 0.0367,
+        "wR2": 0.0953,
+        "GooF": 1.055
+      },
+      "previous": {
+        "R1_observed": 0.0367,
+        "wR2": 0.0953,
+        "GooF": 1.054
+      }
+    }
+  ],
+  "new_experimental_crystals": 0,
+  "new_IUCr_submissions": 0,
+  "new_word_reports": 0,
   "date": "2026-12-05",
-  "release": "0.3.12-preview",
-  "engine": "resi_solvents_20261205_01",
+  "release": "0.3.13-preview",
+  "engine": "expanded_solvents_20261205_01",
   "distribution_tests": {
     "Chinese": {
       "success": true,
-      "tests": 268,
-      "seconds": 95.521,
+      "tests": 310,
+      "seconds": 98.979,
       "modules": [
         "test_resi_solvents",
         "test_atom_labels",
@@ -119,13 +292,15 @@
         "test_customer_delivery",
         "test_report_rule_review",
         "test_lean_delivery",
-        "test_coordinator_completion"
+        "test_coordinator_completion",
+        "test_common_disorder",
+        "test_disorder_mainline"
       ]
     },
     "English": {
       "success": true,
-      "tests": 268,
-      "seconds": 95.079,
+      "tests": 310,
+      "seconds": 97.837,
       "modules": [
         "test_resi_solvents",
         "test_atom_labels",
@@ -144,7 +319,9 @@
         "test_customer_delivery",
         "test_report_rule_review",
         "test_lean_delivery",
-        "test_coordinator_completion"
+        "test_coordinator_completion",
+        "test_common_disorder",
+        "test_disorder_mainline"
       ]
     }
   }
