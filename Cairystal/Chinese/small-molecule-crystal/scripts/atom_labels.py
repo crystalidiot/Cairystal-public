@@ -83,6 +83,11 @@ def _parent(h,heavy,cell):
     raise NamingReview('Hydrogen parent is ambiguous or outside supported geometry: '+h['label'])
 
 def make_plan(text):
+    if re.search(r'^\s*RESI\s+(?!0(?:\s|$))',text,re.I|re.M):
+        native_rows=records(text)
+        if any(row[0].upper()=='RESI' and row[1:] not in (['0'],[]) for row in native_rows):
+            from residue_sites import names_for_delivery
+            return names_for_delivery(native_rows,text)
     rows,atoms=parse(text);heavy=[a for a in atoms if a['element'] not in {'H','D'}]
     parts=sorted({a['part'] for a in heavy if a['part']})
     if len(parts)>26:raise NamingReview('More than 26 disorder components cannot be named with this convention')

@@ -2,6 +2,12 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-05 · 0.3.12-preview
+
+增加 12 种常见溶剂的原生 SHELXL RESI 模板，支持按本次实测位置输出片段或完整工作 INS。对含编号 RESI 的模型分组加氢、续修、核对占有率和各向异性参数，保留组内标签和限制引用；同名原子在中英文报表中按编号区分。用重复 THF 和反演相关半占有二氯甲烷完成实际续修、官网结构因子验证和双语交付。
+
+Add twelve callable SHELXL solvent residues, with specimen-bound placement into a fragment or working INS. Continue numbered residues through hydrogen placement, refinement and CIF/RES pairing with qualified atom names, occupancy and ADP checks. Validate repeated THF and an inversion-related half-occupied dichloromethane against measured reflections, official structure-factor PDFs and bilingual reports.
+
 ## 2026-12-05 · 0.3.11-preview
 
 在普通二维结构的多个 C/N/O 指认间先做短程精修。首个试算需要续算时，其余指认沿用完整轮数。保留单一候选失败的记录，继续测试其他候选；收敛、连接关系、热参数和拟合质量分别检查。官网验证期间从冻结的 CIF 预生成双语表格，收到官网 PDF 后填入实际警告。增加五类真实样本的成对回归对照。

@@ -1,48 +1,63 @@
 {
-  "release": "staged_candidates_20261205_01",
+  "release": "resi_solvents_20261205_01",
   "distribution": "public-academic-preview",
   "verified_source_manifests": {
     "Chinese": {
-      "source_manifest_sha256": "f77647879284e0ef0b7e35a5a16590dd4041146f80abeea357c4ecc0a80c7d47",
+      "source_manifest_sha256": "943550f9c4aa4c48b09297c047506c91cde5ae589eeaf7deec6a7247f075a25c",
       "changed_files": [
         "release_info.json",
         "SKILL.en.md",
         "SKILL.md",
         "SKILL.zh-CN.md",
-        "scripts/bilingual_report.py",
-        "scripts/crystal_delivery.py",
-        "scripts/crystal_session.py",
-        "scripts/graph_assignment.py",
-        "scripts/staged_graph_trials.py",
-        "tests/test_staged_comparisons.py"
+        "assets/resi_solvents.json",
+        "assets/toolbox.json",
+        "references/resi-solvents.md",
+        "references/routine-automation.md",
+        "scripts/atom_labels.py",
+        "scripts/crystal_runtime.py",
+        "scripts/disorder_bond_review.py",
+        "scripts/residue_sites.py",
+        "scripts/resi_solvents.py",
+        "scripts/routine_finish.py",
+        "scripts/shelx_input_preflight.py",
+        "scripts/test_atom_labels.py",
+        "tests/test_resi_solvents.py"
       ],
       "runtime_python_matches": true
     },
     "English": {
-      "source_manifest_sha256": "0e4c1baec8397790b046a55a1f2f2a6fc958209ffb1b11f7264262856f2022f3",
+      "source_manifest_sha256": "ab168e01063701b902829c4bd26429c0e08cb7f0d4a18355e57ae9e89f1d7f26",
       "changed_files": [
+        "language.json",
         "release_info.json",
         "SKILL.en.md",
         "SKILL.md",
         "SKILL.zh-CN.md",
-        "scripts/bilingual_report.py",
-        "scripts/crystal_delivery.py",
-        "scripts/crystal_session.py",
-        "scripts/graph_assignment.py",
-        "scripts/staged_graph_trials.py",
-        "tests/test_staged_comparisons.py"
+        "assets/resi_solvents.json",
+        "assets/toolbox.json",
+        "references/resi-solvents.md",
+        "references/routine-automation.md",
+        "scripts/atom_labels.py",
+        "scripts/crystal_runtime.py",
+        "scripts/disorder_bond_review.py",
+        "scripts/residue_sites.py",
+        "scripts/resi_solvents.py",
+        "scripts/routine_finish.py",
+        "scripts/shelx_input_preflight.py",
+        "scripts/test_atom_labels.py",
+        "tests/test_resi_solvents.py"
       ],
       "runtime_python_matches": true
     }
   },
-  "tool_count": 70,
+  "tool_count": 71,
   "languages": [
     "zh-CN",
     "en"
   ],
   "distribution_revision": "public-1",
-  "distribution_changes": "Staged refinement candidates; sibling isolation; concurrent bilingual table preparation",
-  "github_release": "0.3.11-preview",
+  "distribution_changes": "Twelve solvent RESI templates and residue-aware H/refinement and report delivery",
+  "github_release": "0.3.12-preview",
   "public_repository": "https://github.com/crystalidiot/Cairystal-public",
   "default_mode": "standard",
   "standard_mode_available": true

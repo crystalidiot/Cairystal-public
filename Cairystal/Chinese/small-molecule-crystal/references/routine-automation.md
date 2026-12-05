@@ -10,7 +10,7 @@ Use these scripts for repeated mechanical work. Keep chemical interpretation, sp
 - Explicit paths to SHELX/PLATON executables, an available Word COM or LibreOffice renderer, and Poppler `pdftoppm`. For Word, supply the approved host PowerShell path; the scripts do not change execution policies or other security settings.
 - Default CLI output is a compact JSON result. Full commands, native logs, hashes, tables and errors stay in the new output directory. Read detailed logs only when the summary or a scientific question requires them.
 - Ordinary, single-block, three-index HKLF 4, LIST 4 output is supported. The final bundle must contain matching INS/RES/HKL/CIF/FCF/LST and SHELXL embedded RES/HKL. The delivery gate compares active RES instructions, coordinates, occupancies, ADPs, symmetry, reflection rows and native refinement statistics. It allows actual CIF serialization rounding; it does not silently round away a mismatch.
-- Supported HKLF 4 two-domain TWIN/BASF and BASF batch scales use automatic native pairing; see [routine twin routing](routine-twin-routing.md). No concrete twin signal means no additional speculative twin search. HKLF 5, unsupported twin/batch combinations, RESI label mapping, encoded/free-variable ADPs and unsupported settings still need a specific review. The non-twinned HKLF 4, unscaled ABIN route is supported only with its matched FAB and [SQUEEZE checks](squeeze-workflow.md). A rejected routine route does not imply the broader skill cannot treat the structure. ISO/ANI mixtures retain their actual tensor availability.
+- Supported HKLF 4 two-domain TWIN/BASF and BASF batch scales use automatic native pairing; see [routine twin routing](routine-twin-routing.md). No concrete twin signal means no additional speculative twin search. HKLF 5, unsupported twin/batch combinations, ambiguous or aliased RESI labels, encoded/free-variable ADPs and unsupported settings still need a specific review. The non-twinned HKLF 4, unscaled ABIN route is supported only with its matched FAB and [SQUEEZE checks](squeeze-workflow.md). A rejected routine route does not imply the broader skill cannot treat the structure. ISO/ANI mixtures retain their actual tensor availability.
 
 ## 1. Run an explicitly prepared candidate
 
@@ -108,3 +108,5 @@ Ueq pairing compares both the reported CIF rounding and the propagated bounds of
 ## Compact routine completion
 
 See [low-token execution](low-token-execution.md) for `routine_finish.py`, bounded weight updates, exact-hash local validation reuse, deterministic bilingual facts and review checkpoints. `crystal_session.py start/refine` now return compact summaries; full atom/neighbor records stay on disk, with `--detail` available for a targeted diagnostic. Anisotropic conversion and ASU formula bookkeeping are explicit initial-baseline options, never implicit changes in a weight-only continuation.
+
+Explicit numbered residues use [native residue mapping](resi-solvents.md).

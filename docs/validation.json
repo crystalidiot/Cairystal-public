@@ -1,433 +1,111 @@
 {
-  "regression": [
+  "real_experimental_crystals": 2,
+  "new_official_PDFs": 2,
+  "new_bilingual_Word_documents": 4,
+  "scope": "Continuation checkpoints using existing models: repeated THF and half-occupied dichloromethane. Study-specific coordinates and reflections remain private.",
+  "template_count": 12,
+  "template_checks": "All twelve: heavy-atom graph, SFAC indices, H counts, placement on a nonorthogonal cell and working INS/UNIT inventory.",
+  "checkpoints": [
     {
-      "case": "V26",
-      "scope": "organic salt, C/N/O",
-      "held_out_this_change": false,
-      "coordinate_comparison": "same site labels and unit cell, nearest periodic image, no superposition",
-      "paired_nonH_rms_A": [
-        0.0
-      ],
-      "old": {
-        "status": "ready_for_official_delivery",
-        "selected_id": "c01",
-        "initial_to_checkpoint_s": 13.679,
-        "evaluation_s": 1.743,
-        "seconds": 15.422,
-        "review_handoffs": 0,
-        "candidates": [
-          {
-            "R1": 0.0481,
-            "wR2": 0.13,
-            "GooF": 1.087,
-            "unique": 2343,
-            "NPD": 0,
-            "local_counts": {
-              "A": 0,
-              "B": 0,
-              "C": 5,
-              "G": 18
-            },
-            "local_after_disorder": null,
-            "disorder_status": null
-          }
-        ]
+      "removed_then_rebuilt_H": 24,
+      "added_on_repeat": 0,
+      "solvent_parent_occupancy": 1.0,
+      "solvent_PART": 0,
+      "official_alerts": {
+        "A": 0,
+        "B": 1,
+        "C": 15,
+        "G": 23
       },
-      "new": {
-        "status": "ready_for_official_delivery",
-        "selected_id": "c01",
-        "initial_to_checkpoint_s": 13.868,
-        "evaluation_s": 1.598,
-        "seconds": 15.466,
-        "review_handoffs": 0,
-        "candidates": [
-          {
-            "R1": 0.0481,
-            "wR2": 0.13,
-            "GooF": 1.087,
-            "unique": 2343,
-            "NPD": 0,
-            "local_counts": {
-              "A": 0,
-              "B": 0,
-              "C": 5,
-              "G": 18
-            },
-            "local_after_disorder": null,
-            "disorder_status": null
-          }
-        ]
-      },
-      "differences_for_review": []
+      "factor_check_confirmed": true,
+      "native_s": 1.888,
+      "official_s": 105.631,
+      "delivery_automation_s": 158.811,
+      "secondary_finish_status": "needs_alert_review",
+      "secondary_finish_reason": "timeout"
     },
     {
-      "case": "F54",
-      "scope": "organic chain disorder",
-      "held_out_this_change": false,
-      "coordinate_comparison": "same site labels and unit cell, nearest periodic image, no superposition",
-      "paired_nonH_rms_A": [
-        0.0
-      ],
-      "old": {
-        "status": "partial_graph_refined",
-        "selected_id": null,
-        "initial_to_checkpoint_s": 2.672,
-        "evaluation_s": 17.775,
-        "seconds": 20.447,
-        "review_handoffs": 1,
-        "candidates": [
-          {
-            "R1": 0.076,
-            "wR2": 0.2541,
-            "GooF": 1.049,
-            "unique": 4809,
-            "NPD": 0,
-            "local_counts": {
-              "A": 6,
-              "B": 4,
-              "C": 14,
-              "G": 18
-            },
-            "local_after_disorder": null,
-            "disorder_status": "no_supported_automatic_model_change"
-          }
-        ]
+      "removed_then_rebuilt_H": 2,
+      "added_on_repeat": 0,
+      "solvent_parent_occupancy": 0.5,
+      "solvent_PART": -3,
+      "official_alerts": {
+        "A": 6,
+        "B": 1,
+        "C": 15,
+        "G": 21
       },
-      "new": {
-        "status": "partial_graph_refined",
-        "selected_id": null,
-        "initial_to_checkpoint_s": 2.761,
-        "evaluation_s": 16.472,
-        "seconds": 19.233,
-        "review_handoffs": 1,
-        "candidates": [
-          {
-            "R1": 0.076,
-            "wR2": 0.2541,
-            "GooF": 1.049,
-            "unique": 4809,
-            "NPD": 0,
-            "local_counts": {
-              "A": 6,
-              "B": 4,
-              "C": 14,
-              "G": 18
-            },
-            "local_after_disorder": null,
-            "disorder_status": "no_supported_automatic_model_change"
-          }
-        ]
-      },
-      "differences_for_review": []
-    },
-    {
-      "case": "MOF03",
-      "scope": "special site / mirror disorder",
-      "held_out_this_change": false,
-      "coordinate_comparison": "same site labels and unit cell, nearest periodic image, no superposition",
-      "paired_nonH_rms_A": [
-        0.001136,
-        0.0
-      ],
-      "old": {
-        "status": "partial_initial_model",
-        "selected_id": null,
-        "initial_to_checkpoint_s": 5.197,
-        "evaluation_s": 12.806,
-        "seconds": 18.003,
-        "review_handoffs": 1,
-        "candidates": [
-          {
-            "R1": 0.0673,
-            "wR2": 0.2144,
-            "GooF": 1.6,
-            "unique": 3635,
-            "NPD": 12,
-            "local_counts": {
-              "A": 20,
-              "B": 13,
-              "C": 24,
-              "G": 19
-            },
-            "local_after_disorder": null,
-            "disorder_status": "no_supported_automatic_model_change"
-          },
-          {
-            "R1": 0.0696,
-            "wR2": 0.2381,
-            "GooF": 1.871,
-            "unique": 2500,
-            "NPD": 0,
-            "local_counts": {
-              "A": 6,
-              "B": 8,
-              "C": 23,
-              "G": 13
-            },
-            "local_after_disorder": {
-              "A": 5,
-              "B": 3,
-              "C": 21,
-              "G": 15
-            },
-            "disorder_status": "candidate_comparison_ready"
-          }
-        ]
-      },
-      "new": {
-        "status": "partial_initial_model",
-        "selected_id": null,
-        "initial_to_checkpoint_s": 6.34,
-        "evaluation_s": 12.138,
-        "seconds": 18.478,
-        "review_handoffs": 1,
-        "candidates": [
-          {
-            "R1": 0.0673,
-            "wR2": 0.2144,
-            "GooF": 1.6,
-            "unique": 3635,
-            "NPD": 12,
-            "local_counts": {
-              "A": 20,
-              "B": 14,
-              "C": 28,
-              "G": 18
-            },
-            "local_after_disorder": null,
-            "disorder_status": "no_supported_automatic_model_change"
-          },
-          {
-            "R1": 0.0696,
-            "wR2": 0.2381,
-            "GooF": 1.871,
-            "unique": 2500,
-            "NPD": 0,
-            "local_counts": {
-              "A": 6,
-              "B": 8,
-              "C": 26,
-              "G": 13
-            },
-            "local_after_disorder": {
-              "A": 5,
-              "B": 3,
-              "C": 21,
-              "G": 15
-            },
-            "disorder_status": "candidate_comparison_ready"
-          }
-        ]
-      },
-      "differences_for_review": [
-        "candidate 1: bond_count differs",
-        "candidate 1: local AB codes differ"
-      ]
-    },
-    {
-      "case": "P71",
-      "scope": "molecular connectivity boundary",
-      "held_out_this_change": true,
-      "coordinate_comparison": "same site labels and unit cell, nearest periodic image, no superposition",
-      "paired_nonH_rms_A": [
-        0.0
-      ],
-      "old": {
-        "status": "needs_scientific_review",
-        "selected_id": null,
-        "initial_to_checkpoint_s": 12.591,
-        "evaluation_s": 9.213,
-        "seconds": 21.804,
-        "review_handoffs": 1,
-        "candidates": [
-          {
-            "R1": 0.0327,
-            "wR2": 0.1172,
-            "GooF": 1.079,
-            "unique": 9273,
-            "NPD": 0,
-            "local_counts": {
-              "A": 4,
-              "B": 2,
-              "C": 27,
-              "G": 17
-            },
-            "local_after_disorder": null,
-            "disorder_status": null
-          }
-        ]
-      },
-      "new": {
-        "status": "needs_scientific_review",
-        "selected_id": null,
-        "initial_to_checkpoint_s": 12.735,
-        "evaluation_s": 8.97,
-        "seconds": 21.705,
-        "review_handoffs": 1,
-        "candidates": [
-          {
-            "R1": 0.0327,
-            "wR2": 0.1172,
-            "GooF": 1.079,
-            "unique": 9273,
-            "NPD": 0,
-            "local_counts": {
-              "A": 4,
-              "B": 2,
-              "C": 27,
-              "G": 17
-            },
-            "local_after_disorder": null,
-            "disorder_status": null
-          }
-        ]
-      },
-      "differences_for_review": []
-    },
-    {
-      "case": "CL08",
-      "scope": "coordination cluster",
-      "held_out_this_change": true,
-      "coordinate_comparison": "same site labels and unit cell, nearest periodic image, no superposition",
-      "paired_nonH_rms_A": [
-        0.0,
-        0.006422
-      ],
-      "old": {
-        "status": "partial_initial_model",
-        "selected_id": null,
-        "initial_to_checkpoint_s": 32.82,
-        "evaluation_s": 16.898,
-        "seconds": 49.718,
-        "review_handoffs": 1,
-        "candidates": [
-          {
-            "R1": 0.0636,
-            "wR2": 0.2048,
-            "GooF": 1.581,
-            "unique": 15184,
-            "NPD": 0,
-            "local_counts": {
-              "A": 8,
-              "B": 7,
-              "C": 26,
-              "G": 11
-            },
-            "local_after_disorder": null,
-            "disorder_status": "no_supported_automatic_model_change"
-          },
-          {
-            "R1": 0.0915,
-            "wR2": 0.2682,
-            "GooF": 2.109,
-            "unique": 19093,
-            "NPD": 32,
-            "local_counts": {
-              "A": 80,
-              "B": 51,
-              "C": 132,
-              "G": 53
-            },
-            "local_after_disorder": null,
-            "disorder_status": "needs_review"
-          }
-        ]
-      },
-      "new": {
-        "status": "partial_initial_model",
-        "selected_id": null,
-        "initial_to_checkpoint_s": 27.733,
-        "evaluation_s": 16.689,
-        "seconds": 44.422,
-        "review_handoffs": 1,
-        "candidates": [
-          {
-            "R1": 0.0636,
-            "wR2": 0.2048,
-            "GooF": 1.581,
-            "unique": 15184,
-            "NPD": 0,
-            "local_counts": {
-              "A": 8,
-              "B": 7,
-              "C": 26,
-              "G": 11
-            },
-            "local_after_disorder": null,
-            "disorder_status": "no_supported_automatic_model_change"
-          },
-          {
-            "R1": 0.0915,
-            "wR2": 0.2682,
-            "GooF": 2.109,
-            "unique": 19093,
-            "NPD": 32,
-            "local_counts": {
-              "A": 75,
-              "B": 54,
-              "C": 128,
-              "G": 52
-            },
-            "local_after_disorder": null,
-            "disorder_status": "needs_review"
-          }
-        ]
-      },
-      "differences_for_review": [
-        "candidate 2: bond_count differs",
-        "candidate 2: local AB codes differ"
-      ]
+      "factor_check_confirmed": true,
+      "native_s": 1.583,
+      "official_s": 52.224,
+      "delivery_automation_s": 83.229,
+      "secondary_finish_status": "ready_for_official_delivery",
+      "secondary_finish_reason": null
     }
   ],
-  "aggregate_seconds": {
-    "old": 125.39,
-    "new": 119.3
-  },
-  "timing_scope": "Sum of two measured intervals per sample. This excludes IUCr and Word, includes local checks and comparison of unresolved models. One paired run, old first, no population inference.",
-  "unique_crystals": 5,
-  "fresh_initial_solutions_per_arm": 5,
-  "held_out_this_change": 2,
-  "previously_used_examples": true,
-  "reference_answers_scored": false,
-  "completed_automatic_scientific_acceptances": 0,
-  "new_official_submissions": 0,
-  "official_cached_PDFs_reused": 2,
-  "bilingual_Word_files": 4,
-  "unchanged_Word_page_rasters": 35,
-  "delivery_tests_use_previously_sealed_models": true,
-  "receipt_only_network_replay": {
-    "case": "V26",
-    "http_status": 404,
-    "resubmitted": false
-  },
-  "report_preparation": {
-    "V26": {
-      "seconds": 0.62503,
-      "overlap_with_validation_s": 0.11842,
-      "pages": {
-        "zh": 6,
-        "en": 6
-      }
+  "synthetic_native_geometry_checks": {
+    "methanol": {
+      "status": "generated",
+      "hydrogens": 4
     },
-    "P71": {
-      "seconds": 3.00736,
-      "overlap_with_validation_s": 0.49759,
-      "pages": {
-        "zh": 12,
-        "en": 11
-      }
+    "ethanol": {
+      "status": "generated",
+      "hydrogens": 6
+    },
+    "diethyl_ether": {
+      "status": "generated",
+      "hydrogens": 10
+    },
+    "thf": {
+      "status": "generated",
+      "hydrogens": 8
+    },
+    "acetonitrile": {
+      "status": "generated",
+      "hydrogens": 3
+    },
+    "dichloromethane": {
+      "status": "generated",
+      "hydrogens": 2
+    },
+    "chloroform": {
+      "status": "generated",
+      "hydrogens": 1
+    },
+    "acetone": {
+      "status": "generated",
+      "hydrogens": 6
+    },
+    "dmf": {
+      "status": "generated",
+      "hydrogens": 7
+    },
+    "dmso": {
+      "status": "generated",
+      "hydrogens": 6
+    },
+    "toluene": {
+      "status": "generated",
+      "hydrogens": 8
+    },
+    "hexane": {
+      "status": "generated",
+      "hydrogens": 14
     }
   },
-  "token_count": null,
   "date": "2026-12-05",
-  "release": "0.3.11-preview",
-  "engine": "staged_candidates_20261205_01",
+  "release": "0.3.12-preview",
+  "engine": "resi_solvents_20261205_01",
   "distribution_tests": {
     "Chinese": {
       "success": true,
-      "tests": 225,
-      "seconds": 31.78,
+      "tests": 268,
+      "seconds": 95.521,
       "modules": [
+        "test_resi_solvents",
+        "test_atom_labels",
+        "test_routine_session",
+        "test_toolbox",
         "test_staged_comparisons",
         "test_graph_assignment",
         "test_workflow_efficiency",
@@ -446,9 +124,13 @@
     },
     "English": {
       "success": true,
-      "tests": 225,
-      "seconds": 35.231,
+      "tests": 268,
+      "seconds": 95.079,
       "modules": [
+        "test_resi_solvents",
+        "test_atom_labels",
+        "test_routine_session",
+        "test_toolbox",
         "test_staged_comparisons",
         "test_graph_assignment",
         "test_workflow_efficiency",
@@ -465,6 +147,5 @@
         "test_coordinator_completion"
       ]
     }
-  },
-  "license_and_third_party_assets_unchanged": true
+  }
 }

@@ -67,3 +67,5 @@ Use [continuous execution and bounded trials](references/streamlined-mainline.en
 Follow [official PDF retrieval](references/official-pdf-transfer.en.md): download the official PDF only by default, reuse exact-CIF receipts, and retain structure-factor validation, A/B checks and both Word languages. FCF HTML detail is optional.
 
 Competing ordinary 2D assignments and phasing candidates start with six cycles. Inspect convergence, ADPs and the per-candidate attempt record. Execution errors stay unresolved. A converged assignment with a clearly broken required C/N/O bond can be excluded. Prepare frozen-CIF tables while awaiting the official PDF and use its actual alerts for final reporting.
+
+For numbered RESI or identified solvent, use `resi-solvents` to place a solvent fragment, restore scoped hydrogens, refine and finish. Preserve local names, occupancy and native restraints. See [solvent residues and commands](references/resi-solvents.md).

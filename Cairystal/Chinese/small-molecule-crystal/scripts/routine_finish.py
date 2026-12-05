@@ -59,6 +59,10 @@ def extinction_value(text):
 def model_signature(text):
     from audit_occupancy import CARDS
     rows=records(text);controls=[];atoms=[];extinction_value(text)
+    scoped_rows={}
+    if any(r[0].upper()=='RESI' for r in rows):
+        from residue_sites import atom_records
+        scoped_rows={id(s['row']):(key,s['part'],s['afix']) for key,s in atom_records(rows).items()}
     ignored={'WGHT','L.S.','CGLS','LIST','ACTA','FMAP','PLAN'}
     for r in rows:
         key=r[0].upper()
@@ -67,7 +71,7 @@ def model_signature(text):
         if key=='BASF':controls.append(['BASF_COUNT',len(r)-1]);continue
         if key=='EXTI':controls.append(['EXTI_REFINED_SCALAR']);continue
         if key not in CARDS and len(r)>=7:
-            atoms.append([r[0].upper(),r[1],r[5],len(r)]);continue
+            atoms.append([r[0].upper(),r[1],r[5],len(r),*scoped_rows.get(id(r),())]);continue
         controls.append([v.upper() for v in r])
     return {'controls':controls,'atoms':atoms}
 
@@ -88,8 +92,15 @@ def movement_review(before,after,before_gate,after_gate,execution_mode='standard
         raise ValueError('Weight trial changed twin fractions materially; inspect before adoption')
     b=audit(before,gemmi);a=audit(after,gemmi)
     if a['unit_discrepancies'] or a['overlapping_orbit_groups']:raise ValueError('Weight trial occupancy/orbit accounting needs review')
-    previous={x['label']:x for x in b['atoms']};cell=gemmi.UnitCell(*map(float,next(r[2:] for r in records(atext) if r[0].upper()=='CELL')))
-    old_rows={r[0]:r for r in records(btext) if r[0] in previous};new_rows={r[0]:r for r in records(atext) if r[0] in previous}
+    from residue_sites import audit_key,atom_records
+    previous={audit_key(x):x for x in b['atoms']};cell=gemmi.UnitCell(*map(float,next(r[2:] for r in records(atext) if r[0].upper()=='CELL')))
+    scoped=any(x['residue']!='0' for x in b['atoms'])
+    def indexed(text):
+        rows=records(text)
+        if scoped:return {k:v['row'] for k,v in atom_records(rows).items()}
+        return {r[0].upper():r for r in rows if r[0].upper() in previous}
+    old_rows,new_rows=indexed(btext),indexed(atext)
+    if old_rows.keys()!=new_rows.keys() or old_rows.keys()!=previous.keys():raise ValueError('Native RESI identities changed during weight comparison')
     adp_change=[]
     for label,y in previous.items():
         if y['element'].upper() in {'H','D'}:continue
@@ -98,8 +109,8 @@ def movement_review(before,after,before_gate,after_gate,execution_mode='standard
             adp_change.append(abs(u-v))
     distances=[];population=[];labels=[]
     for x in a['atoms']:
-        y=previous[x['label']]
-        labels.append(x['label'])
+        y=previous[audit_key(x)]
+        labels.append(audit_key(x))
         distances.append(cell.find_nearest_pbc_image(gemmi.Fractional(*x['xyz']),gemmi.Fractional(*y['xyz']),0).dist())
         population.append(abs(x['inferred_cif_occupancy']-y['inferred_cif_occupancy']))
         if not -1e-6<=x['inferred_cif_occupancy']<=1.00001:raise ValueError('Nonphysical occupancy after weight trial')

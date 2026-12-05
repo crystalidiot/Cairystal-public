@@ -119,9 +119,9 @@ def compare_cell_tokens(left, right):
 
 def compare_atom_loop(block, occupancy, text):
     import gemmi
-    if any(a['residue']!='0' for a in occupancy['atoms']):
-        raise ValueError('RESI label mapping needs specialist audit; routine path declines it')
-    model={a['label'].upper():a for a in occupancy['atoms']}
+    from residue_sites import audit_key, atom_records as scoped_records
+    scoped=any(a.get('residue','0')!='0' for a in occupancy['atoms'])
+    model={audit_key(a):a for a in occupancy['atoms']}
     rows=[list(r) for r in block.find(['_atom_site_label','_atom_site_type_symbol','_atom_site_fract_x','_atom_site_fract_y','_atom_site_fract_z','_atom_site_occupancy'])]
     if len(model)!=len(occupancy['atoms']) or {r[0].upper() for r in rows}!=set(model) or len(rows)!=len(model):
         raise ValueError('CIF/RES atom label sets differ or are ambiguous')
@@ -134,10 +134,12 @@ def compare_atom_loop(block, occupancy, text):
         # SHELXL may export 0.598(3) for a RES free variable of 0.59832.
         if abs(number(r[5])-a['inferred_cif_occupancy'])>cif_tolerance(r[5])+a['sof_serialization_rounding_bound']:
             raise ValueError('CIF/RES occupancy mismatch '+r[0])
-    atom_records={r[0].upper():r for r in records(text) if r[0].upper() in model}
+    atom_records=({k:v['row'] for k,v in scoped_records(records(text)).items()} if scoped else
+                  {r[0].upper():r for r in records(text) if r[0].upper() in model})
+    if atom_records.keys()!=model.keys():raise ValueError('Native residue identity and audited atom rows disagree')
     ani=[list(r) for r in block.find(['_atom_site_aniso_label','_atom_site_aniso_U_11','_atom_site_aniso_U_22','_atom_site_aniso_U_33','_atom_site_aniso_U_23','_atom_site_aniso_U_13','_atom_site_aniso_U_12'])]
     expected={k for k,r in atom_records.items() if len(r)>=12}
-    if {r[0].upper() for r in ani}!=expected:raise ValueError('CIF/RES anisotropic parameterization differs')
+    if len(ani)!=len(expected) or {r[0].upper() for r in ani}!=expected:raise ValueError('CIF/RES anisotropic parameterization differs')
     for row in ani:
         vals=[float(x) for x in atom_records[row[0].upper()][6:12]]
         if any(abs(x)>=1 for x in vals):raise ValueError('Encoded/free-variable anisotropic tensor needs specialist decoding')

@@ -46,8 +46,10 @@ class AtomLabels(unittest.TestCase):
         t=model('O9 4 .1 .1 .1 11 .03\nO8 4 .19 .1 .1 11 .03\nH7 2 .145 .1 .1 11 .04')
         with self.assertRaisesRegex(NamingReview,'ambiguous'):make_plan(t)
     def test_sign_and_residue_guard(self):
-        for control in ['CHIV 2 C9','RESI 1','DFIX_1 1.5 C9 C8','FRAG 1','MOVE 1 1 1']:
+        for control in ['CHIV 2 C9','DFIX_1 1.5 C9 C8','FRAG 1','MOVE 1 1 1']:
             with self.subTest(control=control),self.assertRaises(NamingReview):make_plan(model('C9 1 .1 .1 .1 11 .03',control))
+        named=make_plan(model('C9 1 .1 .1 .1 11 .03','RESI 1'))
+        self.assertEqual(named['mapping'],{'C9_1':'C9_1'})
     def test_zero_chiv_allowed(self):
         p=make_plan(model('C9 1 .1 .1 .1 11 .03','CHIV 0 C9'))
         self.assertIn(['CHIV','0','C1'],records(p['native_input']))

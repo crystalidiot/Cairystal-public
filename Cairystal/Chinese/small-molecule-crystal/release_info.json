@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "release_id": "staged_candidates_20261205_01",
-  "previous_release": "checkcif_transport_20261205_01",
-  "tools": 70,
+  "release_id": "resi_solvents_20261205_01",
+  "previous_release": "staged_candidates_20261205_01",
+  "tools": 71,
   "status": "preview",
   "default_skill_route": "autorun",
   "standard_mode_preserved": true,
   "scientific_acceptance": "not_automatic",
   "changes": [
-    "Bounded six-cycle probes for competing models; preserve failures and chemistry evidence",
-    "Prepare frozen-CIF report tables during official validation; bind the final receipt and alert-dependent text",
-    "Paired fixed development and held-out regression checkpoints"
+    "Twelve independent ideal solvent conformers and specimen-bound SHELXL RESI blocks",
+    "Residue-qualified hydrogen placement, refinement and final CIF/FCF/RES pairing",
+    "Preserve repeated native labels, parent occupancies, and disorder controls in delivery"
   ],
   "available_modes": [
     "standard",
@@ -19,9 +19,9 @@
   "version_source": "release_info.json",
   "workflow_source": "assets/console/workflow-data.json",
   "verification": {
-    "scope": "See the dated public validation record for paired regression and official-PDF reuse measurements.",
-    "date": "2026-12-05"
+    "date": "2026-12-05",
+    "scope": "See the paired real-case, native and publication validation records."
   },
-  "distribution_version": "0.3.11-preview",
+  "distribution_version": "0.3.12-preview",
   "distribution_note": "Public academic preview; code and instructions only, no specimen data."
 }

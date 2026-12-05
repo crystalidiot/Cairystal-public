@@ -1,7 +1,4 @@
-# 验证范围 / Validation scope
-
-五个既有开发样本以两版从原始反射独立求解，各跑一次。到各例指定阶段并完成本机验证合计 125.39 → 119.30 秒。两例仅在本次改动中留出。两版均有一例进入官网交付阶段，四例保留科学复核或部分模型。两份此前冻结的 CIF 另行测试交付，复用对应官网 PDF，重新生成四份 Word；35 页逐页渲染与旧版一致。以已有回执重试官网下载时返回 HTTP 404。
-
-中英文各通过 225 项相关软件测试。局部耗时不含官网和 Word，未测 Token。
-
-Five previously studied examples were solved independently from reflections in each version. Total time to the specified local checkpoints plus local evaluation was 125.39 versus 119.30 seconds, one paired run. Two cases were held out for this change only. One case reached the delivery gate in each arm. Four remain provisional or need review. Separate delivery checks used two sealed CIFs and their cached official PDFs. Four regenerated Word documents matched across 35 rendered pages. One live retrieval from an earlier receipt returned HTTP 404. 225 software tests per language passed. The crystal timings exclude official validation and Word. Token usage was not measured.
+# Validation / 验证
+2026-12-05. 中英文发行版各通过 268 项相关软件测试。12 种模板检查了键连、非正交晶胞坐标、UNIT 与氢数。另在合成几何测试中逐种实际调用 SHELXL，12 种均产生预期的氢数和母原子距离。交换两个残基同名碳的坐标或各向异性参数，配对校验均拒绝。
+两个已有实验模型作续修回归。三个 THF 共重建 24 个氢，反演相关的半占有二氯甲烷重建 2 个氢。再次续修均新增 0 个氢。官网含结构因子 PDF 共 2 份，中英文 Word 共 4 份。官网计数分别为 0A/1B、6A/1B。两种溶剂另从实测重原子位置重建理想位移参数的起始片段并实际精修。LYH 的另一次本地完整续修在孪晶快检超时后停在复核点；这一分支没有再次上传。
+Both language distributions passed 268 targeted software tests. Twelve templates exercised; two existing experimental models continued. Three THF residues regained 24 hydrogens and inversion-related dichloromethane regained two at occupancy 0.5. Repeat placement added zero hydrogens. Two official structure-factor PDFs and four Word files were produced. An additional local THF finishing trial reached a scientific review checkpoint after a twin diagnostic timed out. These are continuation tests, not independent structure solutions.

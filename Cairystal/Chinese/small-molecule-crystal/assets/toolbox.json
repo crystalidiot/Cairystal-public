@@ -2453,6 +2453,40 @@
         "references/lean-delivery.en.md"
       ],
       "example": "--run DELIVERY_RUN --data-dir TARGET_DATA_DIR"
+    },
+    {
+      "id": "resi-solvents",
+      "group": "model",
+      "script": "resi_solvents.py",
+      "prefix": [],
+      "title": {
+        "zh-CN": "溶剂 RESI 模板与分组续修",
+        "en": "Solvent RESI templates and scoped continuation"
+      },
+      "inputs": {
+        "zh-CN": "当前模型、溶剂类别与定位，或已有 RESI 模型与 HKL",
+        "en": "Current model, solvent and placement, or an existing residue model and HKL"
+      },
+      "outputs": {
+        "zh-CN": "原生 RESI 段、加氢审计、精修模型和配对记录",
+        "en": "Native residue block, H plan, refined bundle and pairing record"
+      },
+      "effects": {
+        "zh-CN": "写新文件，按需调用 SHELXL",
+        "en": "Writes a new output; runs SHELXL when refining"
+      },
+      "requires": {
+        "zh-CN": "Gemmi；精修需要 SHELXL",
+        "en": "Gemmi; refinement requires SHELXL"
+      },
+      "boundary": {
+        "zh-CN": "基于样品确定溶剂和取向；检查元素、连接、氢数与占有率",
+        "en": "Specimen-specific identity and pose; check geometry, H counts and occupancy"
+      },
+      "references": [
+        "references/resi-solvents.md"
+      ],
+      "example": "list"
     }
   ]
 }

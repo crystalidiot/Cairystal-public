@@ -66,7 +66,7 @@ def validate_native_input(text):
                              'HKLF','FVAR','L.S.','CGLS','TWIN','BASF','AFIX','HFIX','PART','RESI'}
     checked_atoms = 0
     for r in rows:
-        if r[0].upper() in controls or len(r) < 7 or not re.fullmatch(r'\d+', r[1]): continue
+        if r[0].upper().split('_')[0] in controls or len(r) < 7 or not re.fullmatch(r'\d+', r[1]): continue
         values = list(map(float, r[2:7]))
         if not all(map(math.isfinite, values)):
             raise ValueError('Non-finite atom parameters: ' + r[0])

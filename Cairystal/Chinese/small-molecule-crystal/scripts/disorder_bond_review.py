@@ -51,6 +51,9 @@ def inspect(cif, res):
     embedded = gemmi.cif.as_string(block.find_value('_shelx_res_file') or '')
     if embedded and canonical(embedded)==canonical(Path(res).read_text(encoding='latin1')):
         parsed = res_records(res)
+        from residue_sites import audit_key
+        if any(a.get('residue','0')!='0' for a in parsed['atoms']):
+            parsed=dict(parsed,atoms=[dict(a,label=audit_key(a)) for a in parsed['atoms']])
         riding,_ = h_groups(parsed)
         multiplicity = Counter(a['label'].upper() for a in parsed['atoms'])
         expected = {13:1,23:2,33:3,137:3}

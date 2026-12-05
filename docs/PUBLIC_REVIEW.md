@@ -1,3 +1,3 @@
 # Public distribution review
 
-2026-12-05. The public package contains reviewed code, instructions, software tests and aggregate validation measurements. The private paired benchmark retains the experimental inputs, intermediate models, reports and local configuration on the maintainer’s computer. The academic licence, upstream notices and logo are unchanged.
+2026-12-05. The solvent coordinates in the template asset are ideal conformers independently generated from molecular graphs. The package contains software, tests, instructions and aggregate validation counts. Experimental structure coordinates, reports, measured reflections, machine profiles and external scientific executables stay local. Existing licensing and upstream notices are retained.
