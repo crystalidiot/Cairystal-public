@@ -1,172 +1,106 @@
 {
-  "date": "2026-12-04",
-  "release": "0.3.9-preview",
-  "engine": "streamlined_mainline_20261204_01",
+  "date": "2026-12-05",
+  "release": "0.3.10-preview",
+  "engine": "checkcif_transport_20261205_01",
   "distribution_tests": {
     "Chinese": {
       "success": true,
-      "tests": 207,
-      "scope": "targeted graph, H, refinement, AB scheduling, delivery and report regressions"
+      "tests": 199,
+      "seconds": 29.484,
+      "modules": [
+        "test_iucr_transport",
+        "test_platon_pdf_completion",
+        "test_delivery_automation",
+        "test_delivery_completion",
+        "test_case_resume",
+        "test_official_alert_families",
+        "test_review_regressions",
+        "test_customer_delivery",
+        "test_report_rule_review",
+        "test_lean_delivery",
+        "test_coordinator_completion"
+      ]
     },
     "English": {
       "success": true,
-      "tests": 207,
-      "scope": "targeted graph, H, refinement, AB scheduling, delivery and report regressions"
+      "tests": 199,
+      "seconds": 29.342,
+      "modules": [
+        "test_iucr_transport",
+        "test_platon_pdf_completion",
+        "test_delivery_automation",
+        "test_delivery_completion",
+        "test_case_resume",
+        "test_official_alert_families",
+        "test_review_regressions",
+        "test_customer_delivery",
+        "test_report_rule_review",
+        "test_lean_delivery",
+        "test_coordinator_completion"
+      ]
     }
   },
   "crystal_inputs": 2,
-  "fresh_solves": 4,
-  "new_official_uploads": 4,
-  "new_word_files": 8,
+  "fresh_solves": 0,
+  "native_refinements": 0,
+  "new_official_uploads": 2,
+  "new_official_reports": 2,
+  "new_word_files": 4,
   "measurements": [
     {
       "case": "V26",
-      "version": "old",
-      "status": "complete",
-      "active_invocations_s": 120.5643,
-      "wall_elapsed_s": 120.5641,
-      "manual_and_wait_gap_s": 0,
-      "official_validation_s": 82.625,
-      "active_excluding_official_s": 37.9393,
-      "measured_native_refine_calls": 10,
-      "metrics": {
-        "wR2": 0.13,
-        "GooF": 1.086,
-        "R1_observed": 0.0481,
-        "R1_all": 0.0614,
-        "observed": 1900,
-        "unique": 2343,
-        "NPD_atoms": 0,
-        "last_mean_shift_esd": 0.0,
-        "last_abs_max_shift_esd": 0.0,
-        "duplicate_atom_labels": [],
-        "anisotropic_nonH_atoms": 17,
-        "isotropic_nonH_atoms": 0
+      "original_breakdown": {
+        "form_get_s": 1.830143,
+        "submission_and_server_s": 33.099542,
+        "pdf_get_s": 16.387913,
+        "ckf_get_s": 60.889243
       },
-      "official_counts": {
+      "shared_submission_s": 30.246174200001406,
+      "old_retrieval_s": 47.86139379999804,
+      "new_retrieval_s": 4.393968900003529,
+      "saved_retrieval_s": 43.46742489999451,
+      "new_word_delivery_s": 24.845720799996343,
+      "old_get_count": 2,
+      "new_get_count": 1,
+      "pdf_identical": true,
+      "model_unchanged": true,
+      "counts": {
         "A": 0,
         "B": 0,
         "C": 4,
         "G": 10
       },
-      "merged_naming_weight": false,
-      "weight_trials": 3
-    },
-    {
-      "case": "V26",
-      "version": "new",
-      "status": "complete",
-      "active_invocations_s": 148.6322,
-      "wall_elapsed_s": 148.6326,
-      "manual_and_wait_gap_s": 0.0004,
-      "official_validation_s": 112.435,
-      "active_excluding_official_s": 36.1972,
-      "measured_native_refine_calls": 9,
-      "metrics": {
-        "wR2": 0.13,
-        "GooF": 1.087,
-        "R1_observed": 0.0481,
-        "R1_all": 0.0614,
-        "observed": 1900,
-        "unique": 2343,
-        "NPD_atoms": 0,
-        "last_mean_shift_esd": 0.0,
-        "last_abs_max_shift_esd": 0.0,
-        "duplicate_atom_labels": [],
-        "anisotropic_nonH_atoms": 17,
-        "isotropic_nonH_atoms": 0
-      },
-      "official_counts": {
-        "A": 0,
-        "B": 0,
-        "C": 4,
-        "G": 10
-      },
-      "merged_naming_weight": true,
-      "weight_trials": 3
+      "replay_requests": 0
     },
     {
       "case": "P71",
-      "version": "old",
-      "status": "complete",
-      "active_invocations_s": 706.8577,
-      "wall_elapsed_s": 1716.531,
-      "manual_and_wait_gap_s": 1009.6733,
-      "official_validation_s": 614.259,
-      "active_excluding_official_s": 92.5987,
-      "measured_native_refine_calls": 8,
-      "metrics": {
-        "wR2": 0.0801,
-        "GooF": 1.034,
-        "R1_observed": 0.0305,
-        "R1_all": 0.0312,
-        "observed": 9063,
-        "unique": 9273,
-        "NPD_atoms": 0,
-        "last_mean_shift_esd": 0.0,
-        "last_abs_max_shift_esd": 0.001,
-        "duplicate_atom_labels": [],
-        "anisotropic_nonH_atoms": 66,
-        "isotropic_nonH_atoms": 0
+      "original_breakdown": {
+        "form_get_s": 2.923854,
+        "submission_and_server_s": 55.258648,
+        "pdf_get_s": 8.32633,
+        "ckf_get_s": 603.206192
       },
-      "official_counts": {
+      "shared_submission_s": 53.26689980000083,
+      "old_retrieval_s": 272.7610812000057,
+      "new_retrieval_s": 10.68268199999875,
+      "saved_retrieval_s": 262.07839920000697,
+      "new_word_delivery_s": 45.644491600003676,
+      "old_get_count": 2,
+      "new_get_count": 1,
+      "pdf_identical": true,
+      "model_unchanged": true,
+      "counts": {
         "A": 0,
         "B": 0,
         "C": 17,
         "G": 16
       },
-      "merged_naming_weight": false,
-      "weight_trials": 3
-    },
-    {
-      "case": "P71",
-      "version": "new",
-      "status": "complete",
-      "active_invocations_s": 760.3407,
-      "wall_elapsed_s": 1016.7687,
-      "manual_and_wait_gap_s": 256.428,
-      "official_validation_s": 670.591,
-      "active_excluding_official_s": 89.7497,
-      "measured_native_refine_calls": 6,
-      "metrics": {
-        "wR2": 0.0801,
-        "GooF": 1.034,
-        "R1_observed": 0.0305,
-        "R1_all": 0.0312,
-        "observed": 9063,
-        "unique": 9273,
-        "NPD_atoms": 0,
-        "last_mean_shift_esd": 0.0,
-        "last_abs_max_shift_esd": 0.001,
-        "duplicate_atom_labels": [],
-        "anisotropic_nonH_atoms": 66,
-        "isotropic_nonH_atoms": 0
-      },
-      "official_counts": {
-        "A": 0,
-        "B": 0,
-        "C": 17,
-        "G": 16
-      },
-      "merged_naming_weight": true,
-      "weight_trials": 3
+      "replay_requests": 0
     }
   ],
   "AB_scientific_flags_preserved": true,
   "license_and_third_party_assets_unchanged": true,
   "token_count": null,
-  "timing_definition": "V26 automatic end-to-end invocation. P71 requires current-graph and convergence review: report wall elapsed and summed active invocations separately; gaps include AI work, other task work and waiting. Official time includes transfer and server.",
-  "scope": "Reused development specimens with supplied 2D priors, no historical 3D model read. Sequential single trials, not a population speed/accuracy benchmark. Boundary review uses a task-local continuation, not a newly automated production rule. Adaptive weight and per-recipe budgeting have regression coverage; inspect real records for triggered branches.",
-  "model_comparisons": [
-    {
-      "case": "V26",
-      "nonH_RMS_A": 4.517825248307313e-16,
-      "max_nonH_distance_A": 1.1160627977346849e-15
-    },
-    {
-      "case": "P71",
-      "nonH_RMS_A": 0.00010807171108535323,
-      "max_nonH_distance_A": 0.0008669656666664733
-    }
-  ]
+  "timing_definition": "Each unchanged CIF submitted once; old/new retrieval uses the same new official job, in counterbalanced order. Prior URLs returned 404 and are retained as failed retrieval attempts. Retrieval timings exclude shared submission and later Word generation. Single trials, no full crystal-solution speed claim.",
+  "scope": "Official-stage transport and unchanged-model delivery only. Each CIF was submitted once; paired retrieval shares its new receipt. The old native calculations were not rerun. C/G findings retained. Existing complete-cache behavior was already available; this update adds partial-cache PDF-only completion and idempotent same-job calls. Optional detail and corrupted/truncated transport are tested with synthetic regression fixtures. No global speedup or correctness claim."
 }

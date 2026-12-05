@@ -1,3 +1,3 @@
 # Public distribution review
 
-2026-12-04: only tested Python, bilingual instructions, registry and release metadata overlaid on the previous audited public package. No sample inputs, models, private reports, machine profiles, credentials, native scientific programs or training materials added. Academic licence 1.1, notices, fonts and cleared logo are unchanged.
+2026-12-05: tested Python, bilingual instructions and release metadata overlaid on the previous audited distribution. No crystal inputs, model coordinates, private reports, machine profiles, credentials or native scientific binaries added. Academic licence 1.1, notices, fonts and cleared logo unchanged.

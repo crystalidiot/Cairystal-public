@@ -1,5 +1,7 @@
 # 验证范围 / Validation scope
 
-2026-12-04：中英文各 207 项相关软件回归通过。两个已用开发样品，各用新旧版从头求解；四份新 CIF 均提交官网，生成四份官方 PDF 和八份 Word。没有读取历史三维坐标或旧加氢方案，使用相同二维式与实验元数据。第二组需要本轮边界连接及收敛处理，不能称完全自动；剩余 C 警告和模型限制保留。官网耗时单列，不把程序活动时间冒充包括人工等待的完整时间。两个样品不能证明通用准确率或普遍加速；Token 未测量。
+2026-12-05：中英文各 199 项相关软件测试通过。两份已有 CIF 内容不变，本轮求解与精修调用为 0。各进行一次官网验证，新旧流程下载同一回执，PDF 哈希一致；新版不下载非必需 FCF HTML，官网结构因子检查及 PDF 确认保持。生成两份新官网 PDF 和四份中英文 Word；现有科学问题没有因下载优化而消失。
 
-207 targeted software checks per language; two reused inputs and four fresh solutions, four official PDFs and eight Word files. Same chemical priors, no historical 3D coordinates/HFIX. The second input needed task-local scientific continuation. Network, active execution and wall elapsed are separated; no universal speed or accuracy claim and no token measurement.
+官网下载时间：V26 47.86→4.39 秒，P71 272.76→10.68 秒。共用提交和 Word 生成时间分别记录，不能视为从头解晶体总耗时；单次网络对照不代表普遍加速倍数。原链接 404、缓存恢复及模拟断点均单独记录。无真实 Token 计量。
+
+199 targeted checks per language. Two unchanged CIFs, zero solving/refinement calls, one authorized official submission per CIF, paired report downloads from identical receipts, two official PDFs and four Word reports. Download-only timing, not total structure solution. Model limitations retained; no measured token usage.

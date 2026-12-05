@@ -2,6 +2,12 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-05 · 0.3.10-preview
+
+官网默认只下载 checkCIF PDF，不再等待 ckf.html；含结构因子验证、PDF 结构因子确认与 A/B 解析、中英文 Word 均保留。增加无损压缩响应、分段计时及完整/部分回执复用，POST 结果不明时不重复上传。两份既有 CIF 未改动、未重新求解精修，各提交一次后新旧下载流程共用回执；V26 下载 47.86→4.39 秒，P71 272.76→10.68 秒。此为官网回执后的下载阶段，不是结构解析总耗时。
+
+Official delivery downloads only the checkCIF PDF by default, without waiting for ckf.html. Structure-factor validation, PDF confirmation and A/B parsing, and bilingual Word remain. Add lossless response compression, transport phase timing and complete/partial receipt reuse, without retrying an uncertain POST. Two unchanged existing CIFs were each submitted once, with both download versions sharing the same receipt; retrieval was 47.86→4.39 s for V26 and 272.76→10.68 s for P71. These are report-retrieval times, not complete structure-solution times.
+
 ## 2026-12-04 · 0.3.9-preview
 
 合并唯一图匹配的元素/标签/加氢准备；将必要改名并入权重精修，模型稳定时有据停止追权重；异常候选去重并保留未运行方案；旋转网页改为选配。化学判断、官网含结构因子验证及中英文 Word 保留。两套输入各做新旧从头求解；高氯酸盐官网外耗时约 37.94→36.20 秒，但官网等待增加使总耗时 120.56→148.63 秒，不能声称普遍全流程提速。第二组有边界接触和收敛介入，保留 C 警告及限制。

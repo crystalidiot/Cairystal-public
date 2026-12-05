@@ -1,6 +1,6 @@
 # Cairystal · 从这里开始 / Start here
 
-版本 / Release: `streamlined_mainline_20261204_01`。
+版本 / Release: `checkcif_transport_20261205_01`。
 
 1. 解压整个包，在 Windows 上先读 [INSTALL.md](INSTALL.md)，运行 `python -B verify_package.py` 校验文件。
 2. 选 [中文](Chinese/small-molecule-crystal/SKILL.md) 或 [English](English/small-molecule-crystal/SKILL.md) 一套 skill；外部软件另行合法安装，按指南生成本机配置。
@@ -16,4 +16,4 @@ English: Extract everything, read INSTALL.md, verify the package, select one lan
 使用条款 / Terms: [LICENSE](LICENSE)。联系 / Contact: caizhuoerr@qq.com · 微信 / WeChat: crystal-idiot。
 
 
-2026-12-03 / 0.3.9-preview: one cairystal.py entry; use version --json and workflow. Standard autorun is the default, fast is explicit. Read CHANGELOG.md and VALIDATION.md. Work-model convergence alone does not establish correctness.
+2026-12-03 / 0.3.10-preview: one cairystal.py entry; use version --json and workflow. Standard autorun is the default, fast is explicit. Read CHANGELOG.md and VALIDATION.md. Work-model convergence alone does not establish correctness.

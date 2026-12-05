@@ -1,18 +1,17 @@
 {
   "schema": 1,
-  "release_id": "streamlined_mainline_20261204_01",
-  "previous_release": "lean_delivery_20261204_01",
+  "release_id": "checkcif_transport_20261205_01",
+  "previous_release": "streamlined_mainline_20261204_01",
   "tools": 70,
   "status": "tested_preview",
   "default_skill_route": "autorun",
   "standard_mode_preserved": true,
   "scientific_acceptance": "not_automatic",
   "changes": [
-    "Combine applicable graph/H preparation and label normalization in one native refinement",
-    "Merge final label normalization with a necessary weight update, preserving fallback",
-    "Conservative model-stability weight stopping, with explicit reason",
-    "Two initial alternatives per AB recipe, deduplicated and deferred alternatives retained",
-    "Optional interactive viewer; official PDF and bilingual Word remain required"
+    "Official PDF-only delivery by default; full structure-factor validation remains enabled",
+    "Lossless compressed responses with header/body/decode timing and size limits",
+    "Exact-CIF receipt and independent report reuse, including partial caches, without duplicate POST",
+    "Bilingual Word and unchanged model/AB checks remain required"
   ],
   "available_modes": [
     "standard",
@@ -21,19 +20,18 @@
   "version_source": "release_info.json",
   "workflow_source": "assets/console/workflow-data.json",
   "verification": {
-    "status": "completed_targeted_and_real_comparison",
-    "date": "2026-12-04",
-    "targeted_software_tests_per_language": 207,
+    "status": "completed_targeted_and_real_official_comparison",
+    "date": "2026-12-05",
+    "targeted_software_tests_per_language": 199,
     "crystal_inputs": 2,
-    "fresh_solutions": 4,
-    "official_pdfs": 4,
-    "word_files": 8,
-    "execution_mode": "standard",
-    "historical_3d_models_read": false,
+    "fresh_solutions": 0,
+    "native_refinements": 0,
+    "official_pdfs": 2,
+    "word_files": 4,
     "token_usage_measured": false,
     "previous_stable_preserved": true,
-    "limitations": "Reused development specimens, sequential single runs. P71 requires current-model boundary and convergence intervention and retains C/G findings. No universal end-to-end speedup or structural-correctness claim."
+    "limitations": "Each unchanged CIF submitted once; old/new retrieval uses the same new official job, in counterbalanced order. Prior URLs returned 404 and are retained as failed retrieval attempts. Retrieval timings exclude shared submission and later Word generation. Single trials, no full crystal-solution speed claim."
   },
-  "distribution_version": "0.3.9-preview",
+  "distribution_version": "0.3.10-preview",
   "distribution_note": "Public academic preview; code and instructions only, no specimen data."
 }

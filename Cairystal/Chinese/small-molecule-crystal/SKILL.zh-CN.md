@@ -61,3 +61,5 @@ python -B cairystal.py run TOOL -- --help
 文件整理采用[一次检查后直接交付](references/lean-delivery.md)：已封存文件用 `run export` 复用；不重新解结构、上传或生成报表。AB 保留为科学问题，不阻断诊断文件的整理交付。
 
 正常步骤按[连续执行与有界试修](references/streamlined-mainline.md)合并：唯一适用图的元素/标签/氢一起精修，标签与必要权重更新合并，稳定模型提前结束权重迭代，异常首轮每类两个候选。旋转网页选配；化学检查、官网 PDF 和中英文 Word 保留。
+
+官网按[PDF 与断点续接](references/official-pdf-transfer.md)执行：默认只下载官网 PDF，不等待 FCF HTML 明细；含结构因子验证、A/B 核对及双语 Word 保留，相同 CIF 优先复用回执。

@@ -63,3 +63,5 @@ Use bounded `disorder-auto` comparisons for reviewed-chain short bonds and suppo
 Use [lean delivery](references/lean-delivery.en.md): `run export` reuses sealed files without resolving, uploading or rebuilding reports. Preserve AB as scientific findings rather than file-packaging failures.
 
 Use [continuous execution and bounded trials](references/streamlined-mainline.en.md): combine supported preparation/refinement steps, stop evidenced stable weight iterations, retain deferred alternatives, and generate the optional viewer only when requested. Chemistry checks, official PDF and both Word languages remain.
+
+Follow [official PDF retrieval](references/official-pdf-transfer.en.md): download the official PDF only by default, reuse exact-CIF receipts, and retain structure-factor validation, A/B checks and both Word languages. FCF HTML detail is optional.

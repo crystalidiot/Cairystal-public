@@ -4,11 +4,11 @@
 
 Cairystal provides small-molecule crystal solving, refinement, checkCIF and bilingual reporting workflows for assistants with local file and process access, including ChatGPT/Codex, WorkBuddy and agents connected to a Windows execution host. Install scientific programs separately.
 
-**Version: 0.3.9-preview (2026-12-03).** This public source repository uses [Noncommercial Academic Use License 1.1](LICENSE). It is not a permissive open-source licence. Platform, statutory and third-party exceptions remain applicable.
+**Version: 0.3.10-preview (2026-12-03).** This public source repository uses [Noncommercial Academic Use License 1.1](LICENSE). It is not a permissive open-source licence. Platform, statutory and third-party exceptions remain applicable.
 
 ## Download and setup
 
-- [Complete package](downloads/Cairystal-0.3.9-preview-public-academic.zip) · [Release](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.9-preview)
+- [Complete package](downloads/Cairystal-0.3.10-preview-public-academic.zip) · [Release](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.10-preview)
 - [Chinese import ZIP](downloads/Cairystal-zh-CN.skill.zip) · [English import ZIP](downloads/Cairystal-en.skill.zip)
 - [Installation](Cairystal/INSTALL.md) · [Handoff](Cairystal/HANDOFF.en.md) · [Host requirements](Cairystal/跨平台使用.md) · [SHA256](downloads/SHA256.json)
 
@@ -48,11 +48,16 @@ This release routes supplied 2D chemistry for ordinary molecules as well as exte
 2026-12-03 / 0.3.7: bounded chain, same-cell symmetry and mirror tBu comparisons are connected to the mainline. One mirror example improved; chain and cluster remain partial. No universal disorder success rate is claimed.
 
 
-2026-12-04 / 0.3.9-preview
+2026-12-04 / 0.3.10-preview
 
 Export completed sealed artifacts directly with one source-hash pass and verified copies; independent destination receipts support repeat exports. No repeated solve, upload, report generation or unchanged-page review. Preserve AB as scientific findings while delivering diagnostic files; integrity/content/layout errors still require correction. Two existing real deliveries took about 0.90–0.94 s before and 0.38–0.39 s after for export only, not total refinement.
 
 
-2026-12-04 / 0.3.9-preview
+2026-12-04 / 0.3.10-preview
 
 Combine element, label and H preparation for a unique complete graph; merge necessary naming with weighting, stop only on documented model stability, deduplicate bounded exception trials while retaining deferred plans, and make the interactive viewer optional. Chemistry checks, official structure-factor validation and bilingual Word remain. Two inputs were independently solved with both versions. Perchlorate time outside official validation decreased from 37.94 to 36.20 s, but official waiting raised total time from 120.56 to 148.63 s; no general end-to-end speedup is claimed. The second input required boundary-contact and convergence intervention; remaining C alerts and limitations are retained.
+
+
+2026-12-05 / 0.3.10-preview
+
+Official delivery downloads only the checkCIF PDF by default, without waiting for ckf.html. Structure-factor validation, PDF confirmation and A/B parsing, and bilingual Word remain. Add lossless response compression, transport phase timing and complete/partial receipt reuse, without retrying an uncertain POST. Two unchanged existing CIFs were each submitted once, with both download versions sharing the same receipt; retrieval was 47.86→4.39 s for V26 and 272.76→10.68 s for P71. These are report-retrieval times, not complete structure-solution times.
