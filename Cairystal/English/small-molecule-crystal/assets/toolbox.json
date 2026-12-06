@@ -2204,44 +2204,6 @@
       "example": "--directory PAIRED --stem model --profile MACHINE.json --reason \"Current diffraction evidence\" --output NEW_TWIN"
     },
     {
-      "id": "fast",
-      "group": "model",
-      "script": "crystal_autorun.py",
-      "prefix": [
-        "run",
-        "--execution-mode",
-        "fast"
-      ],
-      "title": {
-        "zh-CN": "快速模型主线（先出模型，保留验证）",
-        "en": "Fast working-model pipeline"
-      },
-      "inputs": {
-        "zh-CN": "--config CONFIG.json --output 新运行目录",
-        "en": "--config CONFIG.json --output NEW_RUN"
-      },
-      "outputs": {
-        "zh-CN": "本地模型回执、AB清单；已授权时继续官网PDF和中英文Word",
-        "en": "Local model receipt and AB list; authorized official PDF and bilingual Word"
-      },
-      "effects": {
-        "zh-CN": "新目录内调用原生程序，保留输入；不自行授予上传权限",
-        "en": "Run native programs in a new directory; preserve inputs, no implied upload permission"
-      },
-      "requires": {
-        "zh-CN": "配置中的运行环境；二维图缺失或科学歧义交助手处理",
-        "en": "Configured runtime; agent review for missing graph or scientific ambiguity"
-      },
-      "boundary": {
-        "zh-CN": "临时模型，不保证正确；不为零AB反复试修",
-        "en": "Provisional model, no accuracy guarantee or exhaustive AB repair"
-      },
-      "references": [
-        "references/fast-mode.md"
-      ],
-      "example": "--config CONFIG.json --output NEW_RUN"
-    },
-    {
       "id": "chemistry-screen",
       "group": "model",
       "script": "chemistry_handoff.py",

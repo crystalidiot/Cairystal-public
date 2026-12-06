@@ -1,23 +1,23 @@
 {
-  "release_id": "0.3.13-preview",
+  "release_id": "0.3.14-preview",
   "archives": [
     {
-      "file": "Cairystal-0.3.13-preview-public-academic.zip",
-      "sha256": "155b4faa839f13136599f79d2a6d5d764d638f85c8286f61533c8ac96232c701",
-      "bytes": 6348921,
-      "members": 919
+      "file": "Cairystal-0.3.14-preview-public-academic.zip",
+      "sha256": "5c568e3db22f1cbec2b2dfe061a585c843683b15becb3297d5b102b4f7aae313",
+      "bytes": 6364794,
+      "members": 925
     },
     {
       "file": "Cairystal-zh-CN.skill.zip",
-      "sha256": "c0ceb2fdf47b5048999fd450a0f38ebf8c76cefe127b19c24252e6ee67241f61",
-      "bytes": 1591082,
-      "members": 450
+      "sha256": "3deb5a75c1b654efca41aa0bd70c42da964510708afb47fb469032c97af542e1",
+      "bytes": 1594909,
+      "members": 453
     },
     {
       "file": "Cairystal-en.skill.zip",
-      "sha256": "401aabee74f5ec6a245c055aa7c4496e003249fa336610414350598a8213fe23",
-      "bytes": 1590587,
-      "members": 450
+      "sha256": "83a46fc8e6e30789145d535d5bd298439a632e57f339e630c28e37eaa817f33b",
+      "bytes": 1594741,
+      "members": 453
     }
   ]
 }

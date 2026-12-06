@@ -1,5 +1,11 @@
 # Continuous execution and bounded trials
 
+Competing ordinary 2D assignments and phasing candidates start with six cycles. Review convergence, ADPs, chemistry and each candidate's attempt record. A failed execution leaves the candidate unresolved. A converged assignment with a clearly broken required C/N/O bond can be excluded. Prepare tables from the frozen CIF while waiting for IUCr, then use the actual alerts from the official PDF.
+
+Before native refinement, the staged INS uses exact decimal notation for supported numeric fields. A late HFIX is moved ahead of the atom list only for unique explicit targets without conflicting scopes or existing riders. See `attempt.json` for input digests and changed lines.
+
+For numbering and weight comparisons, a complete riding CH2/CH3 group may exchange H labels within the same carbon, residue and PART. The comparison checks AFIX, occupancy and displacement parameters and explicit H restraints. Both direct-label and matched displacements are recorded. Other groups and genuine movement retain the ordinary displacement limits.
+
 Continue supported solution, graph/element/H preparation, refinement and delivery without routine agent handoffs or repeated complete-log review. Ambiguous chemistry still needs current-case evidence and an explicit choice. Resume that stage rather than replaying solution.
 
 For a unique complete supported graph, prepare type changes, names and hydrogens together and run SHELXL once. Non-unique assignments, stereo, disorder and special positions retain their dedicated routes. Hydrogen counts, UNIT, geometry, occupancy, convergence and chemical review remain.

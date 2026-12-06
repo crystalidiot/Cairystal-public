@@ -12,6 +12,15 @@ def native_versions(text):
     m=re.search(r'PLATON/CHECK-\((\d+)\)\s+versus\s+check[.]def\s+version\s+(\d+)',text,re.I)
     return {'platon_version':m[1] if m else None,'checkdef_version':m[2] if m else None,'evidence':'native validation report header'}
 
+def terminal_factor_failure(log, stem):
+    """Recognize the closed PLATON failure summary observed after FCF reconstruction."""
+    if (not log.rstrip().endswith('\x00') or re.search(r'::\s*CheckFCF\b',log,re.I)
+            or not re.search(r'::\s+CheckCIF out on\s*:\s*'+re.escape(stem)+r'\.chk\s',log,re.I)
+            or not re.search(r'::\s+CheckVRF out on\s*:\s*'+re.escape(stem)+r'\.vrf\s',log,re.I)):
+        return None
+    failure=re.search(r'^\s*\*\*\s*(PROBLEM to Recreate FCF[^\r\n*]*)\s*\*\*',log,re.I|re.M)
+    return failure[1].strip() if failure else None
+
 def validation_ready(folder,stem):
     from parse_platon_alerts import parse
     folder=Path(folder);files=[folder/f'{stem}.chk',folder/f'{stem}.ckf']

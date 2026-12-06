@@ -1,5 +1,5 @@
 """Run an explicitly prepared SHELX candidate in a new directory; never repair it automatically."""
-import argparse, json, shutil, sys
+import argparse, json, re, shutil, sys
 from copy import deepcopy
 from pathlib import Path
 from crystal_runtime import regular,new_directory,sha,write_json,run_command,check_stem,check_instructions,utc_now
@@ -33,7 +33,9 @@ def run(args):
     record={'started_at':utc_now(),'reason':args.reason,'inputs':hashes,'model_changes_automatic':False}
     write_json(out/'attempt.json',record)
     try:
-        text=ins.read_text(encoding='latin1')
+        from shelx_input_preflight import prepare_native_input,validate_native_input
+        original=ins.read_bytes()
+        text,format_changes=prepare_native_input(original.decode('latin1'))
         lines=check_instructions(text)
         masked=any(r[0].upper()=='ABIN' for r in lines)
         if masked != bool(fab):raise ValueError('Active ABIN requires an explicit paired --fab; unmasked models cannot consume FAB')
@@ -41,7 +43,6 @@ def run(args):
             if executable.stem.lower()!='shelxl':raise ValueError('ABIN/FAB is a refinement input, not a solution input')
             from squeeze_bundle import parse_fab
             parse_fab(fab.read_text('latin1'))
-        from shelx_input_preflight import validate_native_input
         record['input_preflight']=validate_native_input(text)
         working_hkl=out/f'{stem}.hkl'
         shutil.copy2(hkl,working_hkl)
@@ -59,7 +60,10 @@ def run(args):
             record['derived_hkl']={'reason':'SHELX leading-empty-record compatibility','leading_blank_records_removed':leading,'source_sha256':hashes[str(hkl)],'working_sha256':sha(working_hkl),'reflections_omitted':0,'reflection_count':checked['standard_record_count']}
             record['hkl_preflight_after_normalization']=checked
         elif not record['hkl_preflight']['standard_layout_recognized']:raise ValueError('Unrecognized HKLF 4 layout; original reflections preserved')
-        shutil.copy2(ins,out/f'{stem}.ins')
+        working_ins=out/f'{stem}.ins'
+        working_ins.write_bytes(text.encode('latin1'))
+        if working_ins.read_bytes()!=original:
+            record['derived_ins']=dict(format_changes,source_sha256=hashes[str(ins)],working_sha256=sha(working_ins))
         if fab:shutil.copy2(fab,out/f'{stem}.fab')
         command=[executable,stem]
         if getattr(args,'threads',None) is not None or getattr(args,'matrix_parameters',None) is not None:
@@ -76,6 +80,11 @@ def run(args):
         record['outputs']={p.name:sha(p) for p in out.iterdir() if p.is_file() and p.name!='attempt.json'}
         record['success']=bool(record['returncode']==0 and record['process_state']=='finished' and record['inputs_unchanged'] and record.get('gate',{}).get('execution_complete',True))
         if executable.stem.lower()!='shelxl' and not record['candidate_outputs']:record['success']=False
+        if not record['success'] and executable.stem.lower()=='shelxl':
+            log=(out/'process.log').read_text('latin1')
+            native=[line.strip() for line in log.splitlines() if re.fullmatch(r'\s*\*\*\s+[^*]+\s+\*\*\s*',line)]
+            reasons=native or record.get('gate',{}).get('failures',[])
+            record['error']=' | '.join(map(str,reasons[:5])) or f"Native stage incomplete ({record['process_state']}, exit {record['returncode']}); see process.log"
         record['scientific_acceptance']='not_established'
     except Exception as exc:
         record['success']=False;record['error']=str(exc)

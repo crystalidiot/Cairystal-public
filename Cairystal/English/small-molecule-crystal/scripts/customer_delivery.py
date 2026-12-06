@@ -57,6 +57,10 @@ def publish(run,data_dir):
             if sha(pending/name)!=digest:raise ValueError('Copy hash mismatch: '+name)
         info['files']={key:str(target/name) for key,name in zip(['final_cif','official_checkcif_pdf','word_zh','word_en'],required)}
         info['notice']='最终 CIF、IUCr 官网 checkCIF PDF 和中英文 Word 晶体学表已保存至：'+str(target)+'。'
+        assembly=record.get('saved_assembly',{})
+        if assembly.get('status')=='assembled' and assembly.get('cif_sha256')==hashes[required[0]]:
+            info['assembly']='assembled'
+            info['notice']+=' 已从保存的 CIF 和 RES 核对结构聚拢状态（Assemble）。'
         if info['AB_alerts']:info['notice']+=' 仍有 A/B 警告，具体内容请查看官网报告。'
         info.update(status='exported',finished_at=utc_now())
         write_json(pending/'Cairystal_delivery.json',info)

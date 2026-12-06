@@ -1,5 +1,7 @@
 # Official PDF and resumable retrieval
 
+Already sorted atom tables retain their original bytes. If delivery preparation changes the CIF, the old local evidence belongs to the audited input and the FCF is unchanged, PLATON runs again on the final files. See `local_validation/cif_revalidation.json`. The official PDF receipt, bilingual tables and delivered CIF must share the same CIF digest. Unexplained file changes stop delivery.
+
 Normal delivery downloads only `IUCr_checkCIF.pdf`, without waiting for `ckf.html`. Submission still requests structure-factor validation. The PDF must confirm supplied structure factors and no CIF syntax errors, and its A/B/C/G totals must match parsed alerts. Generate both Word languages from the same final CIF and official PDF.
 
 New validation jobs explicitly record `report_policy=pdf_only`. Preserve optional detail links without fetching them. Use standalone `--include-detail` only for a diagnostic task that needs reflection-by-reflection HTML. Unmarked historical jobs retain their original contract and pinned workflow version.

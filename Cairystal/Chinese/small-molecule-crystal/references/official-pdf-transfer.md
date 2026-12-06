@@ -1,5 +1,7 @@
 # 官网 PDF 与断点续接
 
+最终 CIF 的原子行已有序时保留原字节。交付准备若更改了 CIF 字节，且旧 PLATON 记录与已审计的输入完全对应、FCF 未变，脚本会在最终文件上重做本地验证，记录在 `local_validation/cif_revalidation.json`。官网 PDF 回执、中英文表格的数据源与交付 CIF 必须对应同一 SHA-256。无法追溯的文件差异会中止交付。
+
 正常交付只下载 `IUCr_checkCIF.pdf`，不等待 `ckf.html`。提交选项仍是包含结构因子的 checkCIF 验证；PDF 必须确认已提供结构因子、CIF 无语法错误，并完整解析 A/B/C/G 计数。缺少这些证据不能宣称验证完成。中英文 Word 从同一最终 CIF 与官网 PDF 生成。
 
 `iucr_validation.validate` 的新任务默认记为 `report_policy=pdf_only`。回执中的明细链接可留作诊断，但不主动下载。需要逐反射官网明细的独立诊断时，显式 `--include-detail`；主线不自动启用。不带策略标记的历史任务保留原验证合同，应使用固定旧版本续跑。

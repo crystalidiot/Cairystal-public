@@ -27,6 +27,26 @@ def run(args):
         notes_path=regular(args.notes);notes=json.loads(notes_path.read_text(encoding='utf-8'));record['notes_sha256']=sha(notes_path)
         shutil.copy2(notes_path,root/'reviewer_notes.json')
         audit=timed('input_pairing',lambda:paired_bundle(args.input,args.stem));write_json(root/'input_audit.json',audit)
+        from routine_consistency import require_consistency,summary as consistency_summary
+        if audit['routine_checks']['status']=='failed' and not args.metadata_source:
+            write_json(root/'routine_consistency.json',audit['routine_checks'])
+            record['routine_consistency']=consistency_summary(audit['routine_checks'])
+            timed('routine_consistency_gate',lambda:require_consistency(audit['routine_checks']))
+        source_audit=audit
+        from assembled_model import prepare as assemble,require_saved
+        source=Path(args.input)
+        executable=getattr(args,'shelxl',None)
+        if not executable:
+            sibling=Path(args.platon).with_name('shelxl'+Path(args.platon).suffix)
+            executable=sibling if sibling.is_file() else shutil.which('shelxl')
+        staged,record['assembly']=timed('assemble_saved_model',lambda:assemble(source,root/'assembly',args.stem,executable,args.timeout,audit))
+        relocated=staged!=source
+        if relocated:
+            from routine_finish import carry_metadata
+            changes=carry_metadata(source/(args.stem+'.cif'),staged/(args.stem+'.cif'),0)
+            write_json(root/'assembly_metadata.json',changes)
+            audit=paired_bundle(staged,args.stem)
+            record['preassembly_inputs']=source_audit['source_sha256']
         if audit.get('solvent_mask'):
             from squeeze_bundle import bilingual_notes
             mask_notes=bilingual_notes(audit['solvent_mask'])
@@ -53,7 +73,6 @@ def run(args):
         from cif_text_preflight import encode_narratives,add_assistance_comment
         text_preflight=timed('cif_text_preflight',lambda:encode_narratives(frozen/f'{args.stem}.cif',root/'cif_text_preflight.json'))
         final_audit=paired_bundle(frozen,args.stem)
-        from routine_consistency import require_consistency,summary as consistency_summary
         write_json(root/'routine_consistency.json',final_audit['routine_checks'])
         record['routine_consistency']=consistency_summary(final_audit['routine_checks'])
         timed('routine_consistency_gate',lambda:require_consistency(final_audit['routine_checks']))
@@ -61,14 +80,15 @@ def run(args):
         record['atom_numbering']=timed('atom_numbering_gate',lambda:require_normalized(Path(audit['files']['res']).read_text('latin1')))
         record['atom_table_order']=timed('atom_table_order',lambda:sort_cif(frozen/f'{args.stem}.cif'))
         attribution=timed('cif_assistance_credit',lambda:add_assistance_comment(frozen/f'{args.stem}.cif',root/'cif_assistance_credit.json'))
+        record['saved_assembly']=timed('reopen_assembled_model',lambda:require_saved(frozen,args.stem))
         from disorder_bond_review import annotate,trial_review
         bond_review=timed('disorder_bond_review',lambda:trial_review(frozen,args.stem))
         write_json(root/'disorder_bond_review.json',bond_review)
         record['disorder_bond_review']=bond_review
         annotate(bond_review,notes)
-        if getattr(args,'local_cache',None):
-            from validation_route import reuse_local as reuse
-            local=timed('local_validation',lambda:reuse(args.local_cache,frozen,root/'local_validation',args.stem,args.platon))
+        if getattr(args,'local_cache',None) and not relocated:
+            from validation_route import validate_delivery_cache
+            local=timed('local_validation',lambda:validate_delivery_cache(args.local_cache,args.input,frozen,root/'local_validation',args.stem,args.platon,args.timeout,audit['source_sha256'],attribution['output_sha256']))
         else:
             local=timed('local_validation',lambda:local_validation(args.platon,frozen,root/'local_validation',args.stem,args.timeout))
         from delivery_continue import sealed_files
@@ -90,6 +110,9 @@ def run(args):
             'cif_sha256':dataset['cif_sha256']}
         if dataset['cif_sha256']!=official['cif_sha256']:
             raise ValueError('Prebuilt tables and official receipt belong to different CIF files')
+        if (local['input_sha256']['cif']!=official['cif_sha256'] or
+                attribution['output_sha256']!=official['cif_sha256']):
+            raise ValueError('Local validation, prepared CIF and official receipt must match')
 
         record['official']={'cif_sha256':official['cif_sha256'],'cache_hit':official['cache_hit'],'counts':parsed['counts'],'pdf_url':official['pdf_url'],'ckf_url':official['ckf_url']}
         record['AB_alerts']=[a for a in parsed['alerts'] if a['level'] in 'AB'];record['local_counts']=(local.get('alerts') or {}).get('counts');record['local_validation_available']=local.get('available',True)
@@ -105,7 +128,7 @@ def run(args):
             if 'ellipsoid plot' in (p.extract_text() or '').lower() and list(p.images):
                 im=max(p.images,key=lambda i:len(i.data));figure=qa/('official_structure'+Path(im.name).suffix);figure.write_bytes(im.data);break
         reports=timed('bilingual_docx',lambda:build_from_dataset(delivery/f'{args.stem}.cif',dataset,parsed,notes,delivery,qa,figure,prepared_tables))
-        rendered=timed('rendering',lambda:render_reports(reports,qa,args.renderer,args.pdftoppm,args.soffice,args.powershell,getattr(args,'render_cache',None)))
+        rendered=timed('rendering',lambda:render_reports(reports,qa,args.renderer,args.pdftoppm,getattr(args,'soffice',None),getattr(args,'powershell',None),getattr(args,'render_cache',None)))
         record['report_render_cache']={k:rendered.get(k) for k in ('cache_hit','cache_source','cache_miss_reason')}
         def official_previews():
             preview=qa/'official_pages';preview.mkdir()
@@ -123,8 +146,13 @@ def run(args):
         record['viewer_requested']=bool(getattr(args,'include_viewer',False))
         record['viewer_auto_open']=record['viewer_requested'] and not getattr(args,'no_open_viewer',False)
         record['delivery_seal']={p.name:sha(p) for p in delivery.iterdir() if p.is_file()}
+        if (record['delivery_seal'][args.stem+'.res']!=record['saved_assembly']['res_sha256'] or
+                record['delivery_seal'][args.stem+'.cif']!=record['saved_assembly']['cif_sha256']):
+            raise ValueError('Delivered files differ from the reopened assembled model')
+        if record['delivery_seal'][args.stem+'.cif']!=official['cif_sha256'] or record['delivery_seal'][args.stem+'.fcf']!=local['input_sha256']['fcf']:
+            raise ValueError('Delivered CIF/FCF differs from the validated snapshot')
         record['qa_seal']={str(p.relative_to(qa)):sha(p) for p in qa.rglob('*') if p.is_file()}
-        if not all(sha(path)==audit['source_sha256'][ext] for ext,path in audit['files'].items()):raise ValueError('Source changed during pipeline')
+        if not all(sha(path)==a['source_sha256'][ext] for a in (source_audit,audit) for ext,path in a['files'].items()):raise ValueError('Source changed during pipeline')
         record.update(status='awaiting_visual_review',automated_elapsed_s=round(time.perf_counter()-start,3),automated_finished_at=utc_now(),inputs_unchanged=True,report_pages={j['language']:len(j['pages']) for j in rendered['jobs']})
         from performance_audit import summarize as summarize_performance
         record['performance_summary']=summarize_performance(record['timings_s'],record['automated_elapsed_s'])
@@ -200,6 +228,7 @@ if __name__=='__main__':
     p=sub.add_parser('run')
     for k in ['input','output','notes','platon','pdftoppm']:p.add_argument('--'+k,required=True)
     p.add_argument('--data-dir',help='Original specimen directory; customer copies go into its Cairystal folder')
+    p.add_argument('--shelxl',help='Native refinement executable when a direct delivery input still needs assembly')
     p.add_argument('--stem',default='model');p.add_argument('--renderer',choices=['word','libreoffice'],required=True);p.add_argument('--soffice')
     p.add_argument('--powershell',help='Approved host PowerShell executable for Word COM; never changes execution policy')
     p.add_argument('--authorize-iucr-upload',action='store_true');p.add_argument('--official-cache');p.add_argument('--timeout',type=float,default=180)

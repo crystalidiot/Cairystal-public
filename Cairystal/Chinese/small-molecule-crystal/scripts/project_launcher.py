@@ -1,6 +1,6 @@
 """Local deployment adapter. Portable tools remain in cairystal.py and toolbox.json.
 
-One implementation serves standard/fast project aliases. Existing jobs continue
+The project launcher selects the standard workflow. Existing jobs continue
 from their pinned release, not the current pointer. No upload consent is added.
 """
 import hashlib
@@ -21,7 +21,9 @@ def read(path):
 
 def resolve(root, channel='standard'):
     root = Path(root).resolve()
-    record = read(root / ('Cairystal.fast.json' if channel == 'fast' else 'Cairystal.current.json'))
+    if channel != 'standard':
+        raise ValueError('Only the standard workflow is available')
+    record = read(root / 'Cairystal.current.json')
     skill, profile = Path(record['skill']).resolve(), Path(record['profile']).resolve()
     info = read(skill / 'release_info.json')
     if record['release'] != info['release_id']:
@@ -42,8 +44,8 @@ def dispatch(root, argv):
     argv = list(argv)
     channel = 'standard'
     if argv[:1] == ['--channel']:
-        if len(argv) < 2 or argv[1] not in ('standard','fast'):
-            raise ValueError('Choose --channel standard or fast')
+        if len(argv) < 2 or argv[1] != 'standard':
+            raise ValueError('Only --channel standard is supported')
         channel, argv = argv[1], argv[2:]
     record, skill, profile = resolve(root, channel)
     if not argv or argv[0] == 'info':
@@ -75,8 +77,6 @@ def dispatch(root, argv):
         if (command == 'pipeline' and rest[:1] == ['start'] or command == 'squeeze-request' and rest[:1] == ['execute']) and '--profile' not in rest:
             rest += ['--profile',str(profile)]
         forwarded = ['run',tool,'--',*rest]
-    if channel == 'fast' and forwarded[:4] == ['run','autorun','--','run'] and '--execution-mode' not in forwarded:
-        forwarded += ['--execution-mode','fast']
     env = os.environ.copy()
     env['PYTHONUTF8'] = '1'
     env['PYTHONPATH'] = os.pathsep.join([*config.get('module_dirs',[]), *([env['PYTHONPATH']] if env.get('PYTHONPATH') else [])])

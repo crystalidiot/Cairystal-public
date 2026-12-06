@@ -249,6 +249,16 @@ def build_from_dataset(cif,data,official,notes,output,qa,figure=None,prepared=No
     record={'outputs':outputs,'same_numeric_tables':True,'cif_sha256':sha(cif),'row_counts':{k:len(data[k]) for k in payload},'visual_review':'pending','typography':typography}
     write_json(qa/'report_build.json',record);return record
 
+def word_render_error(result, log):
+    if result['process_state']=='timeout':
+        detail='timed out during Word PDF export'
+    elif '80070005' in log.read_bytes().decode('utf-8',errors='replace').upper():
+        detail='access denied by Windows (0x80070005)'
+    else:
+        detail=f"exit {result['returncode']}"
+    return ValueError(f'Word render failed ({detail}); see {log}')
+
+
 def render_reports(reports,qa,renderer,pdftoppm,soffice=None,powershell=None,render_cache=None):
     """Select the supplied renderer once; render both languages; retain only internal previews."""
     from pypdf import PdfReader
@@ -283,7 +293,7 @@ finally { $word.Quit(); [void][System.Runtime.InteropServices.Marshal]::ReleaseC
         cmd=[powershell,'-NoProfile','-File',str(script),'-ConfigPath',str(config)]
         result=run_command(cmd,qa,qa/'renderer.log',240)
         timings['word_pdf_export']=result['elapsed_s']
-        if result['returncode']!=0 or result['process_state']!='finished':raise ValueError('Word render failed; see renderer.log')
+        if result['returncode']!=0 or result['process_state']!='finished':raise word_render_error(result,qa/'renderer.log')
     elif renderer=='libreoffice':
         if not soffice:raise ValueError('Supply --soffice for LibreOffice renderer')
         for j in jobs:

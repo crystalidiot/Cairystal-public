@@ -1,328 +1,58 @@
 {
-  "solvent_templates_total": 38,
-  "new_templates": 26,
-  "original_template_fields_preserved": true,
-  "native_shelxl_geometry_synthetic": {
-    "methanol": {
-      "status": "generated",
-      "hydrogens": 4,
-      "formula": "CH4O"
-    },
-    "ethanol": {
-      "status": "generated",
-      "hydrogens": 6,
-      "formula": "C2H6O"
-    },
-    "diethyl_ether": {
-      "status": "generated",
-      "hydrogens": 10,
-      "formula": "C4H10O"
-    },
-    "thf": {
-      "status": "generated",
-      "hydrogens": 8,
-      "formula": "C4H8O"
-    },
-    "acetonitrile": {
-      "status": "generated",
-      "hydrogens": 3,
-      "formula": "C2H3N"
-    },
-    "dichloromethane": {
-      "status": "generated",
-      "hydrogens": 2,
-      "formula": "CH2Cl2"
-    },
-    "chloroform": {
-      "status": "generated",
-      "hydrogens": 1,
-      "formula": "CHCl3"
-    },
-    "acetone": {
-      "status": "generated",
-      "hydrogens": 6,
-      "formula": "C3H6O"
-    },
-    "dmf": {
-      "status": "generated",
-      "hydrogens": 7,
-      "formula": "C3H7NO"
-    },
-    "dmso": {
-      "status": "generated",
-      "hydrogens": 6,
-      "formula": "C2H6OS"
-    },
-    "toluene": {
-      "status": "generated",
-      "hydrogens": 8,
-      "formula": "C7H8"
-    },
-    "hexane": {
-      "status": "generated",
-      "hydrogens": 14,
-      "formula": "C6H14"
-    },
-    "ethyl_acetate": {
-      "status": "generated",
-      "hydrogens": 8,
-      "formula": "C4H8O2"
-    },
-    "methyl_acetate": {
-      "status": "generated",
-      "hydrogens": 6,
-      "formula": "C3H6O2"
-    },
-    "gamma_butyrolactone": {
-      "status": "generated",
-      "hydrogens": 6,
-      "formula": "C4H6O2"
-    },
-    "propan_1_ol": {
-      "status": "generated",
-      "hydrogens": 8,
-      "formula": "C3H8O"
-    },
-    "propan_2_ol": {
-      "status": "generated",
-      "hydrogens": 8,
-      "formula": "C3H8O"
-    },
-    "butan_1_ol": {
-      "status": "generated",
-      "hydrogens": 10,
-      "formula": "C4H10O"
-    },
-    "tert_butanol": {
-      "status": "generated",
-      "hydrogens": 10,
-      "formula": "C4H10O"
-    },
-    "ethylene_glycol": {
-      "status": "generated",
-      "hydrogens": 6,
-      "formula": "C2H6O2"
-    },
-    "dimethylacetamide": {
-      "status": "generated",
-      "hydrogens": 9,
-      "formula": "C4H9NO"
-    },
-    "n_methyl_2_pyrrolidone": {
-      "status": "generated",
-      "hydrogens": 9,
-      "formula": "C5H9NO"
-    },
-    "diethylformamide": {
-      "status": "generated",
-      "hydrogens": 11,
-      "formula": "C5H11NO"
-    },
-    "pyridine": {
-      "status": "generated",
-      "hydrogens": 5,
-      "formula": "C5H5N"
-    },
-    "benzene": {
-      "status": "generated",
-      "hydrogens": 6,
-      "formula": "C6H6"
-    },
-    "chlorobenzene": {
-      "status": "generated",
-      "hydrogens": 5,
-      "formula": "C6H5Cl"
-    },
-    "ortho_dichlorobenzene": {
-      "status": "generated",
-      "hydrogens": 4,
-      "formula": "C6H4Cl2"
-    },
-    "ortho_xylene": {
-      "status": "generated",
-      "hydrogens": 10,
-      "formula": "C8H10"
-    },
-    "meta_xylene": {
-      "status": "generated",
-      "hydrogens": 10,
-      "formula": "C8H10"
-    },
-    "para_xylene": {
-      "status": "generated",
-      "hydrogens": 10,
-      "formula": "C8H10"
-    },
-    "dioxane_1_4": {
-      "status": "generated",
-      "hydrogens": 8,
-      "formula": "C4H8O2"
-    },
-    "dimethoxyethane_1_2": {
-      "status": "generated",
-      "hydrogens": 10,
-      "formula": "C4H10O2"
-    },
-    "methyl_tert_butyl_ether": {
-      "status": "generated",
-      "hydrogens": 12,
-      "formula": "C5H12O"
-    },
-    "pentane": {
-      "status": "generated",
-      "hydrogens": 12,
-      "formula": "C5H12"
-    },
-    "heptane": {
-      "status": "generated",
-      "hydrogens": 16,
-      "formula": "C7H16"
-    },
-    "cyclohexane": {
-      "status": "generated",
-      "hydrogens": 12,
-      "formula": "C6H12"
-    },
-    "dichloroethane_1_2": {
-      "status": "generated",
-      "hydrogens": 4,
-      "formula": "C2H4Cl2"
-    },
-    "butan_2_one": {
-      "status": "generated",
-      "hydrogens": 8,
-      "formula": "C4H8O"
-    }
-  },
-  "synthetic_structure_factor_refinements": {
-    "ethyl_acetate": {
-      "status": "refined_and_paired",
-      "reflections": 4574,
-      "R1": 0.0002,
-      "hydrogens": 8,
-      "reason": null
-    },
-    "dioxane_1_4": {
-      "status": "refined_and_paired",
-      "reflections": 4574,
-      "R1": 0.0002,
-      "hydrogens": 8,
-      "reason": null
-    },
-    "n_methyl_2_pyrrolidone": {
-      "status": "refined_and_paired",
-      "reflections": 4574,
-      "R1": 0.0002,
-      "hydrogens": 9,
-      "reason": null
-    },
-    "propan_2_ol": {
-      "status": "refined_and_paired",
-      "reflections": 4574,
-      "R1": 0.0002,
-      "hydrogens": 8,
-      "reason": null
-    },
-    "para_xylene": {
-      "status": "refined_and_paired",
-      "reflections": 4574,
-      "R1": 0.0002,
-      "hydrogens": 10,
-      "reason": null
-    }
-  },
-  "measured_data_compatibility_cases": 2,
-  "restored_H_sites": [
-    24,
-    2
-  ],
-  "matched_refinement_inputs": true,
-  "reported_fit": [
-    {
-      "current": {
-        "R1_observed": 0.058,
-        "wR2": 0.1281,
-        "GooF": 1.081
-      },
-      "previous": {
-        "R1_observed": 0.058,
-        "wR2": 0.1281,
-        "GooF": 1.081
-      }
-    },
-    {
-      "current": {
-        "R1_observed": 0.0367,
-        "wR2": 0.0953,
-        "GooF": 1.055
-      },
-      "previous": {
-        "R1_observed": 0.0367,
-        "wR2": 0.0953,
-        "GooF": 1.054
-      }
-    }
-  ],
-  "new_experimental_crystals": 0,
-  "new_IUCr_submissions": 0,
-  "new_word_reports": 0,
-  "date": "2026-12-05",
-  "release": "0.3.13-preview",
-  "engine": "expanded_solvents_20261205_01",
+  "date": "2026-12-06",
+  "release": "0.3.14-preview",
+  "engine": "single_workflow_20261206_01",
   "distribution_tests": {
     "Chinese": {
       "success": true,
-      "tests": 310,
-      "seconds": 98.979,
-      "modules": [
-        "test_resi_solvents",
-        "test_atom_labels",
-        "test_routine_session",
-        "test_toolbox",
-        "test_staged_comparisons",
-        "test_graph_assignment",
-        "test_workflow_efficiency",
-        "test_iucr_transport",
-        "test_platon_pdf_completion",
-        "test_delivery_automation",
-        "test_delivery_completion",
-        "test_case_resume",
-        "test_official_alert_families",
-        "test_review_regressions",
-        "test_customer_delivery",
-        "test_report_rule_review",
-        "test_lean_delivery",
-        "test_coordinator_completion",
-        "test_common_disorder",
-        "test_disorder_mainline"
+      "tests": 1483,
+      "suites": [
+        {
+          "modules": 105,
+          "tests": 1460,
+          "passed": true,
+          "seconds": 176.84,
+          "failures": []
+        },
+        {
+          "modules": 1,
+          "tests": 23,
+          "passed": true,
+          "seconds": 2.52,
+          "failures": []
+        }
       ]
     },
     "English": {
       "success": true,
-      "tests": 310,
-      "seconds": 97.837,
-      "modules": [
-        "test_resi_solvents",
-        "test_atom_labels",
-        "test_routine_session",
-        "test_toolbox",
-        "test_staged_comparisons",
-        "test_graph_assignment",
-        "test_workflow_efficiency",
-        "test_iucr_transport",
-        "test_platon_pdf_completion",
-        "test_delivery_automation",
-        "test_delivery_completion",
-        "test_case_resume",
-        "test_official_alert_families",
-        "test_review_regressions",
-        "test_customer_delivery",
-        "test_report_rule_review",
-        "test_lean_delivery",
-        "test_coordinator_completion",
-        "test_common_disorder",
-        "test_disorder_mainline"
+      "tests": 1483,
+      "suites": [
+        {
+          "modules": 105,
+          "tests": 1460,
+          "passed": true,
+          "seconds": 176.84,
+          "failures": []
+        },
+        {
+          "modules": 1,
+          "tests": 23,
+          "passed": true,
+          "seconds": 2.52,
+          "failures": []
+        }
       ]
     }
-  }
+  },
+  "raw_to_local_refinement_cases": 1,
+  "local_validation": true,
+  "new_iucr_submissions": 0,
+  "new_word_reports": 0,
+  "local_alerts": {
+    "A": 3,
+    "B": 0,
+    "C": 6,
+    "G": 19
+  },
+  "measured_correctness": null
 }

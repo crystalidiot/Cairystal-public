@@ -48,6 +48,27 @@ def append_local_limit(notes,local):
  notes.setdefault('audit_records',{})['local_validation_unavailable']=local
  return notes
 
+def validate_delivery_cache(source,original,frozen,destination,stem,executable,timeout,input_hashes,prepared_cif_hash):
+ """Reuse exact evidence, or rerun PLATON for a documented delivery-side CIF edit."""
+ source,original,frozen,destination=map(Path,(source,original,frozen,destination))
+ record_name='local_unavailable.json' if (source/'local_unavailable.json').is_file() else 'local_validation.json'
+ cached=json.loads(regular(source/record_name).read_text('utf-8'))['input_sha256']
+ final={ext:sha(regular(frozen/f'{stem}.{ext}')) for ext in ('cif','fcf')}
+ if final['cif']!=prepared_cif_hash or final['fcf']!=input_hashes['fcf']:
+  raise ValueError('Frozen CIF/FCF differs from the authenticated delivery preparation')
+ if cached==final:
+  return reuse_local(source,frozen,destination,stem,executable)
+ initial={ext:input_hashes[ext] for ext in ('cif','fcf')}
+ if cached!=initial or initial['fcf']!=final['fcf'] or initial['cif']==final['cif']:
+  raise ValueError('Local cache CIF/FCF hash differs from the audited inputs and final snapshot')
+ # Authenticate previous artifacts, software and rule set before treating the changed CIF as a legitimate derivation.
+ reuse_local(source,original,destination.with_name(destination.name+'_before_cif_edit'),stem,executable)
+ result=validate_local(executable,frozen,destination,stem,timeout)
+ if result['input_sha256']!=final:
+  raise ValueError('Fresh PLATON input hashes differ from the final delivery snapshot')
+ write_json(destination/'cif_revalidation.json',dict(reason='Delivery preparation changed CIF bytes after the cached check',before=initial,after=final))
+ return result
+
 def mark_provisional(notes,findings):
  texts={'zh':'这是用于诊断和修复的候选模型报告，仍有待审查的验证警告，不代表结构已通过科学审核。','en':'This is a diagnostic candidate report with unresolved validation findings; it does not establish scientific acceptance.'}
  for lang,text in texts.items():

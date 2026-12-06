@@ -33,9 +33,9 @@ def moiety(graph):
 def basic_findings(metrics,packet,graph,execution_mode='standard'):
     findings=[]
     if type(metrics.get('NPD_atoms')) is not int or metrics['NPD_atoms']!=0:findings.append('NPD count missing or nonzero')
-    from execution_mode import mode, FAST_SHIFT_LIMIT
-    selected=mode(execution_mode)
-    shift_limit=FAST_SHIFT_LIMIT if selected=='fast' else .01
+    from execution_mode import mode
+    mode(execution_mode)
+    shift_limit=.01
     shift=metrics.get('last_abs_max_shift_esd')
     if type(shift) not in (float,int) or not math.isfinite(shift) or not 0<=shift<=shift_limit:
         findings.append('Maximum absolute shift/esd missing, invalid or above '+str(shift_limit))
@@ -74,9 +74,9 @@ def review_current(root,state,source,output,execution_mode='standard'):
     start=read(root/'session/start_summary.json')
     if len(start['candidates'])!=1:finding.append('Multiple native space-group candidates need comparison')
     if not gate['execution_complete']:finding.extend(gate['failures'])
-    from execution_mode import gate_reasons,mode
+    from execution_mode import mode
     selected_mode=mode(execution_mode)
-    finding.extend(gate_reasons(gate,selected_mode));packet=make_packet(root/'session',{'candidates':[{'stage':str(stage),'review':view,'metrics':gate['metrics']}]})['candidates'][0]
+    finding.extend(gate.get('review_reasons', []));packet=make_packet(root/'session',{'candidates':[{'stage':str(stage),'review':view,'metrics':gate['metrics']}]})['candidates'][0]
     finding+=basic_findings(gate['metrics'],packet,graph,selected_mode)
     from routine_consistency import audit_files
     routine_checks=audit_files(stage/'model.cif',model)
@@ -117,7 +117,7 @@ def review_current(root,state,source,output,execution_mode='standard'):
     evidence={'status':'needs_review' if finding else 'bounded_rules_passed','findings':finding,'metrics':gate['metrics'],'bond_distances':bonds,'H_counts_by_parent':dict(hcounts),'model_sha256':sha(model),'graph_sha256':sha(folder/'chemical_graph.json'),'mapping_sha256':sha(folder/'mapping.json'),'AI_calls':0,'not_established':['independent chemical identity','correctness of supplied chemical prior','complete absence of unmodelled disorder','original absorption processing validity']}
     evidence['execution_mode']=selected_mode
     evidence['original_gate_review_reasons']=gate['review_reasons']
-    evidence['convergence_threshold']=.1 if selected_mode=='fast' else .01
+    evidence['convergence_threshold']=.01
     evidence.update(rule_version='20261028-01',implementation_sha256=sha(__file__),routine_checks=routine_checks)
     write_json(output/'scientific_rules.json',evidence)
     if finding:return evidence,None
@@ -130,8 +130,4 @@ def review_current(root,state,source,output,execution_mode='standard'):
         notes['zh']['limitations']='化学图依据本次衍射证据推断，未提供独立二维结构或化学身份鉴定。自动一致性检查不能独立证明化学身份，也不排除未建模无序；氢键几何不能单独证明质子化。'
         notes['en']['summary']='Connectivity, element assignments, H counts and routine metrics passed bounded consistency checks against a chemical graph inferred from this diffraction run.'
         notes['en']['limitations']='The chemical graph was inferred from the current diffraction data, without an independent supplied 2D structure or chemical identification. Consistency checks do not independently establish chemical identity or exclude unmodelled disorder; hydrogen-bond geometry alone does not prove protonation.'
-    if selected_mode=='fast':
-        review['basis']=review['basis'].replace('converged light-element model','light-element provisional model with max shift/s.u. <= 0.1')
-        review['bilingual_notes']['zh']['limitations']+=' 本次为快速模式，仅按临时模型标准停止精修，不代表充分收敛或正式定稿。'
-        review['bilingual_notes']['en']['limitations']+=' Fast-mode stopping criteria apply to a provisional model, not a fully converged publication model.'
     write_json(output/'review.json',review);return evidence,output/'review.json'

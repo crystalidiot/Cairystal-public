@@ -198,7 +198,6 @@ def finish(root,state,a):
         return result
     result=timed(root,state,'finish_'+name,invoke,{'config':str(config_path),'deliver':a.deliver,'upload_authorized':a.authorize_iucr_upload})
     state.update(status=result['status'],finish_root=str(root/name),metrics=result.get('metrics'),official_counts=result.get('official_counts'),local_counts=result.get('local_counts'),AB_alerts=result.get('AB_alerts') or result.get('pending_alert_review'),automatic_AB=result.get('automatic_AB'))
-    if result.get('fast_preview'):state['fast_preview']=result['fast_preview']
     if (root/name/'decision_packet.json').exists():shutil.copy2(root/name/'decision_packet.json',root/'decision_packet.json')
     if result.get('render_manifest'):state['render_manifest']=result['render_manifest'];state['official_pages_manifest']=result['official_pages_manifest']
     if result.get('delivery'):state.update(delivery=result['delivery'],completion=result.get('completion'),structure_viewer=result.get('structure_viewer'))
@@ -316,11 +315,11 @@ def main():
     s=sub.add_parser('finish')
     for k in ['run','source','review']:s.add_argument('--'+k,required=True)
     s.add_argument('--name',default='finish_01');s.add_argument('--deliver',action='store_true',default=True);s.add_argument('--local-only',dest='deliver',action='store_false');s.add_argument('--authorize-iucr-upload',action='store_true');s.add_argument('--timeout',type=float,default=180);s.add_argument('--max-weight-updates',type=int,default=4);s.add_argument('--include-viewer',action='store_true')
-    s.add_argument('--ab-policy');s.add_argument('--execution-mode',choices=['standard','fast'],default='standard')
+    s.add_argument('--ab-policy');s.add_argument('--execution-mode',choices=['standard'],help=argparse.SUPPRESS,default='standard')
     s=sub.add_parser('autofinish')
     for k in ['run','source']:s.add_argument('--'+k,required=True)
     s.add_argument('--name',default='finish_01');s.add_argument('--deliver',action='store_true',default=True);s.add_argument('--local-only',dest='deliver',action='store_false');s.add_argument('--authorize-iucr-upload',action='store_true');s.add_argument('--timeout',type=float,default=180);s.add_argument('--max-weight-updates',type=int,default=4);s.add_argument('--include-viewer',action='store_true');s.add_argument('--baseline-seconds',type=float)
-    s.add_argument('--ab-policy');s.add_argument('--execution-mode',choices=['standard','fast'],default='standard')
+    s.add_argument('--ab-policy');s.add_argument('--execution-mode',choices=['standard'],help=argparse.SUPPRESS,default='standard')
     s=sub.add_parser('deliver');s.add_argument('--run',required=True);s.add_argument('--authorize-iucr-upload',action='store_true');s.add_argument('--baseline-seconds',type=float)
     s=sub.add_parser('finalize');s.add_argument('--run',required=True);s.add_argument('--review-note',required=True);s.add_argument('--baseline-seconds',type=float)
     for k in ['zh','en','official']:s.add_argument('--reviewed-'+k,action='store_true')

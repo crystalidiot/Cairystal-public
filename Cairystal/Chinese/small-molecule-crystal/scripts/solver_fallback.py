@@ -9,12 +9,13 @@ from types import SimpleNamespace
 import gemmi
 from crystal_runtime import records,sha
 from structure_diagnostics import newjson
-from shelx_input_preflight import validate_native_input,render_records
+from shelx_input_preflight import prepare_native_input,validate_native_input,render_records
 from run_crystal_stage import run as native_run
 
 HEADERS={'TITL','REM','CELL','ZERR','LATT','SYMM','SFAC','UNIT','TREF','HKLF','END','TEMP'}
 
 def header(text):
+    text,_=prepare_native_input(text)
     rows=records(text);extra={r[0].upper() for r in rows}-HEADERS
     if extra:raise ValueError('Coordinate-free solution header required; unsupported records: '+str(sorted(extra)))
     validate_native_input(text)

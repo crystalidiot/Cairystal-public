@@ -117,6 +117,8 @@ The record must distinguish data-supported corrections from choices made for sta
 
 ## Stage 4: validate
 
+When exporting a named specimen, keep the paired CIF and FCF data-block identifiers aligned. If PLATON reports that it cannot reconstruct the FCF, compare the identifiers inside the files and check their provenance against the same native refinement. On a confirmed pair, correct the block header on a working copy, preserve all reflection rows and re-run both CheckCIF and CheckFCF. Record the source and derived file hashes.
+
 Before launching validation, run the [experimental-metadata preflight](experimental-metadata-preflight.md). A regenerated SHELXL CIF can lose collection records even when the original CIF contains them. Separate experiment facts from model-derived quantities; do not let avoidable missing-field alerts stand in for model quality. Record unknowns/conflicts and retain the exact pre-merge model and data.
 
 Generate final CIF and FCF data, then run local PLATON as a preflight check. Preserve `.chk` and `.ckf`; preserve plots when generated. Label these outputs as local validation, not an official IUCr report. Classify every alert by level and by likely cause:
@@ -143,7 +145,7 @@ For a complete structure-processing delivery, submit the final CIF containing re
 
 #### Headless assembly, saving and round-trip check
 
-Before handing over even a preliminary viewing copy, preserve the previous version and use a supported, audited script to assemble symmetry-equivalent fragments. This does not require an Olex2 window. [Gemmi's unit-cell, symmetry and tensor operations](https://gemmi.readthedocs.io/en/latest/cell.html) are useful building blocks, not a turnkey SHELX-preserving assembly guarantee. The current skill has case-specific rendering/auditing experience, not a generally validated automatic assembly writer.
+The finish and delivery entry points call `assembled_model.py` before validation. Existing contiguous coordinates are reused. On a dispersed native model the engine records equivalent-site operations, rebuilds the anisotropic tensors and HTAB references, runs SHELXL on an isolated copy, checks reflection equivalence and reopens the saved RES/CIF. The `saved_assembly` record binds the final files by SHA-256. Special-position and periodic bonds may still require symmetry for display. The equivalent Olex2 command is documented in [Olex2 symmetry operations](https://www.olexsys.org/olex2/docs/tasks/tasks/symmetry-operations/).
 
 - Use the full cell metric and validated space-group operations to choose connected symmetry-equivalent representatives, guided by chemical connectivity. Do not independently wrap each fractional coordinate into 0–1: that can split a molecule across cell faces. Centre a rendered view with the camera, not an arbitrary coordinate-origin shift.
 - Keep solvent/counterions as separate molecules. Do not invent bonds to bring all components together. Keep alternative disorder components coherent; preserve PART, FVAR, site multiplicity/SOF, atom labels, AFIX-dependent H atoms and the semantics of restraints/constraints. Transform any affected symmetry-coded references consistently. Decline unsupported syntax instead of dropping instructions during serialization.

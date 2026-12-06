@@ -4,6 +4,18 @@ from experiment_metadata_state import sadabs_fields,append_sadabs_details
 import gemmi
 
 class Sadabs(unittest.TestCase):
+ def test_repeated_sync_with_sentence_punctuation(self):
+  note=gemmi.cif.quote('SADABS-2016/2; additional spherical correction mu*r=2.0000. Applicability needs review.')
+  merged=append_sadabs_details(gemmi.cif.quote('SADABS 2016/2: citation'),note)
+  self.assertEqual(append_sadabs_details(merged,note),merged)
+  equivalent=gemmi.cif.quote('SADABS 2016/2; recorded mu*r=2e0.')
+  self.assertIsNotNone(append_sadabs_details(merged,equivalent))
+ def test_invalid_or_conflicting_parameter_remains_for_review(self):
+  original=gemmi.cif.quote('SADABS 2016/2; mu*r=3.0000.')
+  for value in ('2.0000.', '3.0.4', '?', '3.0abc', '3.0; mu*r=4'):
+   with self.subTest(value=value):
+    incoming=gemmi.cif.quote('SADABS-2016/2; mu*r='+value)
+    self.assertIsNone(append_sadabs_details(original,incoming))
  def test_native_citation_preserved_when_appending_output_note(self):
   old=gemmi.cif.quote('SADABS 2016/2: native citation');new=gemmi.cif.quote('SADABS-2016/2; mu*r=0.2; uncertain applicability')
   result=append_sadabs_details(old,new)

@@ -11,7 +11,7 @@ python cairystal.py run chemistry-screen -- --run PIPELINE --source CURRENT_STAG
 助手根据本轮证据确认完整重原子图、键级、电荷与质子化，保存 graph 和一一对应 mapping。不知道的化学信息不得以低 R 代替判断。图可以来自客户二维式或本次推断，来源必须如实记录。随后一次调用：
 
 ```text
-python cairystal.py run hydrogen-continue -- --run PIPELINE --source SELECTED_STAGE --name h01 --graph GRAPH.json --mapping MAPPING.json --graph-origin current_run_inferred --basis "本次几何、元素对照与电荷依据" --finish --execution-mode fast --max-weight-updates 1 --authorize-iucr-upload
+python cairystal.py run hydrogen-continue -- --run PIPELINE --source SELECTED_STAGE --name h01 --graph GRAPH.json --mapping MAPPING.json --graph-origin current_run_inferred --basis "本次几何、元素对照与电荷依据" --finish --authorize-iucr-upload
 ```
 
 此命令自动按元素重编号并更新映射 → 检查图/模型 → 按价态生成 HFIX → 原生精修和氢键检查 → 核对实际氢数与 UNIT → 数值和科学一致性检查 → 本地 AB → 已授权官网验证 → 双语 Word → 排版/文件检查 → 客户 Cairystal 文件夹。N–H/O–H 仍需记录依据；水氢/特殊位置不套普通加氢规则。无权限时不加上传开关，保留续接点。

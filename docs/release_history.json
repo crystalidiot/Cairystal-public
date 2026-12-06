@@ -2,6 +2,14 @@
   "schema": 1,
   "entries": [
     {
+      "id": "single_workflow_20261206_01",
+      "date": "2026-12-06",
+      "release": "0.3.14-preview",
+      "status": "release",
+      "zh": "新任务统一使用标准解析流程。移除快速模式命令、快速工具和临时模型放宽收敛的分支，旧任务可用固定旧版本继续。同步已验证的聚拢保存与重读、SHELXL 输入和 CIF 配对检查，以及 SADABS 吸收参数句末标点修复。",
+      "en": "Use the standard workflow for new jobs. Remove the fast command, its toolbox entry and relaxed provisional convergence rules. Existing jobs can continue with their pinned release. Include validated assembly and reopen checks, SHELXL input and CIF pairing fixes, and punctuation handling for SADABS absorption metadata."
+    },
+    {
       "id": "expanded_solvents_20261205_01",
       "date": "2026-12-05",
       "release": "0.3.13-preview",

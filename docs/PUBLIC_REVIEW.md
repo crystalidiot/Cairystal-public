@@ -1,3 +1,3 @@
 # Public distribution review
 
-2026-12-05. The solvent coordinates in the template asset are ideal conformers independently generated from molecular graphs. The package contains software, tests, instructions and aggregate validation counts. Experimental structure coordinates, reports, measured reflections, machine profiles and external scientific executables stay local. Existing licensing and upstream notices are retained.
+2026-12-06. The single-workflow release overlays verified program changes on the preceding public academic distribution. The local test dataset, models, logs and machine profile are excluded. Academic licence 1.1 and upstream notices are retained.

@@ -225,7 +225,7 @@ def main():
     for k in ['run','source','name','graph','mapping','basis']:h.add_argument('--'+k,required=True)
     h.add_argument('--graph-origin',choices=['supplied_2d','current_run_inferred'],required=True)
     h.add_argument('--finish',action='store_true');h.add_argument('--authorize-iucr-upload',action='store_true')
-    h.add_argument('--execution-mode',choices=['standard','fast'],default='standard')
+    h.add_argument('--execution-mode',choices=['standard'],help=argparse.SUPPRESS,default='standard')
     h.add_argument('--max-weight-updates',type=int,default=4);h.add_argument('--timeout',type=float,default=180)
     a=p.parse_args();root,state=cp.load_run(a.run)
     if a.cmd=='screen' and not(1<=a.max_trials<=64 and 1<=a.cycles<=30):p.error('Trial budget 1..64 and cycles 1..30 required')

@@ -19,8 +19,7 @@ class UnifiedEntryTests(unittest.TestCase):
         manifest={'cairystal.py':hashlib.sha256((self.skill/'cairystal.py').read_bytes()).hexdigest()}
         (self.skill.parent/'release_manifest.json').write_text(json.dumps(manifest),'utf-8')
         self.record={'release':'test-release','skill':str(self.skill),'profile':str(self.profile),'profile_sha256':hashlib.sha256(self.profile.read_bytes()).hexdigest()}
-        for name in ['Cairystal.current.json','Cairystal.fast.json']:
-            (self.root/name).write_text(json.dumps(self.record),'utf-8')
+        (self.root/'Cairystal.current.json').write_text(json.dumps(self.record),'utf-8')
 
     def dispatch(self,*args):
         with patch.object(launcher.subprocess,'call',return_value=7) as call:
@@ -31,11 +30,10 @@ class UnifiedEntryTests(unittest.TestCase):
     def test_canonical_and_legacy_toolbox_same_command(self):
         self.assertEqual(self.dispatch('list','--json'),self.dispatch('toolbox','list','--json'))
 
-    def test_fast_compatibility_does_not_change_explicit_mode(self):
-        args=self.dispatch('--channel','fast','autorun','run','--config','job.json').args[0]
-        self.assertEqual(args[-2:],['--execution-mode','fast'])
-        args=self.dispatch('--channel','fast','run','autorun','--','run','--execution-mode','standard').args[0]
-        self.assertEqual(args.count('--execution-mode'),1);self.assertEqual(args[-1],'standard')
+    def test_removed_channel_cannot_start_a_job(self):
+        with self.assertRaises(ValueError), patch.object(launcher.subprocess,'call') as call:
+            launcher.dispatch(self.root,['--channel','fast','autorun','run'])
+        call.assert_not_called()
 
     def test_literal_args_and_authorization_not_added(self):
         literal='中文 & ; $(test)'

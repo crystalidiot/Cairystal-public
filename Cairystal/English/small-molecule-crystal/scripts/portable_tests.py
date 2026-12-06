@@ -13,7 +13,7 @@ MODULES = [
     'test_coordinator_completion',
     'test_native_continuation',
     'test_chemistry_handoff',
-    'test_fast_mode',
+    'test_single_workflow',
     'test_twin_quick',
     'test_decision_flow',
     'test_usage_optimization',

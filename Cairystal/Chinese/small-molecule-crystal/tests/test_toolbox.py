@@ -145,6 +145,11 @@ class ToolboxTests(unittest.TestCase):
         # Windows may return the canonical AppData directory casing.
         self.assertEqual(os.path.normcase(json.loads(result.stdout)["argv"][2]),os.path.normcase(str(other/"scripts/inspect_experiment_metadata.py")))
 
+    def test_default_sop_matches_packaged_language(self):
+        language = json.loads((ROOT / "language.json").read_text("utf-8"))["default_language"]
+        self.assertEqual((ROOT / "SKILL.md").read_text("utf-8"),
+                         (ROOT / f"SKILL.{language}.md").read_text("utf-8"))
+
     def test_new_sop_and_catalog_links_resolve(self):
         for file in ["SKILL.md","SKILL.zh-CN.md","SKILL.en.md",
                      "references/toolbox.md","references/toolbox.en.md",

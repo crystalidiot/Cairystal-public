@@ -1,10 +1,113 @@
 """Mechanical SHELX input checks and bounded formatting, no chemical decisions."""
 import math
 import re
+from decimal import Decimal
+from audit_occupancy import CARDS
 
 
 CONTINUABLE = {'SFAC','UNIT','DFIX','DANG','SADI','SAME','SIMU','DELU','RIGU',
-               'ISOR','EADP','EXYZ','ANIS','BOND','CONF','HTAB','OMIT'}
+               'ISOR','EADP','EXYZ','ANIS','BOND','CONF','HTAB','OMIT','CELL','ZERR','WGHT','HFIX','FVAR','SUMP'}
+
+
+EXPONENT = re.compile(r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)[eEdD][+-]?\d+')
+NUMERIC_CARDS = {'CELL','ZERR','UNIT','TEMP','SIZE','FVAR','WGHT','BASF','TWIN','EXTI',
+                 'DFIX','DANG','SADI','SAME','SIMU','DELU','RIGU','ISOR','AFIX','HFIX','PART','OMIT','SUMP'}
+
+
+def atom_row(row):
+    if len(row) < 7 or row[0].upper().split('_')[0] in CARDS or not re.fullmatch(r'[A-Za-z][A-Za-z0-9]{0,3}', row[0]):
+        return False
+    return re.fullmatch(r'\d+', row[1]) is not None
+
+
+def native_number(token):
+    if not EXPONENT.fullmatch(token):
+        return token
+    value = Decimal(token.upper().replace('D','E'))
+    # Refuse impractically large fixed-point fields before allocating them.
+    if abs(value.as_tuple().exponent) > 75 or abs(value.adjusted()) > 75:
+        raise ValueError('Numeric field does not fit a SHELX record: '+token)
+    return format(value, 'f')
+
+
+def numeric_line(line):
+    body, mark, comment = line.partition('!')
+    return re.sub(r'\S+', lambda m: native_number(m[0]), body) + mark + comment
+
+
+def wrap_expanded_line(original, normalized):
+    """Keep a formerly valid physical line readable to SHELX after decimal expansion."""
+    body=normalized.rstrip('\r\n')
+    if len(body.expandtabs(8))<=80 or len(original.rstrip('\r\n').expandtabs(8))>80 or '!' in body:
+        return normalized
+    ending=normalized[len(body):]
+    pieces=[]
+    while len(body.expandtabs(8))>80:
+        cuts=[m.start() for m in re.finditer(r'\s+',body)
+              if body[:m.start()].strip() and len(body[:m.start()].expandtabs(8))<=74]
+        if not cuts:
+            raise ValueError('Expanded SHELX numeric field cannot fit on a physical line')
+        cut=cuts[-1]
+        pieces.append(body[:cut]+' =')
+        body='    '+body[cut:].lstrip()
+    return (ending or '\n').join([*pieces,body])+ending
+
+
+def prepare_native_input(text):
+    """Mechanical changes on the working INS only, bounded by CELL/HKLF."""
+    lines = text.splitlines(keepends=True)
+    blocks = []
+    start = None
+    active = False
+    numeric_changes = []
+    for i,line in enumerate(lines):
+        code = line.partition('!')[0].strip()
+        if not active and re.match(r'^CELL\s', code, re.I):
+            active = True
+        if not active or not code:
+            continue
+        if start is None:
+            start = i
+        if code.endswith('='):
+            continue
+        row = ' '.join(l.partition('!')[0].strip().removesuffix('=') for l in lines[start:i+1]).split()
+        card = row[0].upper().split('_')[0]
+        is_atom = atom_row(row)
+        if is_atom or card in NUMERIC_CARDS:
+            for j in range(start,i+1):
+                normalized = numeric_line(lines[j])
+                if normalized != lines[j]:
+                    numeric_changes.append(j+1)
+                    lines[j] = wrap_expanded_line(lines[j],normalized)
+        blocks.append((start,i+1,row,is_atom))
+        start = None
+        if card == 'HKLF':
+            break
+
+    atoms = [b for b in blocks if b[3]]
+    first = atoms[0][0] if atoms else len(lines)
+    generators = [b for b in blocks if b[2][0].upper().split('_')[0]=='HFIX']
+    late = [b for b in generators if b[0]>first]
+    if late:
+        labels = [b[2][0].upper() for b in atoms]
+        existing_riders = {block[2][0].upper() for block,following in zip(blocks,blocks[1:])
+                           if block[3] and following[2][0].upper()=='AFIX' and following[2][1:]!=['0']}
+        targets = set()
+        scoped = any(b[2][0].startswith(('+','@')) or b[2][0].upper().split('_')[0] in {'RESI','FRAG','FEND'} for b in blocks)
+        for _,_,r,_ in generators:
+            explicit = [word.upper() for word in r[2:]]
+            if (scoped or r[0].upper()!='HFIX' or not re.fullmatch(r'\d+',r[1] if len(r)>1 else '')
+                    or not explicit or any(labels.count(v)!=1 for v in explicit)
+                    or len(set(explicit))!=len(explicit) or targets.intersection(explicit) or existing_riders.intersection(explicit)):
+                raise ValueError('HFIX must precede all atoms; place scoped, overlapping or non-explicit generators in the header with their intended targets')
+            targets.update(explicit)
+        # A named global generator can precede PART/AFIX without changing the atom blocks.
+        dest = min([first]+[a for a,_,r,_ in blocks if r[0].upper() in {'PART','AFIX'}])
+        moved = [line for a,b,_,_ in late for line in lines[a:b]]
+        for a,b,_,_ in reversed(late):
+            del lines[a:b]
+        lines[dest:dest] = moved
+    return ''.join(lines), {'fixed_numeric_lines':numeric_changes,'relocated_hfix_lines':[a+1 for a,_,_,_ in late]}
 
 
 def render_records(rows):
@@ -16,6 +119,8 @@ def render_records(rows):
         if not line.strip():
             output.append(''); continue
         key = line.split()[0].upper()
+        if key.split('_')[0] in NUMERIC_CARDS or atom_row(line.split()):
+            line = numeric_line(line)
         comment = key in {'REM', 'TITL'}
         while len(line) > 76:
             cut = line.rfind(' ', 0, 72)
@@ -51,6 +156,13 @@ def validate_native_input(text):
         if active and re.match(r'^\s*HKLF\b', raw, re.I): break
     rows = check_instructions(text)
     names = [r[0].upper() for r in rows]
+    seen_atom = False
+    for row in rows:
+        if seen_atom and row[0].upper().split('_')[0]=='HFIX':
+            raise ValueError('HFIX must precede all atoms')
+        seen_atom |= atom_row(row)
+        if (row[0].upper().split('_')[0] in NUMERIC_CARDS or atom_row(row)) and any(EXPONENT.fullmatch(t) for t in row[1:]):
+            raise ValueError('Use fixed-point numeric fields in the native SHELX input')
     for key in ['CELL','LATT','UNIT','TEMP','SIZE','WGHT','LIST']:
         if names.count(key) > 1:
             raise ValueError('Duplicate active SHELX instruction: ' + key)
@@ -62,11 +174,9 @@ def validate_native_input(text):
         raise ValueError('UNIT count does not match SFAC order')
     if any(not math.isfinite(float(v)) or float(v) < 0 for v in unit):
         raise ValueError('Invalid UNIT values')
-    controls = CONTINUABLE | {'CELL','ZERR','LATT','SYMM','TEMP','SIZE','WGHT','LIST',
-                             'HKLF','FVAR','L.S.','CGLS','TWIN','BASF','AFIX','HFIX','PART','RESI'}
     checked_atoms = 0
     for r in rows:
-        if r[0].upper().split('_')[0] in controls or len(r) < 7 or not re.fullmatch(r'\d+', r[1]): continue
+        if r[0].upper().split('_')[0] in CARDS or len(r) < 7 or not re.fullmatch(r'\d+', r[1]): continue
         values = list(map(float, r[2:7]))
         if not all(map(math.isfinite, values)):
             raise ValueError('Non-finite atom parameters: ' + r[0])

@@ -64,16 +64,76 @@ def model_signature(text):
         from residue_sites import atom_records
         scoped_rows={id(s['row']):(key,s['part'],s['afix']) for key,s in atom_records(rows).items()}
     ignored={'WGHT','L.S.','CGLS','LIST','ACTA','FMAP','PLAN'}
+    part,afix='0','0'
     for r in rows:
         key=r[0].upper()
         if key in ignored:continue
+        if key=='PART':part=tuple(r[1:])
+        if key=='AFIX':afix=tuple(r[1:])
         if key=='FVAR':controls.append(['FVAR_COUNT',len(r)-1]);continue
         if key=='BASF':controls.append(['BASF_COUNT',len(r)-1]);continue
         if key=='EXTI':controls.append(['EXTI_REFINED_SCALAR']);continue
         if key not in CARDS and len(r)>=7:
-            atoms.append([r[0].upper(),r[1],r[5],len(r),*scoped_rows.get(id(r),())]);continue
+            atoms.append([r[0].upper(),r[1],r[5],len(r),part,afix,*scoped_rows.get(id(r),())]);continue
         controls.append([v.upper() for v in r])
     return {'controls':controls,'atoms':atoms}
+
+def riding_h_groups(text):
+    """Complete carbon-bound riding CH2/CH3 groups eligible for a label permutation."""
+    from residue_sites import atom_records
+    rows=records(text)
+    try:
+        sites=atom_records(rows)
+    except (ValueError, StopIteration):
+        return {}
+    by_row={id(site['row']):(key,site) for key,site in sites.items()}
+    operands={v.upper() for r in rows if id(r) not in by_row for v in r[1:]}
+    if any(token in {'<','>'} or '*' in token or token.startswith('$H') for token in operands):
+        return {}
+    groups={}
+    for i,header in enumerate(rows):
+        if len(header)!=2 or header[0].upper()!='AFIX' or header[1] not in {'23','33','137'} or i==0:
+            continue
+        count=2 if header[1]=='23' else 3
+        if i+count+1>=len(rows) or [v.upper() for v in rows[i+count+1]]!=['AFIX','0']:
+            continue
+        parent=by_row.get(id(rows[i-1]))
+        members=[by_row.get(id(r)) for r in rows[i+1:i+count+1]]
+        if not parent or parent[1]['element']!='C' or not all(members):
+            continue
+        group=[]
+        for key,site in members:
+            if (site['element']!='H' or (site['part'],site['number'])!=(parent[1]['part'],parent[1]['number'])
+                    or len(site['row'])!=7 or float(site['row'][6])>=0
+                    or any(token.split('_')[0]==site['label'] for token in operands)):
+                break
+            group.append((key,float(site['row'][5]),float(site['row'][6])))
+        if len(group)==count and len({entry[1:] for entry in group})==1:
+            signature=(parent[0],parent[1]['part'],header[1],group[0][1:],tuple(sorted(key for key,_,_ in group)))
+            groups[signature]=signature[-1]
+    return groups
+
+def match_riding_h(btext,atext,previous,current,distances,distance):
+    """Compare positions inside one proven riding group; never rename atoms in the model."""
+    from itertools import permutations
+    old_groups=riding_h_groups(btext)
+    changes=[]
+    for group,keys in riding_h_groups(atext).items():
+        if group not in old_groups or not all(k in distances for k in keys):
+            continue
+        raw=max(distances[k] for k in keys)
+        if raw<=.1:
+            continue
+        choices=[]
+        for pairing in permutations(keys):
+            shifts=[distance(previous[old],current[new]) for old,new in zip(keys,pairing)]
+            choices.append((max(shifts),sum(shifts),pairing,shifts))
+        largest,_,pairing,shifts=min(choices)
+        if largest<=.1:
+            distances.update(zip(pairing,shifts))
+            changes.append(dict(parent=group[0],part=group[1],afix=int(group[2]),
+                                before_to_after=dict(zip(keys,pairing)),raw_max_A=raw,matched_max_A=largest))
+    return changes
 
 def movement_review(before,after,before_gate,after_gate,execution_mode='standard'):
     from audit_occupancy import audit
@@ -107,25 +167,31 @@ def movement_review(before,after,before_gate,after_gate,execution_mode='standard
         for u,v in zip(map(float,old_rows[label][6:]),map(float,new_rows[label][6:])):
             if abs(u-v)>max(.01,.20*abs(u)):raise ValueError(f'Weight trial ADP changed materially at {label}: {u:.6g} -> {v:.6g} A^2; inspect before adoption')
             adp_change.append(abs(u-v))
-    distances=[];population=[];labels=[]
+    def distance(x,y):
+        return cell.find_nearest_pbc_image(gemmi.Fractional(*x['xyz']),gemmi.Fractional(*y['xyz']),0).dist()
+    current={audit_key(x):x for x in a['atoms']}
+    distances={};population=[];labels=[]
     for x in a['atoms']:
         y=previous[audit_key(x)]
         labels.append(audit_key(x))
-        distances.append(cell.find_nearest_pbc_image(gemmi.Fractional(*x['xyz']),gemmi.Fractional(*y['xyz']),0).dist())
+        distances[audit_key(x)]=distance(x,y)
         population.append(abs(x['inferred_cif_occupancy']-y['inferred_cif_occupancy']))
         if not -1e-6<=x['inferred_cif_occupancy']<=1.00001:raise ValueError('Nonphysical occupancy after weight trial')
-    if max(distances,default=0)>.1:
-        i=max(range(len(distances)),key=distances.__getitem__)
-        raise ValueError(f'Weight trial moved coordinates/populations materially: {labels[i]} shifted {distances[i]:.6f} A (limit 0.1 A); inspect before adoption')
+    raw_max=max(distances.values(),default=0)
+    permutations=match_riding_h(btext,atext,previous,current,distances,distance) if raw_max>.1 else []
+    if max(distances.values(),default=0)>.1:
+        label=max(distances,key=distances.get)
+        raise ValueError(f'Weight trial moved coordinates/populations materially: {label} shifted {distances[label]:.6f} A (limit 0.1 A); inspect before adoption')
     if max(population,default=0)>.02:
         i=max(range(len(population)),key=population.__getitem__)
         raise ValueError(f'Weight trial moved coordinates/populations materially: {labels[i]} population changed {population[i]:.6f} (limit 0.02); inspect before adoption')
-    from execution_mode import gate_reasons
-    if gate_reasons(after_gate,execution_mode) or not after_gate['execution_complete']:raise ValueError('Weight trial numerical/control gate needs review')
+    from execution_mode import mode
+    mode(execution_mode)
+    if after_gate.get('review_reasons') or not after_gate['execution_complete']:raise ValueError('Weight trial numerical/control gate needs review')
     bm=before_gate['metrics'];am=after_gate['metrics']
     if am['unique']!=bm['unique']:raise ValueError('Reflection count changed during weight-only trial')
     if am['R1_observed']>bm['R1_observed']+.001:raise ValueError('R1 worsened materially during weight trial')
-    return {'max_cartesian_shift_A':max(distances,default=0),'max_occupancy_change':max(population,default=0),'max_adp_component_change_A2':max(adp_change,default=0),'parameterization_unchanged':True,
+    return {'max_cartesian_shift_A':max(distances.values(),default=0),'max_label_shift_A':raw_max,'equivalent_h_permutations':permutations,'max_occupancy_change':max(population,default=0),'max_adp_component_change_A2':max(adp_change,default=0),'parameterization_unchanged':True,
             'BASF_before':bf,'BASF_after':af,
             'EXTI_before':extinction_value(btext),'EXTI_after':extinction_value(atext),
             'EXTI_note':'Presence retained; refined scalar may change. This does not establish a physical extinction diagnosis.'}
@@ -237,9 +303,8 @@ def factual_notes(cif,state,review):
             en['methods']=en['methods'].replace('The weight coefficients were already stable; no further iteration was performed.','The two refinements used identical weighting coefficients.')
         zh['methods']+=' '+description['zh']
         en['methods']+=' '+description['en']
-    from execution_mode import annotate_notes
     result={'zh':zh,'en':en,'audit_records':{'source_narratives':digest['original_records'],'review':review,'weight_trials':state['weight_trials'],'events':state.get('events',[]),'source_hashes':state.get('source_hashes',{})},'generation':{'source_cif_sha256':data['cif_sha256'],'ai_calls':0,'factual_template':True,'hydrogen_method_evidence':method_evidence['evidence'] if method_evidence else None,'narrative_digest':digest['evidence']}}
-    return annotate_notes(result,state)
+    return result
 
 def freeze_for_validation(audit, destination, credit_audit):
     """Embed structure factors before credit/hash validation; serialization drops comments."""
@@ -256,8 +321,7 @@ def report_alert_policy(local,collect_reports):
 
 def finish(config,output,deliver=False,authorize=False,official_cache=None):
     from refinement_gate import assess
-    from execution_mode import options,gate_reasons,weight_stop_blocks,automatic_repairs,preview_record
-    started_clock=time.perf_counter()
+    from execution_mode import options
     root=new_directory(output);config_path=regular(config);cfg=json.loads(config_path.read_text(encoding='utf-8'));shutil.copy2(config_path,root/'config.json')
     state={'started_at':utc_now(),'status':'running','phase':'input','weight_trials':[],'events':[],'scientific_acceptance':'requires_review','ai_calls':0,'code_sha256':{p.name:sha(p) for p in Path(__file__).parent.glob('*.py')}};write_json(root/'state.json',state)
     cfg=options(cfg);selected_mode=cfg['execution_mode']
@@ -281,7 +345,7 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
         write_json(root/'routine_consistency.json',audit['routine_checks'])
         state['routine_consistency']=consistency_summary(audit['routine_checks'])
         step('routine_consistency_gate',lambda:require_consistency(audit['routine_checks'],automatic=review.get('review_mode')=='bounded_automatic_rules'))
-        if gate_reasons(audit['gate'],selected_mode):raise ValueError('Initial convergence/parameter controls require review: '+str(audit['gate']['review_reasons']))
+        if audit['gate'].get('review_reasons'):raise ValueError('Initial convergence/parameter controls require review: '+str(audit['gate']['review_reasons']))
         state['solvent_mask']=audit.get('solvent_mask')
         if state['solvent_mask']:
             if state['solvent_mask']['quality_flags']:raise ValueError('SQUEEZE quality flags require model/mask review')
@@ -348,7 +412,7 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
                 if rc:raise ValueError('Native weighting job failed; see '+str(destination/'attempt.json'))
                 from convergence_trend import analyse as trend
                 candidate=destination;gate=assess(candidate,'model');continuations=[]
-                for extra in range(0 if selected_mode=='fast' else 2):
+                for extra in range(2):
                     evidence=trend((candidate/'model.lst').read_text('latin1'),gate,(candidate/'model.ins').read_text('latin1'))
                     write_json(root/f'weight_{index+1:02d}_trend_{extra+1:02d}.json',evidence)
                     if not evidence['eligible']:break
@@ -370,8 +434,11 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
             new_gate,check,destination,continuations=step('weight_'+str(index+1),run_trial)
             state['weight_trials'].append({'source':str(current),'output':str(destination),'active_before':active,'applied':suggested,'before_metrics':current_gate['metrics'],'metrics':new_gate['metrics'],'stability':check,'unchanged_continuations':continuations});current=destination;current_gate=new_gate;save()
         state['weights']={'active':active,'suggested':suggested,'status':stop,'max_updates':max_updates};save()
-        if weight_stop_blocks(stop,selected_mode):
+        if stop not in {'coefficients_stable','model_stable_weights_near'}:
             state['status']='needs_weight_review';decision_packet([],root,'Weight iteration stopped: '+stop);save();return state,root
+        from assembled_model import prepare as assemble,require_saved
+        assembly_input=audit if current==source else None
+        current,state['assembly']=step('assemble_saved_model',lambda:assemble(current,root/'assembly','model',cfg['shelxl'],cfg.get('timeout',180),assembly_input))
         selected=new_directory(root/'selected')
         for ext in ['ins','res','hkl','cif','fcf','lst']+(['fab'] if audit.get('solvent_mask') else []):shutil.copy2(current/f'model.{ext}',selected/f'model.{ext}')
         metadata=carry_metadata(initial/'model.cif',selected/'model.cif',len(state['weight_trials']));write_json(root/'metadata_carry_forward.json',metadata)
@@ -400,6 +467,7 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
         state['routine_consistency']=consistency_summary(chosen['routine_checks'])
         step('selected_consistency_gate',lambda:require_consistency(chosen['routine_checks'],automatic=review.get('review_mode')=='bounded_automatic_rules'))
         frozen=root/'frozen';step('freeze_for_validation',lambda:freeze_for_validation(chosen,frozen,root/'cif_assistance_credit.json'))
+        state['saved_assembly']=step('reopen_assembled_model',lambda:require_saved(frozen,'model'))
         shutil.copy2(root/'atom_label_map.json',frozen/'atom_label_map.json')
         local=step('local_validation',lambda:local_validation(cfg['platon'],frozen,root/'local_validation','model',cfg.get('timeout',180)))
         state['local_counts']=(local.get('alerts') or {}).get('counts');state['local_validation_available']=local.get('available',True);state['metrics']=chosen['gate']['metrics'];save()
@@ -409,16 +477,11 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
                 [a['code'] for a in (local.get('alerts') or {}).get('alerts',[])])
             state['twin_review_policy']['local_validation_available']=state['local_validation_available']
             save()
-        pending,stop=report_alert_policy(local,True if selected_mode=='fast' else cfg.get('collect_reports_with_alerts',False))
-        if selected_mode=='fast':
-            state['fast_preview']=preview_record(frozen,local,state,started_clock)
-            write_json(root/'fast_preview.json',state['fast_preview'])
-            state['automatic_AB']={'status':'deferred_by_fast_mode','executed':False,'AB_alerts':pending,'reason':'Local AB checks retained; no automatic repair search in fast mode.'}
-            save()
+        pending,stop=report_alert_policy(local,cfg.get('collect_reports_with_alerts',False))
         state['pending_alert_review']=pending
         if pending:decision_packet(pending,root,'Unresolved validation findings retained; diagnostic reports are not scientific acceptance')
         from twin_quick import SIGNALS as twin_signals
-        if automatic_repairs(selected_mode) and (any(a['level'] in 'AB' for a in pending) or any(str(a['code']) in twin_signals for a in (local.get('alerts') or {}).get('alerts',[]))) and local.get('available',True):
+        if (any(a['level'] in 'AB' for a in pending) or any(str(a['code']) in twin_signals for a in (local.get('alerts') or {}).get('alerts',[]))) and local.get('available',True):
             from ab_auto import from_finish
             state['automatic_AB']=step('automatic_AB_tool_trials',lambda:from_finish(cfg,frozen,root/'local_validation',root/'automatic_AB'))
             write_json(root/'automatic_AB_handoff.json',state['automatic_AB'])
@@ -427,6 +490,7 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
                 from working_omit import prepare
                 branch=root/'working_omit'
                 updated,updated_audit=step('prepare_working_omit',lambda:prepare(branch,frozen,selection))
+                omit_assembly=step('reopen_assembled_omit',lambda:require_saved(updated,'model'))
                 validation=step('validate_working_omit',lambda:local_validation(cfg['platon'],updated,branch/'local_validation','model',cfg.get('timeout',180)))
                 findings,blocked=report_alert_policy(validation,cfg.get('collect_reports_with_alerts',False))
                 expected=sorted((str(a['code']),a['level']) for a in selection['candidate_AB'])
@@ -441,6 +505,7 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
                 state['baseline_routine_consistency']=state['routine_consistency']
                 state['routine_consistency']=consistency_summary(updated_audit['routine_checks'])
                 frozen,local,pending,stop=updated,validation,findings,blocked
+                state['saved_assembly']=omit_assembly
                 active,suggested=read_weights((updated/'model.res').read_text('latin1'))
                 state['baseline_weights']=state['weights']
                 state['weights']=dict(state['weights'],active=active,suggested=suggested,

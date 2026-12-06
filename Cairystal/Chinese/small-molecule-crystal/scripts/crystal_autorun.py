@@ -96,7 +96,9 @@ def capture(root,state,source,role):
 
 def create(config,output,execution_mode=None):
     config=regular(unlinked(config));cfg=read(config)
-    if execution_mode is not None:cfg['execution_mode']=execution_mode
+    from execution_mode import mode
+    mode(cfg.get('execution_mode', 'standard'))
+    if execution_mode is not None:cfg['execution_mode']=mode(execution_mode)
     allowed={'schema','case_id','data_dir','profile','elements','stem','specimen','graph','donor_basis','deliver','authorize_iucr_upload','prior_conversation_exposure','max_candidates','max_weight_updates','timeout','intake_state','ab_policy','solver_fallback','execution_mode','include_viewer'}
     from execution_mode import options
     cfg=options(cfg)
@@ -306,7 +308,6 @@ def arguments(root,state,action,source=None):
         if cfg.get('donor_basis'):cmd+=['--donor-basis',cfg['donor_basis']]
     elif action=='finish':
         cmd+=['autofinish','--run',str(root/'pipeline'),'--source',source,'--name','auto_finish','--max-weight-updates',str(cfg['max_weight_updates']),'--timeout',str(cfg['timeout'])]
-        if cfg.get('execution_mode')=='fast':cmd+=['--execution-mode','fast']
         if cfg.get('include_viewer'):cmd+=['--include-viewer']
         if cfg.get('ab_policy'):cmd+=['--ab-policy',cfg['ab_policy']]
         if not cfg['deliver']:cmd+=['--local-only']
@@ -396,14 +397,12 @@ def drive(root,state,runner=default_runner):
         result=execute(root,state,'finish',runner,identifier(finish_source))
         if result:return result
         ps=read(root/'pipeline/pipeline.json')
-    if ps.get('fast_preview'):state['fast_preview']=ps['fast_preview'];save(root,state)
     if cfg['deliver'] and ps.get('status') in {'ready_for_official_delivery','official_upload_not_authorized'}:
         if not cfg['authorize_iucr_upload']:
             return stop(root,state,'upload_authorization_required','Local refinement, weights and AB checks are complete; official upload awaits authorization. Resume reuses this checkpoint.',ps)
         result=execute(root,state,'deliver',runner)
         if result:return result
         ps=read(root/'pipeline/pipeline.json')
-    if ps.get('fast_preview'):state['fast_preview']=ps['fast_preview'];save(root,state)
     if cfg['deliver'] and ps.get('status')=='complete':
         try:reconcile(root,state)
         except Exception as exc:return stop(root,state,'delivery_integrity_error',str(exc))
@@ -511,10 +510,8 @@ def local_report_at_checkpoint(root,state):
 def summary(root,state):
     from customer_status import describe
     from workflow_observability import summarize_waits
-    from execution_mode import live_preview
-    preview=live_preview(root) if state.get('options',{}).get('execution_mode')=='fast' else None
     return {'run':str(root),'specimen':specimen_identity(root,state),'status':state['status'],'completed_actions':state['completed_actions'],
-            'execution_mode':state.get('options',{}).get('execution_mode','standard'),'fast_preview':preview,
+            'execution_mode':state.get('options',{}).get('execution_mode','standard'),
             'customer_summary':describe(state),'support_report':state.get('support_report'),
             'next_step':state.get('next_step') if state['status']=='needs_attention' else None,
             'reason':state.get('reason'),'category':state.get('category'),'ai_calls':0,
@@ -556,7 +553,7 @@ def publish(root,state):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='cmd',required=True)
-    a=sub.add_parser('run');a.add_argument('--config',required=True);a.add_argument('--output',required=True);a.add_argument('--execution-mode',choices=['standard','fast'])
+    a=sub.add_parser('run');a.add_argument('--config',required=True);a.add_argument('--output',required=True);a.add_argument('--execution-mode',choices=['standard'],help=argparse.SUPPRESS)
     a=sub.add_parser('resume');a.add_argument('--run',required=True);a.add_argument('--graph');a.add_argument('--donor-basis');a.add_argument('--source');a.add_argument('--basis');a.add_argument('--authorize-iucr-upload',action='store_true')
     a=sub.add_parser('status');a.add_argument('--run',required=True)
     a=sub.add_parser('sync-delivery',help='Verify an already completed child delivery and repair coordinator state, including older jobs; no computation or upload')

@@ -203,13 +203,18 @@ def sort_cif(cif):
     rows=[list(loop.values[i:i+width]) for i in range(0,len(loop.values),width)]
     ordered=sorted(rows,key=lambda r:(element_key(gemmi.cif.as_string(r[ei])),label_key(gemmi.cif.as_string(r[li]))))
     rank={r[li]:i for i,r in enumerate(ordered)}
-    loop.set_all_values([[r[c] for r in ordered] for c in range(width)])
+    changed=rows!=ordered
+    if changed:
+        loop.set_all_values([[r[c] for r in ordered] for c in range(width)])
     ani=b.find_loop('_atom_site_aniso_label').get_loop()
     if ani is not None:
         w=ani.width();idx=list(ani.tags).index('_atom_site_aniso_label');ar=[list(ani.values[i:i+w]) for i in range(0,len(ani.values),w)]
-        ar.sort(key=lambda r:rank[r[idx]])
-        ani.set_all_values([[r[c] for r in ar] for c in range(w)])
-    doc.write_file(str(path))
+        sorted_ani=sorted(ar,key=lambda r:rank[r[idx]])
+        if ar!=sorted_ani:
+            changed=True
+            ani.set_all_values([[r[c] for r in sorted_ani] for c in range(w)])
+    if changed:
+        doc.write_file(str(path))
     return {'atom_rows':len(rows),'atom_order':[gemmi.cif.as_string(r[li]) for r in ordered],'numerical_tokens_unchanged':True}
 
 def prepare(source,output):

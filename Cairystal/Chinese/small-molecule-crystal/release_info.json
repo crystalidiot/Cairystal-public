@@ -1,27 +1,25 @@
 {
   "schema": 1,
-  "release_id": "expanded_solvents_20261205_01",
-  "previous_release": "resi_solvents_20261205_01",
-  "tools": 71,
-  "status": "preview",
+  "release_id": "single_workflow_20261206_01",
+  "previous_release": "compact_sop_20261205_01",
+  "tools": 70,
+  "status": "local_preview",
   "default_skill_route": "autorun",
   "standard_mode_preserved": true,
   "scientific_acceptance": "not_automatic",
   "changes": [
-    "Extend the native solvent residue catalogue from 12 to 38 neutral molecules with Chinese names, molecular formulas and aliases",
-    "Check solvent identity ambiguity when several candidates share the same heavy-atom graph",
-    "Request CIF and structure-factor output for residue continuation on a working copy; record zero-cycle to refinement conversion"
+    "Use one standard workflow for all new tasks; remove the fast entry and provisional refinement policy.",
+    "Include the verified SADABS absorption metadata punctuation fix."
   ],
   "available_modes": [
-    "standard",
-    "fast"
+    "standard"
   ],
   "version_source": "release_info.json",
   "workflow_source": "assets/console/workflow-data.json",
   "verification": {
-    "date": "2026-12-05",
-    "scope": "All 38 templates exercised with native SHELXL and synthetic reflections. See the dated validation record."
+    "date": "2026-12-06",
+    "scope": "Single-workflow regression and packaging checks. See the release validation record."
   },
-  "distribution_version": "0.3.13-preview",
+  "distribution_version": "0.3.14-preview",
   "distribution_note": "Public academic preview; code and instructions only, no specimen data."
 }

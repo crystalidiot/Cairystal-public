@@ -298,7 +298,7 @@ def local_validation(executable, frozen, destination, stem, timeout=120, allow_e
     from cif_format_check import require as require_cif_format
     require_cif_format(Path(frozen)/f'{stem}.cif')
     destination=Path(destination);destination.mkdir()
-    from platon_execution import rules_context,native_versions,validation_ready,embedded_reflections,completion_fingerprint
+    from platon_execution import rules_context,native_versions,validation_ready,embedded_reflections,completion_fingerprint,terminal_factor_failure
     from native_resources import policy
     completion_mode=completion_mode or policy()['platon_completion']
     if completion_mode not in {'strict_fast','conservative'}:raise ValueError('Invalid PLATON completion mode')
@@ -311,6 +311,7 @@ def local_validation(executable, frozen, destination, stem, timeout=120, allow_e
     environment=rules_context(executable)
     command=[str(regular(executable)),'-u',f'{stem}.cif'];start=time.perf_counter()
     status='running'; old=None;stable=0;visible_counts=[];previous_signature=None;stable_since=None;completion_proof=None;old_since=None
+    factor_error=None
     with (destination/'process.log').open('w') as out:
         p=subprocess.Popen(command,cwd=destination,stdout=out,stderr=subprocess.STDOUT,**hidden_kwargs())
         while time.perf_counter()-start<timeout:
@@ -320,6 +321,11 @@ def local_validation(executable, frozen, destination, stem, timeout=120, allow_e
             if count is not None:visible_counts.append(count)
             outputs=[destination/f'{stem}.chk',destination/f'{stem}.ckf']
             log=(destination/'platon.out').read_text(errors='replace') if (destination/'platon.out').exists() else ''
+            factor_error=terminal_factor_failure(log,stem)
+            if factor_error:
+                status='native_fcf_reconstruction_failed'
+                if p.poll() is None:p.terminate();p.wait(timeout=10)
+                break
             if validation_ready(destination,stem):
                 now=time.perf_counter();sizes=tuple(x.stat().st_size for x in outputs)
                 if sizes!=old:old_since=now
@@ -348,6 +354,19 @@ def local_validation(executable, frozen, destination, stem, timeout=120, allow_e
     result['input_sha256']=input_hashes
     write_json(destination/'local_validation.json',result)
     try:
+        if factor_error:
+            hint='Check the matching FCF and native SHELXL configuration.'
+            if 'fcf' in input_exts:
+                import gemmi
+                try:
+                    blocks={ext:gemmi.cif.read_file(str(Path(frozen)/f'{stem}.{ext}')).sole_block().name for ext in ('cif','fcf')}
+                except (OSError,RuntimeError,ValueError):
+                    blocks=None
+                if blocks and blocks['cif']!=blocks['fcf']:
+                    result['input_blocks']=blocks
+                    hint=(f"CIF data_{blocks['cif']} and FCF data_{blocks['fcf']} have different block names. "
+                          "Verify both came from the same refinement before aligning the names on a copy.")
+            raise ValueError('PLATON: '+factor_error+'. '+hint+' See '+str(destination/'platon.out'))
         if status not in {'reports_complete','reports_complete_process_terminated','exited'} or not parsed or not parsed['report_footer_present'] or parsed['warnings']:
             raise ValueError('Local validation incomplete or alert parsing inconsistent; see '+str(destination))
         if not (destination/f'{stem}.ckf').exists():raise ValueError('Local FCF validation missing')

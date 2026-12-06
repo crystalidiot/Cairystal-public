@@ -4,6 +4,7 @@ Input sources must already be authorized and paired with the experiment. No trav
 reference atom import, guessed observations, refinement or upload is performed.
 """
 import argparse
+from decimal import Decimal
 import json
 import math
 from pathlib import Path
@@ -258,8 +259,19 @@ def append_sadabs_details(old,new):
     a,b=gemmi.cif.as_string(old).strip(),gemmi.cif.as_string(new).strip()
     va=set(re.findall(r'SADABS[-\s]+(\d+/\d+)',a,re.I));vb=set(re.findall(r'SADABS[-\s]+(\d+/\d+)',b,re.I))
     if len(va)!=1 or va!=vb:return None
-    ma=re.findall(r'mu\s*\*\s*r\s*=\s*([.\d]+)',a,re.I);mb=re.findall(r'mu\s*\*\s*r\s*=\s*([.\d]+)',b,re.I)
-    if ma and (not mb or {float(x) for x in ma}!={float(x) for x in mb}):return None
+    def parameter_values(note):
+        values = set()
+        for match in re.finditer(r'\bmu\s*\*\s*r\s*=\s*([^\s,;:)]*)', note, re.I):
+            # The metadata writer appends a full stop after the numerical value.
+            token = match[1].removesuffix('.')
+            if not re.fullmatch(r'[+]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?', token):
+                return None
+            values.add(Decimal(token))
+        return values
+
+    existing, incoming = parameter_values(a), parameter_values(b)
+    if existing is None or incoming is None or len(incoming)>1 or (existing and existing!=incoming):
+        return None
     if b in a:return old
     return gemmi.cif.quote(a+'\n'+b)
 
