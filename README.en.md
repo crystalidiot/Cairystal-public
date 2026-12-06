@@ -16,6 +16,8 @@ Use the standard workflow for new jobs. Remove the fast command, its toolbox ent
 
 <!-- cairystal:release:end -->
 
+[See all changes and verification from 0.3.13 to 0.3.14](docs/releases/0.3.14-preview.md)
+
 This public source repository uses [Noncommercial Academic Use License 1.1](LICENSE). It is not a permissive open-source licence. Platform, statutory and third-party exceptions remain applicable.
 
 ## Download and setup

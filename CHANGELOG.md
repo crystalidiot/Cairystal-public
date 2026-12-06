@@ -2,6 +2,12 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-06 · 0.3.14-preview；仓库文档修正，发行包不变 / repository documentation only; archives unchanged
+
+补齐 0.3.13 → 0.3.14 的累计变化和验证范围，涵盖 SHELXL 输入、等价氢、保存聚拢坐标、PLATON 故障返回、交付文件配对、操作主线与 SADABS 元数据。[逐项说明](docs/releases/0.3.14-preview.md)
+
+Document the cumulative changes from 0.3.13 to 0.3.14 in SHELXL input, equivalent H atoms, saved assembly, PLATON failures, delivery, workflow and SADABS metadata, with the verification scope. [Detailed changes](docs/releases/0.3.14-preview.md)
+
 ## 2026-12-06 · 0.3.14-preview
 
 新任务统一使用标准解析流程。移除快速模式命令、快速工具和临时模型放宽收敛的分支，旧任务可用固定旧版本继续。同步已验证的聚拢保存与重读、SHELXL 输入和 CIF 配对检查，以及 SADABS 吸收参数句末标点修复。

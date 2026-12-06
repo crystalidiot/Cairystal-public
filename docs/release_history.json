@@ -2,6 +2,14 @@
   "schema": 1,
   "entries": [
     {
+      "id": "release_inventory_20261206_01",
+      "date": "2026-12-06",
+      "release": "0.3.14-preview",
+      "status": "documentation",
+      "zh": "补齐 0.3.13 → 0.3.14 的累计变化和验证范围，涵盖 SHELXL 输入、等价氢、保存聚拢坐标、PLATON 故障返回、交付文件配对、操作主线与 SADABS 元数据。[逐项说明](docs/releases/0.3.14-preview.md)",
+      "en": "Document the cumulative changes from 0.3.13 to 0.3.14 in SHELXL input, equivalent H atoms, saved assembly, PLATON failures, delivery, workflow and SADABS metadata, with the verification scope. [Detailed changes](docs/releases/0.3.14-preview.md)"
+    },
+    {
       "id": "single_workflow_20261206_01",
       "date": "2026-12-06",
       "release": "0.3.14-preview",
