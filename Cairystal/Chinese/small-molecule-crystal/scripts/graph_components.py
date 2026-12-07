@@ -1,5 +1,5 @@
 """Reduce permutations of interchangeable disconnected fragments in an exact match."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 import json
 import math
 
@@ -17,6 +17,37 @@ def components(adj):
         remaining -= part
         groups.append(sorted(part))
     return groups
+
+
+def two_formula_units(graph, sites, neighbors, interchangeable):
+    """Propose a second formula unit only for a compatible observed component pattern."""
+    from hydrogen_plan import parse_graph
+    if not graph.get('allow_equivalent_formula_units') or len(sites)!=2*len(graph['atoms']):
+        return None
+    atoms, edges=parse_graph(graph)
+    current={site['label'].upper():site for site in sites}
+    if len(current)!=len(sites) or set(current)!=set(neighbors):
+        return None
+    def signatures(rows, adjacency):
+        def signature(part):
+            def color(k):
+                symbol=rows[k]['element'].capitalize()
+                return '*' if symbol in interchangeable else symbol
+            return tuple(sorted((len(adjacency[k]),color(k)) for k in part))
+        return Counter(signature(part) for part in components(adjacency))
+    expected=signatures(atoms,edges)
+    if signatures(current,neighbors)!=expected+expected:
+        return None
+    expanded={**graph,'atoms':[],'bonds':[],'allow_equivalent_formula_units':False}
+    if 'aromatic_edges' in graph:
+        expanded['aromatic_edges']=[]
+    for copy in (1,2):
+        labels={key:f'u{copy}_{key}' for key in atoms}
+        expanded['atoms'].extend(dict(site,id=labels[key]) for key,site in atoms.items())
+        expanded['bonds'].extend([labels[a],labels[b],order] for a,b,order in graph['bonds'])
+        if 'aromatic_edges' in graph:
+            expanded['aromatic_edges'].extend([labels[a],labels[b]] for a,b in graph['aromatic_edges'])
+    return expanded
 
 
 def small_fragment_key(part, atoms, adj):

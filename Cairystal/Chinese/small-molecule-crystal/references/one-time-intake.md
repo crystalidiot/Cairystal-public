@@ -80,3 +80,21 @@ silently overwritten and prevent an executable configuration until resolved.
 Source files remain read-only. No default appearance or dimensions are inserted.
 
 中文提示示例：已从实验文件读取“绿色、块状”；仅缺尺寸时询问“请补充三维尺寸（mm），例如 0.050 × 0.051 × 0.052；不清楚可填写不清楚”。若三项齐全，不再提外观问题。
+
+### Supplied SMILES · 已知二维结构
+
+用户提供 SMILES 时，问卷中的文字可直接进入主线。任务配置也可指定 `smiles` 或 `smiles_file`。脚本用 RDKit 转换预期键连、电荷和氢数，并与新解的模型匹配。 两种格式均支持用点分隔的盐和溶剂。仅使用明确提交的文字或文件；从图片识别的结构继续使用原来的识别复核入口。若主环境未装 RDKit，可在本机 profile 的 `chemistry_python` 项写入已安装 RDKit 的 Python 绝对路径。保留原始写法、组分数、规范化结果与 RDKit 版本。遇立体化学、净电荷或实测键连冲突，保留候选并交接具体原因。未知结构可照常初解。
+
+A user-supplied SMILES from intake flows into the main workflow. A job can also specify `smiles` or `smiles_file`. RDKit converts the expected connectivity, charges and hydrogen counts for matching against the fresh model. Put the absolute path of a separate RDKit interpreter in the machine profile's `chemistry_python` if needed. Use exactly one plain SMILES string or a single-record .smi/.smiles file. Keep image recognition on its existing review path. Unsupported or incomplete priors retain the native solution for review.
+
+### Early diffraction temperature · 加氢前的实测温度
+
+在首次精修前，用样品编号和 HKL 指纹核对配套实验记录。读取衍射温度并将 K 换算成 SHELXL TEMP 所需的摄氏度，CIF 保留原始不确定度。晶胞测量温度不能替代衍射温度。
+
+The native refinement receives the observed diffraction temperature from a matched sample record. A restricted run with sample metadata disabled skips this lookup. Conflicting observations require review.
+
+### Two formula units · 不对称单元中的两份组分
+
+若实测非氢位点和组分连接特征均为输入 SMILES 的两倍，可尝试两份相同化学组分，继续核对全部键连并独立精修实测位点。原始结构式和展开后的假设分别留档。
+
+Two copies are a trial hypothesis. The matcher requires exact connectivity, keeps the native coordinates, and records the refinement and validation outcomes.

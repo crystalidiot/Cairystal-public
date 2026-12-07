@@ -20,12 +20,9 @@ def json_default(v):
     if hasattr(v,'item'):return v.item()
     raise TypeError(type(v).__name__)
 def write(p,v):Path(p).write_text(json.dumps(v,ensure_ascii=False,indent=2,allow_nan=False,default=json_default),encoding='utf-8')
-def chemical_graph(prediction,allowed_elements=None):
+def atom_bond_graph(mol,allowed_elements):
     from rdkit import Chem
-    from rdkit.Chem import rdMolDescriptors
-    issues=[];smiles=prediction.get('smiles','');mol=Chem.MolFromSmiles(smiles) if smiles else None
-    if mol is None or not mol.GetNumAtoms():return {'status':'invalid_prediction','issues':['No valid nonempty chemical graph'],'graph':None}
-    atoms=[];bonds=[];elements=set()
+    atoms=[];bonds=[];elements=set();issues=[]
     for atom in mol.GetAtoms():
         symbol=atom.GetSymbol();elements.add(symbol)
         row={'id':'a'+str(atom.GetIdx()+1),'element':symbol,'formal_charge':atom.GetFormalCharge(),'hydrogens':int(atom.GetTotalNumHs())}
@@ -41,9 +38,17 @@ def chemical_graph(prediction,allowed_elements=None):
         if order not in (1,1.5,2,3):issues.append('Unsupported bond type')
         if bond.GetStereo()!=Chem.BondStereo.STEREONONE:issues.append('Double-bond stereochemistry outside current automatic matcher')
         bonds.append(['a'+str(bond.GetBeginAtomIdx()+1),'a'+str(bond.GetEndAtomIdx()+1),order])
+    if allowed_elements is not None and elements-set(allowed_elements):issues.append('Predicted elements outside the explicitly supplied set')
+    return atoms,bonds,elements,issues
+
+def chemical_graph(prediction,allowed_elements=None):
+    from rdkit import Chem
+    from rdkit.Chem import rdMolDescriptors
+    smiles=prediction.get('smiles','');mol=Chem.MolFromSmiles(smiles) if smiles else None
+    if mol is None or not mol.GetNumAtoms():return {'status':'invalid_prediction','issues':['No valid nonempty chemical graph'],'graph':None}
+    atoms,bonds,elements,issues=atom_bond_graph(mol,allowed_elements)
     fragments=len(Chem.GetMolFrags(mol))
     if fragments>1:issues.append('Multiple components: confirm solvents/counterions and their multiplicities')
-    if allowed_elements is not None and elements-set(allowed_elements):issues.append('Predicted elements outside the explicitly supplied set')
     confidences=[float(prediction.get('confidence',0))]+[float(a.get('confidence',0)) for a in prediction.get('atoms',[])]+[float(b.get('confidence',0)) for b in prediction.get('bonds',[])]
     minimum=min(confidences)
     if minimum<.90:issues.append('Model/atom/bond confidence below experimental 0.90 screen; threshold is not calibrated')

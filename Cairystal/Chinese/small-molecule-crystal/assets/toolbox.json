@@ -1143,8 +1143,8 @@
         "en": "--run FINISH_DIR [--authorize-iucr-upload]"
       },
       "outputs": {
-        "zh-CN": "FINISH_DIR/delivery_run；仍需报告 QA 和最终导出",
-        "en": "FINISH_DIR/delivery_run; report QA and customer export still required"
+        "zh-CN": "FINISH_DIR/delivery_run；生成双语 Word 后导出",
+        "en": "FINISH_DIR/delivery_run; both generated Word files are exported"
       },
       "effects": {
         "zh-CN": "已有上传授权时提交封存 CIF；生成官网 PDF 和两版 Word。不会重新精修。",
@@ -1155,8 +1155,8 @@
         "en": "Use the configured Python; check this tool's dependencies/native programs/renderers via help and environment docs. Catalog lookup itself needs only the standard library."
       },
       "boundary": {
-        "zh-CN": "必须用产生检查点的同一版本；校验代码及文件哈希。保留授权、重复提交保护、A/B 及排版检查。",
-        "en": "Use the same version that created the checkpoint; hashes are checked. Authorization, replay protection, A/B and layout checks remain required."
+        "zh-CN": "必须用产生检查点的同一版本；校验代码及文件哈希。保留授权、重复提交保护及官网 A/B 检查。",
+        "en": "Use the same version that created the checkpoint; hashes are checked. Authorization, replay protection and official A/B validation remain required."
       },
       "references": [
         "references/workflow-reliability.md"
@@ -2449,6 +2449,40 @@
         "references/resi-solvents.md"
       ],
       "example": "list"
+    },
+    {
+      "id": "report-tables",
+      "group": "delivery",
+      "script": "bilingual_report.py",
+      "prefix": [],
+      "references": [
+        "references/delivery-completion.md"
+      ],
+      "example": "--cif FINAL.cif --output NEW_FOLDER",
+      "title": {
+        "zh-CN": "从 CIF 直接生成中英文晶体学表",
+        "en": "Generate bilingual Word tables directly from a CIF"
+      },
+      "inputs": {
+        "zh-CN": "最终 CIF 和新输出目录",
+        "en": "Final CIF and a new output directory"
+      },
+      "outputs": {
+        "zh-CN": "中文和英文 Word 表格",
+        "en": "Chinese and English Word tables"
+      },
+      "effects": {
+        "zh-CN": "仅读取 CIF 并在本机生成两份 Word",
+        "en": "Read the CIF and write two local DOCX files"
+      },
+      "requires": {
+        "zh-CN": "已配置的 Python、Gemmi 和 python-docx",
+        "en": "Configured Python with Gemmi and python-docx"
+      },
+      "boundary": {
+        "zh-CN": "只报告 CIF 记录的几何数据",
+        "en": "Report geometry present in the supplied CIF"
+      }
     }
   ]
 }

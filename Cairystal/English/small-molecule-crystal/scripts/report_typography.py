@@ -15,7 +15,9 @@ def contact_text(zh=True):
     return ('联系与问题反馈：邮箱 ' if zh else 'Contact and feedback: email ')+c['email']+('；微信 ' if zh else '; WeChat ')+c['wechat']
 
 def piece(p,text,italic=False,sub=False,sup=False):
-    r=p.add_run(text);r.italic=italic;r.font.subscript=sub;r.font.superscript=sup
+    r=p.add_run(text);r.italic=italic
+    if sub:r.font.subscript=True
+    elif sup:r.font.superscript=True
     return r
 
 def notation(p,token):

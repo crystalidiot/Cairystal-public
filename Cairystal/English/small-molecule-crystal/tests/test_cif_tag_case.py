@@ -144,8 +144,8 @@ class CifTagCase(unittest.TestCase):
                 self.assertIn(value, values, (lang, value))
             self.assertEqual(doc.tables[1].rows[1].cells[0].text, 'C34B')
         self.assertEqual(path.read_bytes(), original)
-        self.assertTrue(record['same_numeric_tables'])
-        self.assertEqual(record['visual_review'], 'pending')
+        self.assertEqual(record['table_source'], 'shared_frozen_cif_dataset')
+        self.assertEqual(record['visual_review'], 'not_requested')
 
     def test_both_word_reports_from_lowercase_tags(self):
         self.report(str.lower)

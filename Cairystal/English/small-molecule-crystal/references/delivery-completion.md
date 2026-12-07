@@ -12,12 +12,12 @@ After chemistry/H/charge/model review, save a review JSON containing `chemistry_
 python cairystal.py complete --input CURRENT_CANDIDATE --stem exp13672 --review REVIEW.json --output NEW_DIRECTORY --authorize-iucr-upload
 ```
 
-The launcher supplies the pinned profile. Other machines can call `scripts/complete_candidate.py` with their own `--profile`. Use a new directory. It preserves the source bundle, performs a SHELXL continuation with the existing parameterization/reflections, then bounded weights, metadata consistency, local validation, official checkCIF with embedded structure factors, Chinese and English Word, and measured layout/numerical QA. It does not invent atom types or approve chemistry. An upstream numerical or consistency failure returns evidence for correction; do not blindly continue an invalid structure.
+The launcher supplies the pinned profile. Other machines can call `scripts/complete_candidate.py` with their own `--profile`. Use a new directory. It preserves the source bundle, performs a SHELXL continuation with the existing parameterization/reflections, then bounded weights, metadata consistency, local validation, official checkCIF with embedded structure factors, Chinese and English Word, generated directly from one frozen CIF dataset. It does not invent atom types or approve chemistry. An upstream numerical or consistency failure returns evidence for correction; do not blindly continue an invalid structure.
 
 ## Availability and review are different
 Explicit PLATON missing-check.def errors are recorded as unavailable, with null local counts and original logs. Only this narrow availability case may proceed to the independent official route; arbitrary parse, hash or numerical failures remain errors. Use the existing HTTP submission script first. A local rules-file problem is not evidence of an IUCr website problem. Do not repeatedly replay an uncertain upload; recover saved official URLs through `iucr_validation.py recover`.
 
-Remaining AB/965 findings stay in the decision packet and report limitations. Diagnostic reports can be generated for a consistent, numerically admissible candidate before all AB are solved. Report QA records AB separately as pending scientific review; it does not block packaging of an otherwise consistent diagnostic delivery. Generating those files is not scientific acceptance. Correct the model in a new version, then validate the exact changed CIF again.
+Remaining AB/965 findings stay in the decision packet and report limitations. Diagnostic reports can be generated for a consistent, numerically admissible candidate before all AB are solved. Official A/B alerts remain visible in both reports and the delivery record. Generating those files is not scientific acceptance. Correct the model in a new version, then validate the exact changed CIF again.
 
 ## Concrete completion check
 ```text

@@ -31,7 +31,7 @@ Software may be distributed across folders. Probe those explicitly selected fold
 
 ## Validate in layers
 
-The exception-only `autofinish` route additionally needs `pdfplumber` for measured PDF layout checks; synthetic PDF tests need `reportlab`. See [agent handoff](agent-handoff.md) for what is executable versus documentary knowledge. Install dependencies and build the runtime profile on the target computer; do not assume this workstation's module directories are portable.
+The optional legacy layout audit needs `pdfplumber`; synthetic PDF tests need `reportlab`. See [agent handoff](agent-handoff.md) for what is executable versus documentary knowledge. Install dependencies and build the runtime profile on the target computer; do not assume this workstation's module directories are portable.
 
 1. Verify package contents against its manifest and the extraction result; this checks integrity, not scientific correctness.
 2. Check dependencies and run synthetic regression tests in a new temporary/output directory. Python 3.12 with Gemmi 0.7.5 was used in the recorded migration check. Keep bytecode/temp files outside the frozen skill.

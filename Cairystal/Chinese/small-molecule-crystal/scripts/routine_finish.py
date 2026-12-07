@@ -135,10 +135,15 @@ def match_riding_h(btext,atext,previous,current,distances,distance):
                                 before_to_after=dict(zip(keys,pairing)),raw_max_A=raw,matched_max_A=largest))
     return changes
 
-def movement_review(before,after,before_gate,after_gate,execution_mode='standard'):
+def movement_review(before,after,before_gate,after_gate,execution_mode='standard',*,allow_one_exti=False):
     from audit_occupancy import audit
     btext=before.read_text(encoding='latin1');atext=after.read_text(encoding='latin1')
-    if model_signature(btext)!=model_signature(atext):raise ValueError('Weight trial changed model parameterization or other controls')
+    before_signature,after_signature=model_signature(btext),model_signature(atext)
+    if allow_one_exti:
+        if extinction_value(btext) is not None or extinction_value(atext) is None:
+            raise ValueError('Expected exactly one new extinction parameter')
+        after_signature['controls'].remove(['EXTI_REFINED_SCALAR'])
+    if before_signature!=after_signature:raise ValueError('Trial changed model parameterization or other controls')
     def basf(text):
         cards=[r[1:] for r in records(text) if r[0].upper()=='BASF']
         if not cards:return []
@@ -191,10 +196,10 @@ def movement_review(before,after,before_gate,after_gate,execution_mode='standard
     bm=before_gate['metrics'];am=after_gate['metrics']
     if am['unique']!=bm['unique']:raise ValueError('Reflection count changed during weight-only trial')
     if am['R1_observed']>bm['R1_observed']+.001:raise ValueError('R1 worsened materially during weight trial')
-    return {'max_cartesian_shift_A':max(distances.values(),default=0),'max_label_shift_A':raw_max,'equivalent_h_permutations':permutations,'max_occupancy_change':max(population,default=0),'max_adp_component_change_A2':max(adp_change,default=0),'parameterization_unchanged':True,
+    return {'max_cartesian_shift_A':max(distances.values(),default=0),'max_label_shift_A':raw_max,'equivalent_h_permutations':permutations,'max_occupancy_change':max(population,default=0),'max_adp_component_change_A2':max(adp_change,default=0),'parameterization_unchanged':not allow_one_exti,
             'BASF_before':bf,'BASF_after':af,
             'EXTI_before':extinction_value(btext),'EXTI_after':extinction_value(atext),
-            'EXTI_note':'Presence retained; refined scalar may change. This does not establish a physical extinction diagnosis.'}
+            'EXTI_note':'Paired empirical extinction test.' if allow_one_exti else 'Presence retained; refined scalar may change. This does not establish a physical extinction diagnosis.'}
 
 def carry_metadata(source,new_cif,updates):
     """Same measured HKL/model signature was checked by caller; copy scalars only."""
@@ -395,6 +400,9 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
         review=remap_notes(review,naming['mapping']);state['effective_review']=review;save()
         max_updates=int(cfg.get('max_weight_updates',4))
         if not 0<=max_updates<=6:raise ValueError('Weight update budget must be 0..6')
+        from extinction_trial import compare as compare_extinction, coefficient, supported
+        current,current_gate,state['extinction_trial']=step('extinction_screen',lambda:compare_extinction(current,current_gate,root,cfg))
+        write_json(root/'extinction_review.json',state['extinction_trial'])
         for index in range(max_updates+1):
             text=(current/'model.res').read_text(encoding='latin1');active,suggested=read_weights(text)
             if weights_close(active,suggested):stop='coefficients_stable';break
@@ -456,6 +464,11 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
             state['experimental_metadata_sync']=sync
             if sync['conflicts_retained'] or sync['native_refinement_required']:raise ValueError('Experimental metadata conflicts/native temperature refinement require review')
             shutil.copy2(sync['output'],selected/'model.cif')
+        import sample_metadata
+        fields, binding = sample_metadata.paired_fields(cfg.get('data_dir'), selected/'model.hkl') if cfg.get('use_sample_metadata',True) else ({},{})
+        filled = sample_metadata.synchronize(selected/'model.cif', fields)
+        state['sample_metadata']={'binding':binding,'filled':filled,'checked_fields':list(fields)}
+        write_json(root/'sample_metadata.json',state['sample_metadata'])
         contacts=review_contacts(selected/'model.cif');write_json(root/'contact_reporting_preflight.json',contacts)
         from cif_text_preflight import encode_narratives
         step('cif_text_preflight',lambda:encode_narratives(selected/'model.cif',root/'cif_text_preflight.json'))
@@ -520,6 +533,16 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
             save()
         if stop:
             state['status']='needs_alert_review';save();return state,root
+        sample_metadata.verify(frozen/'model.cif', fields)
+        if binding.get('source') and (sha(binding['source'])!=binding['source_sha256'] or sha(binding['input'])!=binding['input_sha256']):
+            raise ValueError('Sample metadata source changed before delivery')
+        if state['extinction_trial']['status']=='selected_empirical_correction':
+            final_exti=coefficient(frozen)
+            if not supported(final_exti):
+                raise ValueError('Final EXTI lost significance; review the preserved no-EXTI baseline')
+            for language,note in [('zh','依据强反射的强度偏差比较了有无消光校正的模型。采用经验校正 EXTI '+str(final_exti['cif_token'])+'；校正也可能吸收其他系统误差。'),('en','Paired refinement of strong-intensity discrepancies supported an empirical EXTI coefficient of '+str(final_exti['cif_token'])+'. Other systematic errors may contribute.')]:
+                section=review.setdefault('bilingual_notes',{}).setdefault(language,{})
+                section['limitations']=(section.get('limitations','')+' '+note).strip()
         notes=factual_notes(frozen/'model.cif',state,review)
         from validation_route import mark_provisional
         if pending:mark_provisional(notes,pending)
@@ -531,12 +554,15 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
             if not authorize:state['status']='official_upload_not_authorized';save();return state,root
             from crystal_delivery import run as delivery_run
             a=SimpleNamespace(input=str(frozen),stem='model',output=str(root/'delivery_run'),notes=str(root/'reviewer_notes.json'),platon=cfg['platon'],renderer=cfg['renderer'],powershell=cfg.get('powershell'),soffice=cfg.get('soffice'),pdftoppm=cfg['pdftoppm'],authorize_iucr_upload=True,official_cache=official_cache,include_viewer=cfg.get('include_viewer',False),local_cache=state.get('local_validation_directory',str(root/'local_validation')),timeout=cfg.get('timeout',180),metadata_source=None,pairing_evidence=None)
+            a.defer_export=True
+            a.data_dir=cfg.get('data_dir')
+            a.use_sample_metadata=False  # Already synchronized and verified on the frozen candidate above.
             def deliver_run():
                 with contextlib.redirect_stdout(io.StringIO()) as out:rc=delivery_run(a)
                 if rc:raise ValueError('Delivery failed; see '+str(root/'delivery_run/result.json')+' '+out.getvalue())
                 return json.loads((root/'delivery_run/result.json').read_text(encoding='utf-8'))
             result=step('official_and_bilingual_delivery',deliver_run)
-            state.update(delivery=str(root/'delivery_run/delivery'),completion=result.get('completion'),structure_viewer=result.get('structure_viewer'),status=result['status'],official_counts=result['official']['counts'],AB_alerts=result['AB_alerts'],render_manifest=str(root/'delivery_run/qa/render_manifest.json'),official_pages_manifest=str(root/'delivery_run/qa/official_pages_manifest.json'))
+            state.update(delivery=str(root/'delivery_run/delivery'),completion=result.get('completion'),structure_viewer=result.get('structure_viewer'),status=result['status'],official_counts=result['official']['counts'],AB_alerts=result['AB_alerts'],official_pages_manifest=str(root/'delivery_run/qa/official_pages_manifest.json'))
         state['source_unchanged']=all(sha(v)==audit['source_sha256'][ext] for ext,v in audit['files'].items())
         if not state['source_unchanged']:raise ValueError('Source bundle changed during routine finish')
         state['finished_at']=utc_now();save();return state,root

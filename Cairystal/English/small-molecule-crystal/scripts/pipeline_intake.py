@@ -90,7 +90,8 @@ def validate_specimen(path):
     if set(fields)-allowed:raise ValueError('Specimen file contains unsupported fields')
     if value.get('draft_defaults') or value.get('confirmed') is False:raise ValueError('Draft specimen defaults must not be submitted as measured facts')
     if '_diffrn_ambient_temperature' in fields:
-        t=float(fields['_diffrn_ambient_temperature'])
+        import gemmi
+        t=gemmi.cif.as_number(str(fields['_diffrn_ambient_temperature']))
         if not math.isfinite(t) or t<=0:raise ValueError('Invalid confirmed diffraction temperature in K')
     dims=[fields.get('_exptl_crystal_size_'+x) for x in ['max','mid','min']]
     if any(v is not None for v in dims):

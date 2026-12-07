@@ -9,7 +9,7 @@ flowchart TD
   C --> D[SHELXL 精修 Refine]
   D --> E[本地验证 Validate]
   E -->|选定模型| F[IUCr checkCIF]
-  F --> G[中英文 Word / QA / Cairystal 交付]
+  F --> G[中英文 Word / Cairystal 交付]
   B -->|初解失败且有搜索依据| T[SHELXD 对照]
   T --> C
   E -->|结构异常| R[按原因选择工具和对照]
@@ -24,7 +24,7 @@ flowchart TD
 | 固定清单 OMIT 通过实现的接受检查 | 选定新 CIF/FCF，重新精修验证后回主线；保留 all-data 对照。 |
 | ready_for_official_delivery 且上传已授权 | resume-delivery 使用原选定模型，不重解、不切换 CIF。 |
 | 官网已有回执 | 核对 CIF 指纹后续取 PDF；提交结果未知时不自动重复上传。 |
-| 官网和双语 Word 已生成且 QA 通过 | 自动 finalize/交付到原客户数据目录；缺失或 finding 不能伪装完成。 |
+| 官网 PDF 已与 CIF 配对，双语 Word 已生成 | 自动 finalize/交付到原客户数据目录；缺失或 finding 不能伪装完成。 |
 
 `describe TOOL --json` 保持各原生工具的输入/输出/退出码约定，并列出主线位置。此路线图不调度额外计算，也不把建议当作已实现的自动科学选择。实际自动化由 autorun、ab-auto 和交付续接脚本负责。
 

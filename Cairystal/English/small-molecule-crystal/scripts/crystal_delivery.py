@@ -1,4 +1,4 @@
-"""Audited final-model delivery: local/official validation, bilingual DOCX and explicit visual-review gate."""
+"""Validate the frozen CIF, generate bilingual DOCX, and export the bound delivery."""
 import argparse,json,shutil,sys,time,zipfile
 from pathlib import Path
 from crystal_runtime import *
@@ -6,7 +6,7 @@ from validation_route import validate_local as local_validation,append_local_lim
 
 def run(args):
     from iucr_validation import validate
-    from bilingual_report import build_from_dataset,render_reports
+    from bilingual_report import build_from_dataset
     root=new_directory(args.output);start=time.perf_counter()
     record={'schema':1,'stem':args.stem,'started_at':utc_now(),'status':'running','scientific_acceptance':'needs_review','timings_s':{},'inputs':{},'workflow_version':{p.name:sha(p) for p in Path(__file__).parent.glob('*.py') if p.name in {'crystal_delivery.py','crystal_runtime.py','bilingual_report.py','iucr_validation.py','refinement_gate.py','audit_occupancy.py','parse_platon_alerts.py','local_validation_cache.py','report_preflight.py','routine_consistency.py','structure_viewer.py'}}}
     record['workflow_version']['release']=json.loads((Path(__file__).resolve().parent.parent/'release_info.json').read_text('utf-8'))['release_id']
@@ -67,6 +67,11 @@ def run(args):
             original=frozen/f'{args.stem}.cif';temp=root/'metadata_augmented.cif'
             timed('metadata_merge',lambda:prepare(Path(args.metadata_source),original,temp,Path(args.pairing_evidence)))
             shutil.copy2(original,root/'pre_metadata.cif');shutil.copy2(temp,original)
+        from sample_metadata import submission_fields, synchronize, submission_readback
+        sample_directory=record['data_directory'] if getattr(args,'use_sample_metadata',True) else None
+        cif=frozen/f'{args.stem}.cif'
+        observed,binding=submission_fields(source/f'{args.stem}.cif',frozen/f'{args.stem}.hkl',sample_directory)
+        filled=synchronize(cif,observed)
         from report_preflight import review_contacts
         contact_review=timed('contact_reporting_preflight',lambda:review_contacts(frozen/f'{args.stem}.cif'))
         write_json(root/'contact_reporting_preflight.json',contact_review)
@@ -81,6 +86,8 @@ def run(args):
         record['atom_table_order']=timed('atom_table_order',lambda:sort_cif(frozen/f'{args.stem}.cif'))
         attribution=timed('cif_assistance_credit',lambda:add_assistance_comment(frozen/f'{args.stem}.cif',root/'cif_assistance_credit.json'))
         record['saved_assembly']=timed('reopen_assembled_model',lambda:require_saved(frozen,args.stem))
+        record['cell_measurements']={**submission_readback(cif,observed),'binding':binding,'filled':filled,'cif_sha256':sha(cif)}
+        write_json(root/'cell_measurements.json',record['cell_measurements'])
         from disorder_bond_review import annotate,trial_review
         bond_review=timed('disorder_bond_review',lambda:trial_review(frozen,args.stem))
         write_json(root/'disorder_bond_review.json',bond_review)
@@ -122,14 +129,8 @@ def run(args):
         qa=root/'qa';qa.mkdir();delivery=root/'delivery';shutil.copytree(frozen,delivery)
         write_json(delivery/'full_audit_records.json',{'source_notes':notes,'source_narratives':{k.lower():v for k,v in dataset['scalars'].items() if k.lower() in {'_publ_section_exptl_refinement','_exptl_absorpt_special_details'}},'text_preflight':text_preflight,'cairystal_attribution':attribution,'routine_consistency':final_audit['routine_checks'],'input_audit':audit,'native_log':f'{args.stem}.lst'})
         shutil.copy2(root/'official/IUCr_checkCIF.pdf',delivery/'IUCr_checkCIF.pdf');shutil.copy2(root/'official/submission.json',delivery/'IUCr_submission.json')
-        figure=None
         from pypdf import PdfReader
-        for p in PdfReader(root/'official/IUCr_checkCIF.pdf').pages:
-            if 'ellipsoid plot' in (p.extract_text() or '').lower() and list(p.images):
-                im=max(p.images,key=lambda i:len(i.data));figure=qa/('official_structure'+Path(im.name).suffix);figure.write_bytes(im.data);break
-        reports=timed('bilingual_docx',lambda:build_from_dataset(delivery/f'{args.stem}.cif',dataset,parsed,notes,delivery,qa,figure,prepared_tables))
-        rendered=timed('rendering',lambda:render_reports(reports,qa,args.renderer,args.pdftoppm,getattr(args,'soffice',None),getattr(args,'powershell',None),getattr(args,'render_cache',None)))
-        record['report_render_cache']={k:rendered.get(k) for k in ('cache_hit','cache_source','cache_miss_reason')}
+        timed('bilingual_docx',lambda:build_from_dataset(delivery/f'{args.stem}.cif',dataset,parsed,notes,delivery,qa,prepared=prepared_tables))
         def official_previews():
             preview=qa/'official_pages';preview.mkdir()
             result=run_command([args.pdftoppm,'-r','110','-png',root/'official/IUCr_checkCIF.pdf',preview/'page'],preview,preview/'raster.log',args.timeout)
@@ -153,12 +154,22 @@ def run(args):
             raise ValueError('Delivered CIF/FCF differs from the validated snapshot')
         record['qa_seal']={str(p.relative_to(qa)):sha(p) for p in qa.rglob('*') if p.is_file()}
         if not all(sha(path)==a['source_sha256'][ext] for a in (source_audit,audit) for ext,path in a['files'].items()):raise ValueError('Source changed during pipeline')
-        record.update(status='awaiting_visual_review',automated_elapsed_s=round(time.perf_counter()-start,3),automated_finished_at=utc_now(),inputs_unchanged=True,report_pages={j['language']:len(j['pages']) for j in rendered['jobs']})
+        record.update(status='ready_to_package',automated_elapsed_s=round(time.perf_counter()-start,3),automated_finished_at=utc_now(),inputs_unchanged=True,word_review='not_performed')
         from performance_audit import summarize as summarize_performance
         record['performance_summary']=summarize_performance(record['timings_s'],record['automated_elapsed_s'])
         write_json(root/'performance.json',record['performance_summary'])
         save()
-        print(json.dumps({'output':str(root),'status':record['status'],'metrics':record['metrics'],'official_counts':parsed['counts'],'AB_alerts':record['AB_alerts'],'routine_consistency':record['routine_consistency'],'timings_s':record['timings_s'],'automated_elapsed_s':record['automated_elapsed_s'],'render_manifest':str(qa/'render_manifest.json')},ensure_ascii=False))
+        if not getattr(args,'defer_export',False):
+            try:
+                return finalize_generated(root,record['data_directory'])
+            except Exception:
+                # Keep the exporter's receipt and recoverable error if copying failed.
+                current=json.loads((root/'result.json').read_text('utf-8'))
+                if current.get('status')=='customer_export_failed':
+                    print(json.dumps({'status':current['status'],'failure':current.get('customer_export_error')},ensure_ascii=False))
+                    return 1
+                raise
+        print(json.dumps({'output':str(root),'status':record['status'],'metrics':record['metrics'],'official_counts':parsed['counts'],'AB_alerts':record['AB_alerts'],'timings_s':record['timings_s']},ensure_ascii=False))
         return 0
     except Exception as exc:
         record.update(status='failed',failed_at=utc_now(),failure=str(exc),elapsed_s=round(time.perf_counter()-start,3))
@@ -173,6 +184,10 @@ def run(args):
         save()
         print(json.dumps({'output':str(root),'status':record['status'],'failure':str(exc),'continuation':record.get('continuation')},ensure_ascii=False));return 1
 
+def finalize_generated(root, data_dir):
+    return finalize(argparse.Namespace(run=str(root),data_dir=str(data_dir),review_note=None))
+
+
 def finalize(args):
     if getattr(args,'expected_hkl',None) or getattr(args,'cif',None):
         if not (args.expected_hkl and args.cif):
@@ -181,13 +196,14 @@ def finalize(args):
         if inspect(args.run,args.cif,args.expected_hkl)['next']!='reuse_verified_report':
             raise ValueError('This specimen has no verified official report to export.')
     root=Path(args.run);record=json.loads((root/'result.json').read_text(encoding='utf-8'));delivery=root/'delivery'
-    if record['status']!='awaiting_visual_review':raise ValueError('Only a complete awaiting-review run can be finalized')
+    generated=record['status']=='ready_to_package'
+    if not generated and record['status']!='awaiting_visual_review':raise ValueError('Only an intact delivery ready for packaging can be finalized')
     automatic=getattr(args,'automatic_qa',None)
     if automatic:
         q=json.loads(Path(automatic).read_text('utf-8-sig'))
         if q.get('status')!='automatic_checks_passed' or q.get('visual_review_performed') is not False:raise ValueError('Automatic QA must pass without claiming actual visual inspection')
         if q.get('delivery_hashes')!=record['delivery_seal'] or q.get('render_manifest_sha256')!=sha(root/'qa/render_manifest.json'):raise ValueError('Automatic QA belongs to different artifacts')
-    elif not args.reviewed_zh or not args.reviewed_en or not args.reviewed_official or not args.review_note:
+    elif not generated and (not args.reviewed_zh or not args.reviewed_en or not args.reviewed_official or not args.review_note):
         raise ValueError('Both rendered languages and official report need actual review and a recorded note')
     for name,digest in record['delivery_seal'].items():
         if sha(delivery/name)!=digest:raise ValueError('Delivery changed since validation/render: '+name)
@@ -197,9 +213,10 @@ def finalize(args):
         if sha(path)!=record['inputs'][ext]:raise ValueError('Source changed since run: '+path)
     from delivery_contract import require
     record['completion']=require(root,record.get('stem','model'))
-    audit={'reviewed_at':utc_now(),'review_note':args.review_note,'languages':['zh','en'],'official_report_reviewed':not bool(automatic),'pages':record['report_pages'],'delivery_hashes':record['delivery_seal'],'review_mode':'automated_rules' if automatic else 'actual_visual_review','visual_review_performed':not bool(automatic)}
-    if automatic:audit.update(automated_qa_path=str(automatic),automated_qa_sha256=sha(automatic))
-    write_json(root/('automatic_review.json' if automatic else 'visual_review.json'),audit)
+    if not generated:
+        audit={'reviewed_at':utc_now(),'review_note':args.review_note,'languages':['zh','en'],'official_report_reviewed':not bool(automatic),'pages':record['report_pages'],'delivery_hashes':record['delivery_seal'],'review_mode':'automated_rules' if automatic else 'actual_visual_review','visual_review_performed':not bool(automatic)}
+        if automatic:audit.update(automated_qa_path=str(automatic),automated_qa_sha256=sha(automatic))
+        write_json(root/('automatic_review.json' if automatic else 'visual_review.json'),audit)
     write_json(delivery/'SHA256SUMS.json',record['delivery_seal'])
     archive=root/'structure_and_reports.zip'
     with zipfile.ZipFile(archive,'x',zipfile.ZIP_DEFLATED) as z:
@@ -229,7 +246,8 @@ if __name__=='__main__':
     for k in ['input','output','notes','platon','pdftoppm']:p.add_argument('--'+k,required=True)
     p.add_argument('--data-dir',help='Original specimen directory; customer copies go into its Cairystal folder')
     p.add_argument('--shelxl',help='Native refinement executable when a direct delivery input still needs assembly')
-    p.add_argument('--stem',default='model');p.add_argument('--renderer',choices=['word','libreoffice'],required=True);p.add_argument('--soffice')
+    p.add_argument('--stem',default='model');p.add_argument('--renderer',choices=['word','libreoffice'],help='Accepted for compatibility');p.add_argument('--soffice')
+    p.add_argument('--no-sample-metadata',action='store_false',dest='use_sample_metadata',help='Read only the supplied native candidate, without sample sidecars')
     p.add_argument('--powershell',help='Approved host PowerShell executable for Word COM; never changes execution policy')
     p.add_argument('--authorize-iucr-upload',action='store_true');p.add_argument('--official-cache');p.add_argument('--timeout',type=float,default=180)
     p.add_argument('--include-viewer',action='store_true',help='Also generate the optional interactive structure page')

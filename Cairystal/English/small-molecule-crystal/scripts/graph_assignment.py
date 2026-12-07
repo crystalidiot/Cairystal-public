@@ -9,8 +9,11 @@ LIGHT={'C','N','O'}
 
 def enumerate_assignments(graph,atoms,neighbors,distances,max_classes=6,max_nodes=200000):
     byid,adj=parse_graph(graph);current={a['label'].upper():dict(a,element=a['element'][0].upper()+a['element'][1:].lower()) for a in atoms}
-    if len(current)!=len(atoms) or len(byid)!=len(atoms):
-        return {'status':'needs_review','reason':'Graph/current heavy-atom counts differ or duplicate labels; missing sites/solvents are not invented.','candidates':[]}
+    if len(current)!=len(atoms):
+        duplicates=sorted(label for label,n in Counter(a['label'].upper() for a in atoms).items() if n>1)
+        return {'status':'needs_review','reason':'Duplicate model atom labels: '+', '.join(duplicates),'candidates':[]}
+    if len(byid)!=len(atoms):
+        return {'status':'needs_review','reason':f'Graph/current heavy-atom counts differ: supplied graph {len(byid)}, current model {len(atoms)}. Inspect missing or additional sites and asymmetric-unit contents.','candidates':[]}
     if any(c in graph.get('smiles','') for c in ('@','/','\\')) or any(k in graph for k in ('stereochemistry','stereo')) or any(any(k in a for k in ('stereo','chirality','chiral_tag')) for a in byid.values()):
         return {'status':'needs_review','reason':'Explicit stereochemistry needs a dedicated check; unsupported by this matcher.','candidates':[]}
     roles={}
@@ -131,7 +134,14 @@ def geometry(path,graph):
 
 def propose(model,graph,max_classes=6):
     atoms,near,distances,evidence=geometry(model,graph)
-    result=enumerate_assignments(graph,atoms,near,distances,max_classes=max_classes)
+    from graph_components import two_formula_units
+    expanded=two_formula_units(graph,atoms,near,LIGHT)
+    result=enumerate_assignments(expanded or graph,atoms,near,distances,max_classes=max_classes)
+    if expanded is not None:
+        result['composition_trial']={'copies':2,'input_sites':len(graph['atoms']),'observed_sites':len(atoms),
+            'basis':'Twice the observed component pattern including degrees and fixed heavy elements; subject to full adjacency match and native refinement.'}
+        if result['status']=='candidates_ready':
+            result['effective_graph']=expanded
     result['geometry']=evidence;result['neighbors']={k:sorted(v) for k,v in near.items()}
     return result
 
@@ -174,6 +184,12 @@ def run_pipeline(root,state,a):
     try:
         proposal=cp.timed(root,state,name+'_enumerate',lambda:propose(model,graph,a.max_candidates),{'model':str(model),'graph':str(graphpath),'max_classes':a.max_candidates})
         write_json(folder/'proposal.json',proposal);result['proposal_status']=proposal['status']
+        if 'composition_trial' in proposal:
+            result['composition_trial']=proposal['composition_trial']
+        if 'effective_graph' in proposal:
+            graph=proposal['effective_graph']
+            write_json(folder/'effective_graph.json',graph)
+            result['effective_graph_sha256']=sha(folder/'effective_graph.json')
         if proposal['status']!='candidates_ready':result.update(status='needs_review',reason=proposal.get('reason'));return result
         expected_h,_=hydrogen_scope(graph)
         probe_competitors = len(proposal['candidates']) > 1

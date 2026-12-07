@@ -1,58 +1,74 @@
 {
-  "date": "2026-12-06",
-  "release": "0.3.14-preview",
-  "engine": "single_workflow_20261206_01",
+  "date": "2026-12-07",
+  "release": "0.3.15-preview",
+  "engine": "table_reports_20261207_01",
   "distribution_tests": {
     "Chinese": {
       "success": true,
-      "tests": 1483,
+      "tests": 1504,
       "suites": [
         {
-          "modules": 105,
-          "tests": 1460,
+          "modules": 109,
+          "tests": 1481,
           "passed": true,
-          "seconds": 176.84,
+          "seconds": 172.34,
           "failures": []
         },
         {
           "modules": 1,
           "tests": 23,
           "passed": true,
-          "seconds": 2.52,
+          "seconds": 2.46,
           "failures": []
         }
       ]
     },
     "English": {
       "success": true,
-      "tests": 1483,
+      "tests": 1504,
       "suites": [
         {
-          "modules": 105,
-          "tests": 1460,
+          "modules": 109,
+          "tests": 1481,
           "passed": true,
-          "seconds": 176.84,
+          "seconds": 172.41,
           "failures": []
         },
         {
           "modules": 1,
           "tests": 23,
           "passed": true,
-          "seconds": 2.52,
+          "seconds": 2.37,
           "failures": []
         }
       ]
     }
   },
-  "raw_to_local_refinement_cases": 1,
-  "local_validation": true,
-  "new_iucr_submissions": 0,
-  "new_word_reports": 0,
-  "local_alerts": {
-    "A": 3,
-    "B": 0,
-    "C": 6,
-    "G": 19
+  "report_export": {
+    "scope": "cold CLI start through writing both DOCX files from existing CIF",
+    "measurements": [
+      {
+        "cold_seconds": [
+          1.284,
+          1.343,
+          1.357
+        ],
+        "median_seconds": 1.343,
+        "tables": 7
+      },
+      {
+        "cold_seconds": [
+          1.329,
+          1.393,
+          1.356
+        ],
+        "median_seconds": 1.356,
+        "tables": 6
+      }
+    ]
   },
+  "delivery_replays": 1,
+  "official_pdf_receipt_reused": true,
+  "new_iucr_submissions": 0,
   "measured_correctness": null
 }

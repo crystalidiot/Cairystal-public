@@ -251,11 +251,8 @@ def start(a):
     from p4p_metadata import input_conflicts
     m['metadata_conflicts']=input_conflicts(m['metadata'],a.elements,checked_specimen)
     save(root,m)
-    supplied_t=m['specimen'].get('cif_fields',{}).get('_diffrn_ambient_temperature')
-    if supplied_t is not None:
-        supplied_t=float(supplied_t)
-        if 'temperature_K' in m['metadata'] and abs(supplied_t-m['metadata']['temperature_K'])>.51:raise ValueError('User/P4P temperature conflict; consolidate this new conflict with any other blocking questions')
-        m['metadata']['temperature_K']=supplied_t
+    from sample_metadata import initial_temperature
+    initial_temperature(m['metadata'],m['specimen'],getattr(a,'sample_metadata_directory',None),m['working_hkl'])
     # Reuse only an in-process intake result bound to both independently copied inputs.
     intake = getattr(a, 'checked_laue', None)
     if intake and all(intake[k] == m['inputs'][k]['sha256'] for k in ('p4p','hkl')) and intake['screen']['hkl_sha256'] == intake['hkl']:
@@ -357,7 +354,7 @@ def prepare(a):
         if meta.get(key) is not None:fields[tag]=meta[key]
     specimen=m['specimen']
     for k,v in specimen.get('cif_fields',{}).items():fields[k]=v
-    if 'temperature_K' in meta:fields.update(_diffrn_ambient_temperature=meta['temperature_K'])
+    if 'temperature_K' in meta:fields.update(_diffrn_ambient_temperature=meta.get('temperature_token',meta['temperature_K']))
     if 'absorption_log' in m['inputs']:
         log=Path(m['inputs']['absorption_log']['copy']).read_text(encoding='latin1')
         match=re.search(r'Estimated minimum and maximum transmission:\s*([.\d]+)\s+([.\d]+)',log)
@@ -368,7 +365,7 @@ def prepare(a):
     meta_path=root/'raw_experiment.cif';doc.write_file(str(meta_path));evidence=root/'metadata_pairing.json';write_json(evidence,{'source':'Explicit original files copied at session start','inputs':m['inputs'],'cell_measurement':'P4P SAINGL theta values, distinct from refinement reflection range','specimen':specimen})
     merged=root/(a.name+'_metadata.cif');merge(meta_path,out/'model.cif',merged,evidence);shutil.copy2(merged,out/'model.cif')
     doc=gemmi.cif.read_file(str(out/'model.cif'));b=doc.sole_block();before=snapshot(doc);annotations={}
-    if 'temperature_K' in meta:annotations.update(_diffrn_ambient_temperature=str(meta['temperature_K']))
+    if 'temperature_K' in meta:annotations.update(_diffrn_ambient_temperature=str(fields['_diffrn_ambient_temperature']))
     elif not any(r[0].upper()=='TEMP' for r in records((out/'model.res').read_text('latin1'))):
         annotations['_diffrn_ambient_temperature']='?'
     annotations['_atom_sites_solution_primary']='dual' if m.get('solution_program') in {'SHELXT','SHELXD'} else '?'

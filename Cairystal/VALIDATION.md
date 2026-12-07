@@ -1,7 +1,7 @@
 # 验证 / Validation
 
-2026-12-06 · 0.3.14-preview
+2026-12-07 · 0.3.15-preview
 
-中文、英文各通过 1483 项软件测试。另用一组既有实验反射从头运行标准流程，实际完成 SHELXL 精修、Assemble 重读和本地 PLATON 验证。本地保留 3A、0B。本次官网上传与 Word 生成均为 0。
+中文、英文各通过 1504 项软件测试。从两份已有 CIF 分别三次独立启动导表命令，到两份 Word 写完为止，中位耗时分别为 1.343 秒和 1.356 秒。一次交付复测复用了与最终 CIF 匹配的官网 PDF，生成了中英文 Word。
 
-Each language passed 1483 software checks. One existing measured-reflection dataset ran from raw input through native refinement, saved assembly and local validation. Three A and zero B alerts remain. No new official submissions or Word reports in this release test.
+Each language passed 1504 software checks. Across three cold exports for each of two existing CIFs, median time to write both Word documents was 1.343 s and 1.356 s respectively. One delivery replay reused a matching official PDF and generated both Word documents.

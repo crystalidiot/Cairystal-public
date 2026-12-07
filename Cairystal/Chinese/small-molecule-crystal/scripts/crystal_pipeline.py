@@ -75,6 +75,7 @@ def start(a):
         from crystal_session import start as native_start
         inputs={k:v['path'] for k,v in intake['inputs'].items()}
         args=SimpleNamespace(**{k:inputs.get(k) for k in ['hkl','p4p','integration_log','absorption_log','specimen']},output=str(root/'session'),elements=intake['elements'],shelxt=tools['shelxt'],shelxl=tools['shelxl'],prior_conversation_exposure=a.prior_conversation_exposure,detail=False,solver_fallback=getattr(a,'solver_fallback',None),shelxd=tools.get('shelxd'),expected_hashes={k:v['sha256'] for k,v in intake['inputs'].items()})
+        args.sample_metadata_directory=None if getattr(a,'no_sample_metadata',False) else a.data_dir
         if 'laue_screen' in intake['metadata']:
             args.checked_laue = dict(p4p=intake['inputs']['p4p']['sha256'], hkl=intake['inputs']['hkl']['sha256'],
                                      screen=intake['metadata']['laue_screen'], seed=intake['laue_seed'])
@@ -109,9 +110,7 @@ def match(root,state,a):
     run_pipeline(root,state,a)
 
 def autofinish(root,state,a):
-    import pdfplumber  # Fail before native/network work when the optional QA dependency is unavailable.
     from scientific_report_rules import review_current
-    from report_autoqa import run as automated_qa
     checked(root,state);folder=root/(identifier(a.name)+'_rules');folder.mkdir(exist_ok=False)
     evidence,path=timed(root,state,'scientific_rules',lambda:review_current(root,state,a.source,folder,execution_mode=getattr(a,'execution_mode','standard')),{'source':a.source})
     state['rule_review']={'status':evidence['status'],'record':str(folder/'scientific_rules.json'),'findings':evidence['findings']}
@@ -128,8 +127,20 @@ def autofinish(root,state,a):
     complete_report_qa(root,state,a)
 
 def complete_report_qa(root,state,a):
-    from report_autoqa import run as automated_qa
+    if state['status']=='ready_to_package':
+        from deliver_ready import complete_artifacts
+        folder=Path(state['finish_root'])
+        target=state.get('data_directory') or str(Path(state['intake']['inputs']['hkl']['path']).parent)
+        result=timed(root,state,'seal_delivery',lambda:complete_artifacts(folder,read(folder/'state.json'),target),{'data_dir':target})
+        if result['status']!='delivery_complete_needs_scientific_review':
+            raise ValueError('Generated reports could not be exported: '+result['status'])
+        for key in ('working_delivery','customer_delivery','customer_notice','zip','delivery','word_review'):
+            state[key]=result[key]
+        state.update(status='complete',finished_at=utc_now(),original_inputs_unchanged=True,skill_unchanged=True,baseline_seconds=getattr(a,'baseline_seconds',None))
+        save(root,state)
+        return
     if state['status']!='awaiting_visual_review':return
+    from report_autoqa import run as automated_qa
     dr=Path(state['finish_root'])/'delivery_run';qa_path=dr/'automatic_qa.json'
     qa=timed(root,state,'automated_report_qa',lambda:automated_qa(dr,qa_path),{'delivery':str(dr)})
     state['automatic_report_qa']={'status':qa['status'],'record':str(qa_path),'flagged_pages':{lang:[p['number'] for p in v['pages'] if p['issues']] for lang,v in qa['documents'].items()},'findings':qa['findings'],'scientific_findings':qa.get('scientific_findings',[]),'scientific_review_required':qa.get('scientific_review_required',False)}
@@ -164,8 +175,8 @@ def finish(root,state,a):
     profile=read(root/'runtime_profile.json')
     zh,en=solution_notes(root/'session')
     if review.get('review_mode')=='bounded_automatic_rules':
-        zh+=' 科学说明由限定范围的规则生成，报告排版使用自动检测；不声明已人工逐页查看。'
-        en+=' Scientific statements use bounded rules and report layout uses automatic checks; no manual page-by-page inspection is claimed.'
+        zh+=' 科学说明由限定范围的规则生成。'
+        en+=' Scientific statements use bounded rules.'
     if state['prior_conversation_exposure']:
         zh+=' 存在先前聊天信息，不属于完全未知样品盲测。';en+=' Prior conversational exposure prevents describing this as a fully naive blind test.'
     config={'collect_reports_with_alerts':True,'candidate':str(root/'session'/args.name),'stem':'model',**tools,'renderer':profile['renderer'],'timeout':a.timeout,'max_weight_updates':a.max_weight_updates,'execution_mode':getattr(a,'execution_mode','standard'),
@@ -175,6 +186,7 @@ def finish(root,state,a):
     raw_hkl=state.get('intake',{}).get('inputs',{}).get('hkl',{}).get('path')
     data_dir=state.get('data_directory') or (str(Path(raw_hkl).parent) if raw_hkl else None)
     if data_dir:config['data_dir']=data_dir
+    config['use_sample_metadata']=not getattr(a,'no_sample_metadata',False)
     # Scientific additions are copied without inferred translation.
     if getattr(a,'ab_policy',None):
         from ab_auto import load_policy
@@ -199,7 +211,7 @@ def finish(root,state,a):
     result=timed(root,state,'finish_'+name,invoke,{'config':str(config_path),'deliver':a.deliver,'upload_authorized':a.authorize_iucr_upload})
     state.update(status=result['status'],finish_root=str(root/name),metrics=result.get('metrics'),official_counts=result.get('official_counts'),local_counts=result.get('local_counts'),AB_alerts=result.get('AB_alerts') or result.get('pending_alert_review'),automatic_AB=result.get('automatic_AB'))
     if (root/name/'decision_packet.json').exists():shutil.copy2(root/name/'decision_packet.json',root/'decision_packet.json')
-    if result.get('render_manifest'):state['render_manifest']=result['render_manifest'];state['official_pages_manifest']=result['official_pages_manifest']
+    if result.get('official_pages_manifest'):state['official_pages_manifest']=result['official_pages_manifest']
     if result.get('delivery'):state.update(delivery=result['delivery'],completion=result.get('completion'),structure_viewer=result.get('structure_viewer'))
     save(root,state)
 
@@ -305,6 +317,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='cmd',required=True)
     s=sub.add_parser('profile');s.add_argument('--software-dir',required=True);s.add_argument('--renderer',choices=['word','libreoffice'],required=True);s.add_argument('--pdftoppm',required=True);s.add_argument('--powershell');s.add_argument('--soffice');s.add_argument('--module-dir',action='append',default=[]);s.add_argument('--output',required=True)
     s=sub.add_parser('start')
+    s.add_argument('--no-sample-metadata',action='store_true')
     for k in ['data-dir','profile','output']:s.add_argument('--'+k,required=True)
     s.add_argument('--elements',nargs='+',required=True);s.add_argument('--stem');s.add_argument('--specimen');s.add_argument('--solver-fallback');s.add_argument('--prior-conversation-exposure',action='store_true')
     s=sub.add_parser('step')
@@ -313,10 +326,12 @@ def main():
     for k in ['run','source','graph']:s.add_argument('--'+k,required=True)
     s.add_argument('--name',default='02_graph');s.add_argument('--max-candidates',type=int,default=6);s.add_argument('--add-hydrogens',action='store_true');s.add_argument('--donor-basis',default='')
     s=sub.add_parser('finish')
+    s.add_argument('--no-sample-metadata',action='store_true')
     for k in ['run','source','review']:s.add_argument('--'+k,required=True)
     s.add_argument('--name',default='finish_01');s.add_argument('--deliver',action='store_true',default=True);s.add_argument('--local-only',dest='deliver',action='store_false');s.add_argument('--authorize-iucr-upload',action='store_true');s.add_argument('--timeout',type=float,default=180);s.add_argument('--max-weight-updates',type=int,default=4);s.add_argument('--include-viewer',action='store_true')
     s.add_argument('--ab-policy');s.add_argument('--execution-mode',choices=['standard'],help=argparse.SUPPRESS,default='standard')
     s=sub.add_parser('autofinish')
+    s.add_argument('--no-sample-metadata',action='store_true')
     for k in ['run','source']:s.add_argument('--'+k,required=True)
     s.add_argument('--name',default='finish_01');s.add_argument('--deliver',action='store_true',default=True);s.add_argument('--local-only',dest='deliver',action='store_false');s.add_argument('--authorize-iucr-upload',action='store_true');s.add_argument('--timeout',type=float,default=180);s.add_argument('--max-weight-updates',type=int,default=4);s.add_argument('--include-viewer',action='store_true');s.add_argument('--baseline-seconds',type=float)
     s.add_argument('--ab-policy');s.add_argument('--execution-mode',choices=['standard'],help=argparse.SUPPRESS,default='standard')

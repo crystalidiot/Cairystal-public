@@ -99,7 +99,7 @@ def create(config,output,execution_mode=None):
     from execution_mode import mode
     mode(cfg.get('execution_mode', 'standard'))
     if execution_mode is not None:cfg['execution_mode']=mode(execution_mode)
-    allowed={'schema','case_id','data_dir','profile','elements','stem','specimen','graph','donor_basis','deliver','authorize_iucr_upload','prior_conversation_exposure','max_candidates','max_weight_updates','timeout','intake_state','ab_policy','solver_fallback','execution_mode','include_viewer'}
+    allowed={'schema','case_id','data_dir','profile','elements','stem','specimen','graph','smiles','smiles_file','donor_basis','deliver','authorize_iucr_upload','prior_conversation_exposure','max_candidates','max_weight_updates','timeout','intake_state','ab_policy','solver_fallback','execution_mode','include_viewer','use_sample_metadata'}
     from execution_mode import options
     cfg=options(cfg)
     if set(cfg)-allowed:raise ValueError('Unknown config keys: '+str(sorted(set(cfg)-allowed)))
@@ -110,7 +110,7 @@ def create(config,output,execution_mode=None):
     if not isinstance(cfg['elements'],list) or not cfg['elements']:raise ValueError('Explicit element list is required')
     if cfg.get('donor_basis') is not None and not isinstance(cfg['donor_basis'],str):
         raise ValueError('The H/protonation basis must be text')
-    for k in ['deliver','authorize_iucr_upload','prior_conversation_exposure','include_viewer']:
+    for k in ['deliver','authorize_iucr_upload','prior_conversation_exposure','include_viewer','use_sample_metadata']:
         if k in cfg and not isinstance(cfg[k],bool):raise ValueError(k+' must be a boolean')
     for k,default,lo,hi in [('max_candidates',6,1,6),('max_weight_updates',4,0,6)]:
         value=cfg.get(k,default)
@@ -119,12 +119,16 @@ def create(config,output,execution_mode=None):
     timeout=cfg.get('timeout',180)
     if isinstance(timeout,bool) or not isinstance(timeout,(int,float)) or not 1<=timeout<=3600:raise ValueError('timeout must be 1..3600 seconds per supported native/network operation')
     cfg['timeout']=timeout
-    for k in ['data_dir','profile','specimen','graph','intake_state','ab_policy','solver_fallback']:
+    if sum(bool(cfg.get(k)) for k in ('graph','smiles','smiles_file'))>1:
+        raise ValueError('Specify one expected structure: graph, smiles, or smiles_file.')
+    for k in ['data_dir','profile','specimen','graph','smiles_file','intake_state','ab_policy','solver_fallback']:
         if cfg.get(k):
             p=Path(cfg[k]);cfg[k]=str(unlinked(p if p.is_absolute() else config.parent/p))
     if cfg.get('ab_policy'):
         from ab_auto import load_policy
         load_policy(cfg['ab_policy'])
+    text_prior=cfg.get('smiles')
+    origin='job.smiles'
     receipts = []
     if cfg.get('intake_state'):
         intake=read(cfg['intake_state']);data=intake.get('data',{})
@@ -132,6 +136,15 @@ def create(config,output,execution_mode=None):
         if unlinked(data.get('data_dir',''))!=Path(cfg['data_dir']) or data.get('elements')!=cfg['elements']:
             raise ValueError('Saved intake belongs to a different input directory or element scope')
         if data.get('metadata_ledger'):receipts.append(data['metadata_ledger'])
+        if not any(cfg.get(k) for k in ('graph','smiles','smiles_file')) and data.get('smiles'):
+            text_prior=data['smiles']
+            origin='intake_state.data.smiles'
+    if text_prior is not None and not isinstance(text_prior,str):
+        raise ValueError('Expected SMILES text')
+    if cfg.get('smiles_file'):
+        prior_file=regular(unlinked(cfg['smiles_file']))
+        if prior_file.suffix.lower() not in ('.smi','.smiles') or prior_file.stat().st_size>65536:
+            raise ValueError('Supply one small .smi or .smiles text file')
     if cfg.get('specimen'):
         receipt=read(cfg['specimen']).get('metadata_ledger')
         if receipt and receipt not in receipts:receipts.append(receipt)
@@ -182,6 +195,21 @@ def create(config,output,execution_mode=None):
             state['source_hkl']={'path':str(paths['hkl']),'sha256':sha(paths['hkl'])}
     for role in ['profile','specimen','graph','intake_state','ab_policy','solver_fallback']:
         if cfg.get(role):cfg[role]=capture(root,state,cfg[role],role)
+    if cfg.get('smiles_file'):
+        cfg['smiles_file']=capture(root,state,cfg['smiles_file'],'smiles_file')
+        origin='job.smiles_file'
+        try:
+            text_prior=Path(cfg['smiles_file']).read_text('utf-8-sig')
+        except UnicodeDecodeError:
+            state['supplied_structure']={'source':origin,'status':'needs_review','reason':'Expected a UTF-8 SMILES text file.'}
+    elif origin=='intake_state.data.smiles':
+        if read(cfg['intake_state'])['data'].get('smiles')!=text_prior:
+            raise ValueError('Intake SMILES changed during snapshot')
+    elif text_prior and read(state['bindings']['config']['copy']).get('smiles')!=text_prior:
+        raise ValueError('Job SMILES changed during snapshot')
+    if text_prior:
+        from supplied_structure import attach
+        attach(root,state,cfg,text_prior,origin,capture,write_json)
     cfg.setdefault('deliver',True);cfg.setdefault('authorize_iucr_upload',False);cfg.setdefault('prior_conversation_exposure',False)
     state['options']=cfg;save(root,state);return root,state
 
@@ -303,12 +331,14 @@ def arguments(root,state,action,source=None):
         for k in ['stem','specimen','solver_fallback']:
             if cfg.get(k):cmd+=['--'+k.replace('_','-'),cfg[k]]
         if cfg['prior_conversation_exposure']:cmd+=['--prior-conversation-exposure']
+        if not cfg.get('use_sample_metadata',True):cmd+=['--no-sample-metadata']
     elif action=='match':
         cmd+=['match','--run',str(root/'pipeline'),'--source',source,'--graph',cfg['graph'],'--name','auto_graph','--max-candidates',str(cfg['max_candidates']),'--add-hydrogens']
         if cfg.get('donor_basis'):cmd+=['--donor-basis',cfg['donor_basis']]
     elif action=='finish':
         cmd+=['autofinish','--run',str(root/'pipeline'),'--source',source,'--name','auto_finish','--max-weight-updates',str(cfg['max_weight_updates']),'--timeout',str(cfg['timeout'])]
         if cfg.get('include_viewer'):cmd+=['--include-viewer']
+        if not cfg.get('use_sample_metadata',True):cmd+=['--no-sample-metadata']
         if cfg.get('ab_policy'):cmd+=['--ab-policy',cfg['ab_policy']]
         if not cfg['deliver']:cmd+=['--local-only']
         if cfg['deliver'] and cfg['authorize_iucr_upload']:
@@ -377,7 +407,10 @@ def drive(root,state,runner=default_runner):
         selected=next(c for c in candidates if c['stage']==source)
         if selected.get('initial_review',{}).get('status')=='review_unavailable':
             return stop(root,state,'initial_model_review_unavailable','Post-solution screening failed; inspect the recorded diagnostic rather than treating it as checked.',ps)
-        if not cfg.get('graph'):return stop(root,state,'chemical_graph_required','No complete graph supplied. Continue current-model chemistry review; choose graph-based tools when applicable or the native stage/complete route for clusters, coordination, disorder or unknown chemistry. Do not ask the user to invent a graph.',ps)
+        if not cfg.get('graph'):
+            prior=state.get('supplied_structure',{})
+            reason=prior.get('reason') or 'No complete graph supplied.'
+            return stop(root,state,'chemical_graph_required',reason+' Continue current-model chemistry review; choose graph-based tools when applicable or the native stage/complete route for clusters, coordination, disorder or unknown chemistry. Do not ask the user to invent a graph.',ps)
         if not isinstance(cfg.get('donor_basis'),str) or not cfg['donor_basis'].strip():
             from hydrogen_plan import hydrogen_scope
             try:
@@ -392,7 +425,7 @@ def drive(root,state,runner=default_runner):
     graph=ps.get('graph_matching',{})
     finish_source=graph.get('finish_stage') or graph.get('hydrogen_stage')
     if graph.get('status')!='ready_for_model_review' or not finish_source:
-        return stop(root,state,'scientific_decision','Graph matching/H construction is ambiguous, incomplete or unsupported.',ps)
+        return stop(root,state,'scientific_decision',graph.get('reason') or 'Graph matching/H construction is ambiguous, incomplete or unsupported.',ps)
     if 'finish' not in state['completed_actions']:
         result=execute(root,state,'finish',runner,identifier(finish_source))
         if result:return result

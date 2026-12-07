@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "release_id": "single_workflow_20261206_01",
-  "previous_release": "compact_sop_20261205_01",
-  "tools": 70,
-  "status": "local_preview",
+  "release_id": "table_reports_20261207_01",
+  "previous_release": "supplied_structure_20261207_01",
+  "tools": 71,
+  "status": "public_academic_preview",
   "default_skill_route": "autorun",
   "standard_mode_preserved": true,
   "scientific_acceptance": "not_automatic",
   "changes": [
-    "Use one standard workflow for all new tasks; remove the fast entry and provisional refinement policy.",
-    "Include the verified SADABS absorption metadata punctuation fix."
+    "Generate captioned tables only from the shared final CIF, including listed hydrogen geometry, occupancies and uncertainties.",
+    "Offer report-tables for independent offline DOCX export. Reuse numerical table XML across languages; skip ellipsoid-image extraction for Word."
   ],
   "available_modes": [
     "standard"
@@ -17,9 +17,9 @@
   "version_source": "release_info.json",
   "workflow_source": "assets/console/workflow-data.json",
   "verification": {
-    "date": "2026-12-06",
-    "scope": "Single-workflow regression and packaging checks. See the release validation record."
+    "date": "2026-12-07",
+    "scope": "Local regression; see maintenance validation report."
   },
-  "distribution_version": "0.3.14-preview",
+  "distribution_version": "0.3.15-preview",
   "distribution_note": "Public academic preview; code and instructions only, no specimen data."
 }

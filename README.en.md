@@ -6,23 +6,23 @@ Cairystal provides small-molecule crystal solving, refinement, checkCIF and bili
 
 <!-- cairystal:release:start -->
 
-**Version: 0.3.14-preview (2026-12-06).**
+**Version: 0.3.15-preview (2026-12-07).**
 
 ## Latest update
 
-Use the standard workflow for new jobs. Remove the fast command, its toolbox entry and relaxed provisional convergence rules. Existing jobs can continue with their pinned release. Include validated assembly and reopen checks, SHELXL input and CIF pairing fixes, and punctuation handling for SADABS absorption metadata.
+Export editable Chinese and English Word tables directly from the final CIF with report-tables. Routine delivery uses the same exporter. This release also improves cell-measurement metadata and temperature provenance, matching of supplied connectivity, and comparison of extinction refinements.
 
 [Complete changelog](CHANGELOG.md)
 
 <!-- cairystal:release:end -->
 
-[See all changes and verification from 0.3.13 to 0.3.14](docs/releases/0.3.14-preview.md)
+[See all changes and verification from 0.3.14 to 0.3.15](docs/releases/0.3.15-preview.md)
 
 This public source repository uses [Noncommercial Academic Use License 1.1](LICENSE). It is not a permissive open-source licence. Platform, statutory and third-party exceptions remain applicable.
 
 ## Download and setup
 
-- [Complete package](downloads/Cairystal-0.3.14-preview-public-academic.zip) · [Release](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.14-preview)
+- [Complete package](downloads/Cairystal-0.3.15-preview-public-academic.zip) · [Release](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.15-preview)
 - [Chinese import ZIP](downloads/Cairystal-zh-CN.skill.zip) · [English import ZIP](downloads/Cairystal-en.skill.zip)
 - [Installation](Cairystal/INSTALL.md) · [Handoff](Cairystal/HANDOFF.en.md) · [Host requirements](Cairystal/跨平台使用.md) · [SHA256](downloads/SHA256.json)
 
@@ -32,9 +32,9 @@ For a clone, enter the Cairystal folder to verify package integrity. Choose the 
 
 ## Use
 
-From the selected skill directory run `python -B cairystal.py version`, `workflow` or `list`. All 70 tools remain available. Chemistry and current diffraction evidence take priority; low R or zero A/B alerts does not establish correctness. Reuse prior QA records for unchanged same-job artifacts instead of repeating generation and inspection. Official reports must match the final CIF.
+From the selected skill directory run `python -B cairystal.py version`, `workflow` or `list`. All 71 tools remain available. Chemistry and current diffraction evidence take priority; low R or zero A/B alerts does not establish correctness. Reuse prior QA records for unchanged same-job artifacts instead of repeating generation and inspection. Official reports must match the final CIF.
 
-This release consolidates the cairystal.py entry, authoritative release_info.json version and shared mainline/tool map. Start new jobs with autorun. All 70 tools and scientific checks remain available; the previous release is retained. Regression counts are not crystal counts or accuracy estimates. WorkBuddy and Feishu end-to-end execution remains unverified. See [validation](Cairystal/VALIDATION.md) and the [distribution review](docs/PUBLIC_REVIEW.md).
+This release consolidates the cairystal.py entry, authoritative release_info.json version and shared mainline/tool map. Start new jobs with autorun. All 71 tools and scientific checks remain available; the previous release is retained. Regression counts are not crystal counts or accuracy estimates. WorkBuddy and Feishu end-to-end execution remains unverified. See [validation](Cairystal/VALIDATION.md) and the [distribution review](docs/PUBLIC_REVIEW.md).
 
 ## Licence and feedback
 

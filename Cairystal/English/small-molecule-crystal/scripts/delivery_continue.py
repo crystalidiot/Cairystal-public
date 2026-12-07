@@ -111,7 +111,7 @@ def run(args):
             powershell=tools.get('powershell'),soffice=tools.get('soffice'),timeout=args.timeout,
             authorize_iucr_upload=False,official_cache=str(official),local_cache=str(root/'local_validation'),
             metadata_source=None,pairing_evidence=None,data_dir=record['data_directory'],no_open_viewer=True,
-            render_cache=str(root/'qa'))
+            use_sample_metadata=False)  # Only the exact previously frozen and submitted CIF can use this receipt.
         return deliver(settings)
     finally:
         guard.unlink()

@@ -61,11 +61,16 @@ def run(a):
   metadata=step('carry_experiment_metadata',lambda:carry_metadata(before/'model.cif',root/'continued/model.cif',0));write_json(root/'metadata_carry_forward.json',metadata)
   rcfg={'candidate':str(root/'continued'),'stem':'model',**tools,'renderer':cfg['renderer'],'timeout':a.timeout,'max_weight_updates':a.max_weight_updates,'review':review,'collect_reports_with_alerts':True}
   rcfg['data_dir']=str(unlinked(getattr(a,'data_dir',None) or source))
+  rcfg['use_sample_metadata']=not getattr(a,'no_sample_metadata',False)
   write_json(root/'finish_config.json',rcfg)
   finished,where=step('finish_and_reports',lambda:finish(root/'finish_config.json',root/'finish',not a.local_only,a.authorize_iucr_upload))
   state.update(finish_status=finished['status'],finish_root=str(where),metrics=finished.get('metrics'),local_counts=finished.get('local_counts'),official_counts=finished.get('official_counts'),AB_alerts=finished.get('AB_alerts'))
   dr=where/'delivery_run'
-  if (dr/'delivery').is_dir():
+  if finished['status']=='ready_to_package':
+   from deliver_ready import complete_artifacts
+   delivered=step('package',lambda:complete_artifacts(where,finished,getattr(a,'data_dir',None) or str(source)))
+   state.update(status='artifacts_complete',completion=delivered['completion'],zip=delivered['zip']['path'],working_delivery=delivered['working_delivery'],delivery=delivered['delivery'],customer_delivery=delivered['customer_delivery'],customer_notice=delivered['customer_notice'],word_review=delivered['word_review'],structure_viewer=delivered.get('structure_viewer'))
+  elif finished['status'] in {'awaiting_visual_review','needs_report_review'} and (dr/'delivery').is_dir():
    from delivery_contract import require
    state['completion']=step('delivery_completeness',lambda:require(dr,'model'));state['delivery']=str(dr/'delivery');state['structure_viewer']=json.loads((dr/'result.json').read_text('utf-8')).get('structure_viewer')
    from report_autoqa import run as report_qa
@@ -91,6 +96,7 @@ def main():
  p=argparse.ArgumentParser(description=__doc__)
  for name in ['input','profile','review','output']:p.add_argument('--'+name,required=True)
  p.add_argument('--data-dir',help='Original specimen directory when --input is an intermediate candidate folder')
+ p.add_argument('--no-sample-metadata',action='store_true',help='Restrict this run to the explicitly prepared candidate inputs')
  p.add_argument('--stem',default='model');p.add_argument('--authorize-iucr-upload',action='store_true');p.add_argument('--local-only',action='store_true');p.add_argument('--timeout',type=float,default=180);p.add_argument('--max-weight-updates',type=int,default=4)
  a=p.parse_args();state=run(a);print(json.dumps(state,ensure_ascii=False));return exit_status(state,a.local_only)
 if __name__=='__main__':sys.exit(main())

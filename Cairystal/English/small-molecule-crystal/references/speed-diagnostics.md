@@ -7,7 +7,7 @@
 ## 先找瓶颈，再调整
 
 - **官网慢**：`official/submission.json` 区分 `form_get`、`submission_post_and_server` 与各次 PDF/FCF GET。POST 包含网络传输和服务端处理，不能宣称测得纯服务器耗时。冻结最终 CIF 后提交；下载失败使用 `recover-checkcif`，不重复 POST；只有严格匹配 CIF 哈希和验证选项的官网结果才可复用。
-- **报表慢**：`qa/render_manifest.json` 分开记录 Word/LibreOffice PDF 导出与两种语言逐页 PNG 生成；`automatic_qa.json` 记录复核总时间和两种语言分别耗时。保留每页、原分辨率和所有检查。
+- **旧版排版耗时（常规交付已跳过）**：`qa/render_manifest.json` 分开记录 Word/LibreOffice PDF 导出与两种语言逐页 PNG 生成；`automatic_qa.json` 记录复核总时间和两种语言分别耗时。保留每页、原分辨率和所有检查。
 - **精修慢**：查看收敛趋势、数据/参数规模与候选数量。继续使用本机 CPU/可用内存适配；若做核数对照，每组使用相同 INS/HKL、轮数、权重和限制，顺序运行并多次测量。线程浮点规约可能有末位差异，不能保证 RES 按字节一致。`-b` 是矩阵参数容量，不是 MB；不盲目加大。
 - **AI 等待多**：常规步骤用 `autorun` 连续运行；只对新科学歧义请求判断。先收集已有实验参数与可用二维式，避免无依据的重复尝试。不能仅因警告减少就自动认定模型正确。
 

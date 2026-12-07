@@ -16,4 +16,4 @@ Weight stopping retains the original 1% coefficient criterion. An additional con
 
 The first automatic AB pass defaults to two alternatives per recipe (`max_per_recipe`). Identical native operations are deduplicated. Unrun alternatives remain in `deferred` for evidence-based continuation; they are not failed or disproven. Adjust the job policy when further comparisons are warranted.
 
-The interactive viewer is optional: `include_viewer=true` in autorun, `deliver run --include-viewer`, or the standalone viewer tool. Final CIF, official IUCr PDF and both Word languages remain required. Apply new-report QA once, follow host first-document review requirements, and reuse unchanged files. Do not equate local compute timing with full delivery or invent token savings.
+The interactive viewer is optional: `include_viewer=true` in autorun, `deliver run --include-viewer`, or the standalone viewer tool. Final CIF, official IUCr PDF and both Word languages remain required. Generate both Word files from the frozen CIF and export them directly. Do not equate local compute timing with full delivery or invent token savings.

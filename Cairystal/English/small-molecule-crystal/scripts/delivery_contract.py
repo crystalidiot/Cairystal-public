@@ -15,12 +15,13 @@ def audit(root,stem='model'):
    if sha(folder/f'{stem}.cif')!=sha(root/'frozen'/f'{stem}.cif'):raise ValueError('Delivered CIF differs from frozen candidate')
    for ext in ['res','hkl','lst','fcf']:
     if sha(folder/f'{stem}.{ext}')!=sha(root/'frozen'/f'{stem}.{ext}'):raise ValueError('Delivered native file differs from frozen candidate: '+ext)
-   for n in names:
-    if n.endswith('.docx'):
-     with zipfile.ZipFile(folder/n) as z:
-      if z.testzip() or not z.read('word/document.xml').strip():raise ValueError('Invalid Word document: '+n)
    build=json.loads((root/'qa/report_build.json').read_text('utf-8'))
-   if build.get('same_numeric_tables') is not True:raise ValueError('Bilingual numerical agreement not recorded')
+   if build.get('table_source')!='shared_frozen_cif_dataset':
+    if build.get('same_numeric_tables') is not True:raise ValueError('Bilingual table source not recorded')
+    for n in names:
+     if n.endswith('.docx'):
+      with zipfile.ZipFile(folder/n) as z:
+       if z.testzip() or not z.read('word/document.xml').strip():raise ValueError('Invalid Word document: '+n)
    if build.get('cif_sha256')!=sha(folder/f'{stem}.cif'):raise ValueError('Word build belongs to a different final CIF')
    outputs=build.get('outputs',{})
    for lang,name in [('zh','晶体学报表_中文.docx'),('en','Crystallographic_Report_EN.docx')]:

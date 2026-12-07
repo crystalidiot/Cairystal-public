@@ -2,6 +2,30 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-07 · 0.3.15-preview
+
+新增 report-tables 命令，可从最终 CIF 一次导出中英文两份纯表格 Word。常规交付复用同一生成器。同步晶胞测量参数和温度来源，改进已知二维连接的匹配及消光修正对照。
+
+Export editable Chinese and English Word tables directly from the final CIF with report-tables. Routine delivery uses the same exporter. This release also improves cell-measurement metadata and temperature provenance, matching of supplied connectivity, and comparison of extinction refinements.
+
+## 2026-12-07 · 0.3.15-preview；本地更新，首次公开于此版本 / local update first published here
+
+将用户提供的 SMILES 接入新解的原子匹配，保留芳香连接。重复组分需核对完整连接关系。首轮精修前关联样品温度并保留标准不确定度。
+
+Use supplied SMILES to match a fresh model, preserving aromatic connectivity. Require full adjacency for repeated components. Bind sample temperature and its reported uncertainty before the first refinement.
+
+## 2026-12-07 · 0.3.15-preview；本地更新，首次公开于此版本 / local update first published here
+
+两版 Word 共用最终 CIF。官网提交前读回晶胞测量反射数和角度范围，覆盖直接交付入口。
+
+Use a shared final CIF for both Word documents. Read back the cell-measurement reflection count and theta limits before official submission, including direct delivery.
+
+## 2026-12-07 · 0.3.15-preview；本地更新，首次公开于此版本 / local update first published here
+
+官网提交前核对同一样品的实验字段。完整模型出现程序提示且强度分组支持时，试做消光修正对照。
+
+Check same-specimen experimental fields before submission. Compare an extinction refinement for a complete model when the native warning and intensity bins support it.
+
 ## 2026-12-06 · 0.3.14-preview
 
 新任务统一使用标准解析流程。移除快速模式命令、快速工具和临时模型放宽收敛的分支，旧任务可用固定旧版本继续。同步已验证的聚拢保存与重读、SHELXL 输入和 CIF 配对检查，以及 SADABS 吸收参数句末标点修复。

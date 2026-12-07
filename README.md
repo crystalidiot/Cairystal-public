@@ -6,23 +6,23 @@ Cairystal 为具备本地文件和程序执行能力的 AI 助手提供小分子
 
 <!-- cairystal:release:start -->
 
-**当前版本：0.3.14-preview（2026-12-06）。**
+**当前版本：0.3.15-preview（2026-12-07）。**
 
 ## 最新更新
 
-新任务统一使用标准解析流程。移除快速模式命令、快速工具和临时模型放宽收敛的分支，旧任务可用固定旧版本继续。同步已验证的聚拢保存与重读、SHELXL 输入和 CIF 配对检查，以及 SADABS 吸收参数句末标点修复。
+新增 report-tables 命令，可从最终 CIF 一次导出中英文两份纯表格 Word。常规交付复用同一生成器。同步晶胞测量参数和温度来源，改进已知二维连接的匹配及消光修正对照。
 
 [完整更新记录](CHANGELOG.md)
 
 <!-- cairystal:release:end -->
 
-[查看 0.3.13 → 0.3.14 的全部改动和实测范围](docs/releases/0.3.14-preview.md)
+[查看 0.3.14 → 0.3.15 的全部改动和实测范围](docs/releases/0.3.15-preview.md)
 
 本仓库公开提供完整 skill，采用[非商业学术使用许可 1.1](LICENSE)，不是允许自由商用、修改和再分发的开源许可证。平台和第三方许可例外仍适用。
 
 ## 下载与安装
 
-- [完整安装与分享包](downloads/Cairystal-0.3.14-preview-public-academic.zip) · [版本下载页](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.14-preview)
+- [完整安装与分享包](downloads/Cairystal-0.3.15-preview-public-academic.zip) · [版本下载页](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.15-preview)
 - [中文技能导入 ZIP](downloads/Cairystal-zh-CN.skill.zip) · [English import ZIP](downloads/Cairystal-en.skill.zip)
 - [安装指南](Cairystal/INSTALL.md) · [中文交接](Cairystal/交接说明.md) · [平台能力要求](Cairystal/跨平台使用.md) · [SHA256](downloads/SHA256.json)
 
@@ -40,9 +40,9 @@ python -B cairystal.py workflow
 python -B cairystal.py list
 ```
 
-70 个工具按证据调用。化学合理性和当前衍射证据优先，不能用低 R 或零 A/B 代替科学判断。新任务记录原始数据目录，报告续接可自动 QA 并发布客户文件夹。同任务产物未变时复用既有核查记录，避免重复生成和检查；官网报告须匹配最终 CIF。
+71 个工具按证据调用。化学合理性和当前衍射证据优先，不能用低 R 或零 A/B 代替科学判断。新任务记录原始数据目录，常规交付直接生成中英文表格并保存到客户文件夹。同任务产物未变时复用既有核查记录，避免重复生成和检查；官网报告须匹配最终 CIF。
 
-本版统一使用 cairystal.py 入口与 release_info.json 版本信息，主线和工具路线共用一份定义。新任务统一使用 autorun，已有任务用其固定版本续跑。70 个工具和科学检查保留。回归测试不等于真实晶体正确率。WorkBuddy、飞书尚未完成端到端认证。[验证范围](Cairystal/VALIDATION.md) · [本次分发核查](docs/PUBLIC_REVIEW.md)
+本版统一使用 cairystal.py 入口与 release_info.json 版本信息，主线和工具路线共用一份定义。新任务统一使用 autorun，已有任务用其固定版本续跑。71 个工具和科学检查保留。回归测试不等于真实晶体正确率。WorkBuddy、飞书尚未完成端到端认证。[验证范围](Cairystal/VALIDATION.md) · [本次分发核查](docs/PUBLIC_REVIEW.md)
 
 ## 许可与反馈
 

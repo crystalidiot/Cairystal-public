@@ -25,7 +25,7 @@ def run(root,authorize=False,complete=False,data_dir=None):
  root=Path(root)
  if not authorize:
   saved=root/'state.json'
-  if not complete or not saved.is_file() or json.loads(saved.read_text('utf-8')).get('status') not in {'awaiting_visual_review','needs_report_review'}:
+  if not complete or not saved.is_file() or json.loads(saved.read_text('utf-8')).get('status') not in {'ready_to_package','awaiting_visual_review','needs_report_review'}:
    raise ValueError('Official upload has not been authorized; local checkpoint remains ready')
  lock=root/'delivery_resume.lock'
  try:
@@ -34,7 +34,7 @@ def run(root,authorize=False,complete=False,data_dir=None):
  digest=sha(lock)
  try:
   previous=json.loads((root/'state.json').read_text('utf-8'))
-  if complete and previous.get('status') in {'awaiting_visual_review','needs_report_review'}:
+  if complete and previous.get('status') in {'ready_to_package','awaiting_visual_review','needs_report_review'}:
    if previous['code_sha256']!={p.name:sha(p) for p in Path(__file__).parent.glob('*.py')}:raise ValueError('Skill version changed since delivery')
    return complete_artifacts(root,previous,data_dir)
   result=_run(root,authorize)
@@ -49,7 +49,8 @@ def _run(root,authorize=False):
  paired_bundle(state['selected'],'model')
  a=SimpleNamespace(input=state['selected'],stem='model',output=str(root/'delivery_run'),notes=state['notes'],
   platon=cfg['platon'],renderer=cfg['renderer'],powershell=cfg.get('powershell'),soffice=cfg.get('soffice'),pdftoppm=cfg['pdftoppm'],
-  authorize_iucr_upload=True,official_cache=None,include_viewer=cfg.get('include_viewer',False),local_cache=str(Path(state['selected']).parent/'local_validation' if state.get('selected_omit') else root/'local_validation'),timeout=cfg.get('timeout',180),metadata_source=None,pairing_evidence=None)
+  authorize_iucr_upload=True,official_cache=None,include_viewer=cfg.get('include_viewer',False),local_cache=str(Path(state['selected']).parent/'local_validation' if state.get('selected_omit') else root/'local_validation'),timeout=cfg.get('timeout',180),metadata_source=None,pairing_evidence=None,
+  defer_export=True,data_dir=cfg.get('data_dir'),use_sample_metadata=False)
  event={'name':'official_and_bilingual_delivery','started_at':utc_now(),'status':'running','resumed_from_local_checkpoint':True}
  state['events'].append(event);state.update(status='delivering',phase=event['name']);write_json(root/'state.json',state);start=time.perf_counter()
  try:
@@ -58,7 +59,7 @@ def _run(root,authorize=False):
   if rc:raise ValueError('Delivery failed; inspect delivery_run/result.json. '+output.getvalue())
   result=json.loads((root/'delivery_run/result.json').read_text('utf-8'))
   state.update(delivery=str(root/'delivery_run/delivery'),completion=result.get('completion'),status=result['status'],official_counts=result['official']['counts'],AB_alerts=result['AB_alerts'],
-   render_manifest=str(root/'delivery_run/qa/render_manifest.json'),official_pages_manifest=str(root/'delivery_run/qa/official_pages_manifest.json'))
+   official_pages_manifest=str(root/'delivery_run/qa/official_pages_manifest.json'))
   state['source_unchanged']=all(sha(p)==audit['source_sha256'][k] for k,p in audit['files'].items())
   if not state['source_unchanged']:raise ValueError('Source bundle changed during delivery')
   event['status']='completed'
@@ -69,12 +70,24 @@ def _run(root,authorize=False):
  return state
 
 def complete_artifacts(root,state,data_dir=None):
- """CLI continuation includes measured report QA and publishing, without refinement."""
+ """Publish a new delivery; older review checkpoints retain their recorded policy."""
  root=Path(root)
- if state.get('status') not in {'awaiting_visual_review','needs_report_review'}:return state
+ if state.get('status') not in {'ready_to_package','awaiting_visual_review','needs_report_review'}:return state
  from pipeline_intake import unlinked
  cfg=json.loads((root/'config.json').read_text('utf-8'))
  dr=root/'delivery_run'
+ if state['status']=='ready_to_package':
+  target=data_dir or cfg.get('data_dir')
+  if not target:
+   state['next_step']='Supply the original specimen directory with --data-dir to export the generated files.'
+  else:
+   from crystal_delivery import finalize_generated
+   finalize_generated(dr,unlinked(target))
+   delivered=json.loads((dr/'result.json').read_text('utf-8'))
+   state.update(status=delivered['status'],customer_delivery=delivered['customer_delivery'],customer_notice=delivered['customer_notice'],
+                zip=delivered['zip'],working_delivery=str(dr/'delivery'),delivery=delivered['customer_delivery']['directory'],word_review='not_performed')
+  state['finished_at']=utc_now();write_json(root/'state.json',state)
+  return state
  from report_autoqa import run as report_qa
  qa=report_qa(dr,dr/'automatic_qa.json')
  state['automatic_report_qa']={'status':qa['status'],'record':str(dr/'automatic_qa.json'),'findings':qa['findings']}

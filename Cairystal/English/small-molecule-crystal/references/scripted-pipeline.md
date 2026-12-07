@@ -56,7 +56,7 @@ If intentionally withholding external submission, omit `--deliver`; prepared pro
 
 ## Actual review, sealing and measurement
 
-For the exception-only route after an unambiguous graph/H match, use `crystal_pipeline.py autofinish --run NEW_RUN --source CURRENT_GRAPH_H_STAGE --deliver --authorize-iucr-upload`. [Automatic report review](automatic-report-review.md) defines the bounded scientific checks, evidence-backed bilingual templates, layout checks and automatic sealing. It records no actual visual inspection; unsupported chemistry, A/B or QA findings stop with a specific packet. The manual route below remains available when actual page review is requested.
+For the exception-only route after an unambiguous graph/H match, use `crystal_pipeline.py autofinish --run NEW_RUN --source CURRENT_GRAPH_H_STAGE --deliver --authorize-iucr-upload`. [Automatic report review](automatic-report-review.md) defines the bounded scientific checks, evidence-backed bilingual templates, direct Word generation and sealing. It records no actual visual inspection; unsupported chemistry, A/B or QA findings stop with a specific packet. The manual route below remains available when actual page review is requested.
 
 ```text
 python scripts/crystal_pipeline.py status --run NEW_RUN

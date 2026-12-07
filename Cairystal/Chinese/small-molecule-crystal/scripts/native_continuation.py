@@ -60,6 +60,7 @@ def continue_native(root,state,candidate,review,name,stem='model',runner=None):
              '--profile',cfg['profile'],'--output',str(destination/'completion'),
              '--data-dir',cfg['data_dir'],'--timeout',str(cfg['timeout']),
              '--max-weight-updates',str(cfg['max_weight_updates'])]
+    if not cfg.get('use_sample_metadata',True):command.append('--no-sample-metadata')
     if not cfg['deliver']:command.append('--local-only')
     if cfg['deliver'] and cfg['authorize_iucr_upload']:command.append('--authorize-iucr-upload')
     _call(root,state,'native_finish:'+name,command,runner or ar.default_runner)
