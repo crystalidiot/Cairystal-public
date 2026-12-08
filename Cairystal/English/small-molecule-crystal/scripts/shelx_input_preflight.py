@@ -53,6 +53,43 @@ def wrap_expanded_line(original, normalized):
     return (ending or '\n').join([*pieces,body])+ending
 
 
+def zerr_card(rows):
+    cards = [r for r in rows if r[0].upper() == 'ZERR']
+    if not cards:
+        return None
+    if len(cards) != 1 or len(cards[0]) not in (2, 8):
+        raise ValueError('Expected one ZERR Z, optionally followed by all six cell uncertainties')
+    values = [float(v) for v in cards[0][1:]]
+    if not all(math.isfinite(v) and v >= 0 for v in values) or values[0] <= 0:
+        raise ValueError('Invalid ZERR value or cell uncertainties')
+    return cards[0]
+
+
+def restore_zerr(text, parent):
+    from crystal_runtime import records
+    rows = records(text)
+    if zerr_card(rows):
+        return text
+    source = records(parent)
+    def setting(block):
+        return [(r[0].upper(), ''.join(r[1:]).upper() if r[0].upper()=='SYMM'
+                 else tuple(Decimal(v) for v in r[1:])) for r in block
+                if r[0].upper() in {'CELL','LATT','SYMM','HKLF'}]
+    if setting(rows) != setting(source) or not zerr_card(source):
+        raise ValueError('Missing ZERR: need a parent with matching CELL, symmetry and HKLF')
+    # Insert before LATT or another following record, including a continued CELL.
+    lines=text.splitlines(keepends=True)
+    in_cell=False
+    for i,line in enumerate(lines):
+        body=line.partition('!')[0].strip()
+        if not body:continue
+        in_cell=in_cell or body.split()[0].upper()=='CELL'
+        if in_cell and not body.endswith('='):
+            lines.insert(i+1,' '.join(zerr_card(source))+'\n')
+            return ''.join(lines)
+    raise ValueError('Cannot locate a complete CELL')
+
+
 def prepare_native_input(text):
     """Mechanical changes on the working INS only, bounded by CELL/HKLF."""
     lines = text.splitlines(keepends=True)
@@ -107,7 +144,41 @@ def prepare_native_input(text):
         for a,b,_,_ in reversed(late):
             del lines[a:b]
         lines[dest:dest] = moved
-    return ''.join(lines), {'fixed_numeric_lines':numeric_changes,'relocated_hfix_lines':[a+1 for a,_,_,_ in late]}
+    # Rewrap only HFIX records. Continuations preserve optional d/U/numeric
+    # fields, RESI-qualified instructions and atom-range syntax as a single card.
+    fixed = []
+    active = False
+    hfix_continues=False
+    comment_lines={}
+    for i,raw in enumerate(lines):
+        code = raw.split('!',1)[0].strip().split()
+        if not code:continue
+        key = code[0].upper().split('_')[0]
+        if key == 'CELL':active = True
+        if key == 'HKLF':break
+        in_hfix=(hfix_continues or key=='HFIX')
+        continuation_line=hfix_continues
+        if in_hfix and not continuation_line:
+            hfix_start=i
+        hfix_continues=in_hfix and code[-1]=='='
+        if active and in_hfix and len(raw.rstrip('\r\n').expandtabs(8)) > 80:
+            body, mark, comment = raw.rstrip('\r\n').partition('!')
+            words = body.split()
+            continued = words[-1] == '='
+            if continued:words.pop()
+            pieces = [('    ' if continuation_line else '')+(words.pop(0) if words else '')]
+            for word in words:
+                if len(word)>72:raise ValueError('Unbreakable HFIX field')
+                if len(pieces[-1])+len(word)+1>76:pieces.append('    '+word)
+                else:pieces[-1]+=' '+word
+            wrapped=' =\n'.join(pieces)+(' =' if continued else '')+'\n'
+            if mark:
+                comment_lines.setdefault(hfix_start,[]).append('REM '+comment.strip())
+            lines[i]=wrapped
+            fixed.append(i+1)
+    for index, comments in comment_lines.items():
+        lines[index]=render_records(comments)+lines[index]
+    return ''.join(lines), {'fixed_numeric_lines':numeric_changes,'relocated_hfix_lines':[a+1 for a,_,_,_ in late],'wrapped_hfix_lines':fixed}
 
 
 def render_records(rows):
@@ -137,7 +208,7 @@ def render_records(rows):
                         list(map(float, parts[2:7]))
                     except ValueError:
                         pass
-                if key not in CONTINUABLE and not atom:
+                if key.split('_')[0] not in CONTINUABLE and not atom:
                     raise ValueError('Long instruction needs an explicit formatting rule: ' + key)
                 output.append(line[:cut] + ' ='); line = '    ' + line[cut:].lstrip()
         output.append(line)
@@ -155,6 +226,7 @@ def validate_native_input(text):
         if re.match(r'^\s*CELL\b', raw, re.I): active = True
         if active and re.match(r'^\s*HKLF\b', raw, re.I): break
     rows = check_instructions(text)
+    zerr_card(rows)
     names = [r[0].upper() for r in rows]
     seen_atom = False
     for row in rows:

@@ -1,6 +1,6 @@
 # Cairystal handoff
 
-Release: `table_reports_20261207_01`. No conversation history is required. Choose English/small-molecule-crystal or Chinese/small-molecule-crystal, read INSTALL.md, verify_package.py and the chosen SKILL.md, configure this computer, and run doctor and offline acceptance before a real sample.
+Release: `mainline_cleanup_20261208_01`. No conversation history is required. Choose English/small-molecule-crystal or Chinese/small-molecule-crystal, read INSTALL.md, verify_package.py and the chosen SKILL.md, configure this computer, and run doctor and offline acceptance before a real sample.
 
 This is a Windows x64 / Python 3.12 workflow. It calls the user's authorized SHELX and PLATON installations and can use Word or LibreOffice plus Poppler for optional page rendering. Programs, model weights, scientific datasets and account credentials are not distributed in this archive.
 

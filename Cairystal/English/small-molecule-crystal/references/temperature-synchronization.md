@@ -75,3 +75,7 @@ Tests: `python -m unittest test_temperature_consistency test_routine_consistency
 P4P 没有 CSIZE、或 CSIZE 未包含温度时，记录温度未知并继续能做的步骤，不强制补室温。若本项目已有用户明确授权的缺省室温约定，按 [室温假设规则](user-temperature-default.md) 单独记录和披露后处理；不能伪造采集来源。若提供数值，应有限且大于 0 K。直接使用 `crystal_session.start` 也检查用户观测是否明确确认，不能通过绕过问卷把草稿写成实测。
 
 用户提供的衍射温度只同步对应字段；不要无条件另写成独立测定的晶胞温度。SHELXL 有时会根据 TEMP 输出 `_cell_measurement_temperature`，保留这种原生记录并说明来源，不能据此声称另有晶胞温度测量。
+
+没有实测衍射温度时，仍可依据已核对的价态、质子化和键连使用原生理想化 X–H 几何。工作 CIF 中未经实测的程序默认温度记为未知。取得实测温度后再同步并复核。
+
+For an unknown collection temperature, record the native idealized X–H convention and leave unmeasured CIF temperatures unknown. Existing valence, occupancy and donor-site checks still apply.

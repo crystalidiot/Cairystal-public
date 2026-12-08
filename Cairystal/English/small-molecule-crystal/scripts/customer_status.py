@@ -8,6 +8,7 @@ def next_step(category, upload_choice=None):
             return dict(owner='assistant', action='verify_existing_consent', message='核对已有授权对应的样品、文件和用途后，从上传步骤续接。')
         return dict(owner='user_if_no_prior_consent', action='check_consent_then_ask_once', message='助手先核对本例的既有授权。确实缺少授权时，只询问一次是否将最终 CIF 及结构因子提交 IUCr。')
     actions = {
+        'whole_orientation_review': ('review_refined_orientations', '从已精修的整分子双取向继续，检查共用位点、解除限制后的几何和系统消光。模型和对照在 handoff.json 的 whole_molecule.working_review。'),
         'chemical_graph_required': ('inspect_first_model', '助手先查看本例候选模型、电子密度和已有化学信息，比较元素与加氢方案。'),
         'scientific_decision': ('compare_local_models', '助手保留基线，用同一批反射比较有依据的候选，记录支持和反对各方案的证据。'),
         'solver_fallback_review': ('inspect_solver_output', '助手核对备用求解的日志与候选模型，继续可执行的局部精修。'),
@@ -30,6 +31,7 @@ def describe(state):
         owner='助手按已记录的任务范围继续；不重复求解'
     else:
         messages={
+          'whole_orientation_review':('已找到两套分子取向','工作模型和备选已保存，尚需区分共用位点、几何限制和空间群带来的不确定性。','助手核对已有候选'),
           'chemical_graph_required':('已保留候选结构，需要判断化学组成','助手需依据本次电子密度、连接关系和已有化学信息判断元素及加氢。未知结构的用户无需编造 SMILES 或分子式。','助手先诊断；确实缺少关键背景时一次性说明'),
           'scientific_decision':('候选结构需要进一步判断','可能涉及空间群、原子指认、无序、加氢或 A/B 警告。当前模型还不是已确认的最终结构。','助手或晶体学人员复核'),
           'report_review':('模型或报告尚待复核','已有文件会保留；报告排版、数值或警告检查尚未全部通过。','助手检查具体未通过项目'),

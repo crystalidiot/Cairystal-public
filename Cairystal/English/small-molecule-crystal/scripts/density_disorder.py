@@ -5,6 +5,21 @@ Finalists restart from the same baseline and receive complete native validation.
 """
 from pathlib import Path
 import argparse,hashlib,itertools,json,math,shutil,time,traceback
+import sys
+
+# Direct CLI calls can run under a lean interpreter with dependencies in the
+# explicit machine profile. Resolve it before the first scientific import.
+if __name__=='__main__':
+    pre=argparse.ArgumentParser(add_help=False,allow_abbrev=False)
+    pre.add_argument('--profile')
+    selected,_=pre.parse_known_args()
+    if selected.profile:
+        from pipeline_intake import unlinked
+        profile_data=json.loads(unlinked(selected.profile).read_text('utf-8-sig'))
+        if Path(profile_data['python']).resolve()!=Path(sys.executable).resolve():
+            pre.error('Run this tool with the Python interpreter in the supplied machine profile.')
+        from pipeline_intake import bootstrap
+        bootstrap(profile_data)
 import gemmi
 import numpy as np
 from common_disorder import detect,positions,pos,graph_model,generate
@@ -106,6 +121,11 @@ def clashes(cell,ops,heavy,graph,keys,points):
 def propose(directory,site,settings=None):
     cfg=config(settings);base=Path(directory);b,cell,ops,atoms,parsed=structure(base/'case.cif',base/'case.res')
     if site['status']!='screenable':return {'status':'needs_review','poses':[],'reasons':site['review_reasons']}
+    if site['family']=='alkyl_chain_ADP':
+        from chain_ellipsoids import proposals
+        poses=proposals(site,cell,ops,atoms,parsed,cfg)
+        return {'status':'proposed' if poses else 'insufficient_supported_density','poses':poses,
+                'source_hashes':{e:digest(base/('case.'+e)) for e in ('res','cif')}}
     keys=site['atoms'];heavy,graph,periodic=graph_model(b,cell,atoms);amap={a['label'].upper():a for a in parsed['atoms']}
     old=np.array([pos(cell,heavy[k]) for k in keys]);centre=old.mean(0);elements=[heavy[k]['element'] for k in keys]
     peaks=peak_images(cell,ops,parsed['peaks'],centre,float(max(np.linalg.norm(old-centre,axis=1))+1.4),cfg['min_peak'],cfg['max_local_peaks'])
@@ -215,6 +235,13 @@ def screen_decisions(screens,limit):
         return (bool(bond.get('findings')),npd is not None and npd>0,
                 bond.get('status')=='unavailable',metric['R1_observed'],s['name'])
     ranked=sorted(eligible,key=key);chosen=ranked[:limit]
+    if ranked and all((s.get('plan') or {}).get('common_disorder',{}).get('chain_seed') for s in ranked):
+        best=ranked[0]
+        near=[s for s in ranked if key(s)[:3]==key(best)[:3] and
+              s['metrics']['R1_observed']<=best['metrics']['R1_observed']+.001]
+        sparse=min(near,key=lambda s:(len(s['plan']['common_disorder']['atoms']),key(s)))
+        ranked=[sparse]+[s for s in ranked if s is not sparse]
+        chosen=ranked[:limit]
     for rank,s in enumerate(ranked):
         decisions.append({'name':s['name'],'decision':'promoted' if rank<limit else 'deferred_budget',
             'reasons':['Full comparison scheduled; not model acceptance'] if rank<limit else ['finalists_per_site_budget'],
@@ -235,7 +262,7 @@ def split_special_sites(cell,ops,atoms,labels):
 
 def quality_review(control,trial):
     """Population, branch collapse and file pairing must accompany R/AB comparison."""
-    from compare_diagnostic_trials import compare
+    from compare_diagnostic_trials import compare,discriminating_check
     item=compare(control,trial)
     if trial['status']!='completed':return item
     directory=Path(trial['diagnostic']).parent/'paired'
@@ -270,7 +297,9 @@ def quality_review(control,trial):
             item['max_branch_atom_separation_A']=max(dist) if dist else None
             if not dist or max(dist)<.2:item['flags'].append('alternate_components_collapsed')
     item['flags']=sorted(set(item['flags']))
-    if item['flags']:item['classification']='not_supported_without_further_review'
+    if item['flags'] and item['classification']!='validation_evidence_incomplete':
+        item['classification']='not_supported_without_further_review'
+    if 'model_complexity' in item:item['evidence_followup']=discriminating_check(item)
     return item
 
 def prepare(base,output,software,possible_solvents=(),settings=None,site_ids=None):
@@ -279,8 +308,10 @@ def prepare(base,output,software,possible_solvents=(),settings=None,site_ids=Non
     audit=paired_bundle(base,'case');out.mkdir();frozen=out/'baseline';frozen.mkdir()
     for ext,p in audit['files'].items():shutil.copy2(p,frozen/('case.'+ext))
     scan=detect(frozen,possible_solvents=possible_solvents);sites=[];proposals=[];deferred=[];screened_sites=0
-    for site in scan['sites']:
-        if site_ids is not None and site['id'] not in site_ids:continue
+    from chain_ellipsoids import find_sites,distribute_sites
+    chain_sites=find_sites(frozen) if any(s.get('family')=='alkyl_chain' for s in scan['sites']) else []
+    eligible=[s for s in chain_sites+scan['sites'] if site_ids is None or s['id'] in site_ids]
+    for site in distribute_sites(eligible,frozen,cfg['max_sites'],cfg['min_peak']):
         if site['status']=='screenable':
             if screened_sites>=cfg['max_sites']:
                 deferred.append(dict(site,deferred_reason='site_budget_reached',AB=None));continue
@@ -293,6 +324,7 @@ def prepare(base,output,software,possible_solvents=(),settings=None,site_ids=Non
                 'reason':'Density-guided '+site['family']+' alternate pose','evidence':hypothesis['basis'],'focus':site['atoms'],'common_disorder':hypothesis}})
     from native_resources import effective
     plan={'schema':1,'baseline':str(frozen),'output':str(out),'software':software,'settings':cfg,'sites':sites,'deferred_sites':deferred,'proposals':proposals,
+          'local_chain_finalists':cfg['finalists_per_site'] if 'finalists_per_site' in (settings or {}) else 2,
           'native_resources':effective(),'input_hashes':{p.name:digest(p) for p in frozen.iterdir() if p.is_file()},
           'implementation_hashes':{p.name:digest(p) for p in Path(__file__).parent.glob('*.py')},
           'software_hashes':{k:digest(p) for k,p in software.items()},'preparation_seconds':time.perf_counter()-start}
@@ -310,7 +342,8 @@ def run(path):
         write_json(out/'screen_progress.json',{'completed':screens,'pending':len(plan['proposals'])-len(screens)})
     finalists=[];promotion_decisions=[]
     for site in plan['sites']:
-        selected,decisions=screen_decisions([s for s in screens if s['site_id']==site['id']],cfg['finalists_per_site'])
+        limit=plan.get('local_chain_finalists',cfg['finalists_per_site']) if site.get('family')=='alkyl_chain_ADP' else cfg['finalists_per_site']
+        selected,decisions=screen_decisions([s for s in screens if s['site_id']==site['id']],limit)
         finalists.extend(selected)
         promotion_decisions.extend(dict(d,site_id=site['id']) for d in decisions)
     if not finalists:
@@ -323,8 +356,12 @@ def run(path):
         write_json(out/'comparison.json',report);return report
     full=[{'name':'control','kind':'baseline','cycles':cfg['full_cycles'],'reason':'Unchanged same-cycle baseline','evidence':'Same HKL, model and refinement controls'}]
     for screen in finalists:
-        for adp in ['ISO','ANI','MAJOR_ANI']:
-            original=screen['plan'];candidate=dict(original,name=original['name']+'_'+adp.lower(),cycles=cfg['full_cycles'],common_disorder=dict(original['common_disorder'],adp=adp))
+        original=screen['plan']
+        # For flexible chains test the competing atom sets at matched ADP
+        # treatment before spending a full run on a different ADP scheme.
+        variants=['MAJOR_ANI'] if original['common_disorder'].get('chain_seed') else ['ISO','ANI','MAJOR_ANI']
+        for adp in variants:
+            candidate=dict(original,name=original['name']+'_'+adp.lower(),cycles=cfg['full_cycles'],common_disorder=dict(original['common_disorder'],adp=adp))
             full.append(candidate)
     fullplan={'baseline':str(base),'output':str(out/'full'),'software':plan['software'],'shelxl_resources':plan['native_resources'],'trials':full,'stop_on_control_failure':True}
     write_json(out/'full_plan.json',fullplan);results=run_plan(out/'full_plan.json')
@@ -342,7 +379,66 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);sp=p.add_subparsers(dest='command',required=True)
     a=sp.add_parser('prepare');a.add_argument('--baseline',required=True);a.add_argument('--output',required=True);a.add_argument('--profile',required=True)
     a.add_argument('--possible-solvents',nargs='*',default=[]);a.add_argument('--site-ids',nargs='*');a.add_argument('--settings')
+    a=sp.add_parser('chain-scope')
+    for option in ('baseline','output','profile'):a.add_argument('--'+option,required=True)
+    a=sp.add_parser('ring-poses',help='Place benzene or naphthalene on current omit-map peaks at a reviewed general-site anchor')
+    for option in ('baseline','output','profile'):a.add_argument('--'+option,required=True)
+    a.add_argument('--stem',default='case');a.add_argument('--anchor',nargs='+',required=True)
+    a.add_argument('--ring',choices=('benzene','naphthalene'),required=True)
+    a.add_argument('--primary-sites',nargs='+',help='Ordered full-occupancy carbon labels of one assembled primary ring; search for its alternative on the current difference map')
+    a.add_argument('--peaks',type=int,default=30)
+    a=sp.add_parser('guest-paths',help='Compare inversion-centred solvent and supported guest extensions')
+    for option in ('baseline','output','profile'):a.add_argument('--'+option,required=True)
+    a.add_argument('--input-json',help='Experimental input with the supplied guest identity or next-bond evidence')
+    for subcommand in ('whole-molecule','whole-shared','site-fragment','site-map','haloform-secondary'):
+        a=sp.add_parser(subcommand)
+        for option in ('baseline','output','profile'):a.add_argument('--'+option,required=True)
+        if subcommand in ('site-fragment','site-map','haloform-secondary'):
+            a.add_argument('--recipe',required=True)
+            a.add_argument('--stem',default='case')
+        elif subcommand=='whole-molecule':a.add_argument('--stem',default='case')
+        else:a.add_argument('--mapping',required=True,help='Paired atom labels in current geometry_map.json')
     a=sp.add_parser('run');a.add_argument('--plan',required=True);args=p.parse_args()
+    if args.command=='ring-poses':
+        from aromatic_poses import run as fit_ring_poses
+        r=fit_ring_poses(args.baseline,args.stem,args.anchor,args.ring,args.peaks,args.output,args.primary_sites)
+        print(json.dumps({k:len(v) for k,v in r['by_anchor'].items()}))
+        return 0
+    if args.command in ('whole-molecule','whole-shared','site-fragment','site-map','haloform-secondary'):
+        from pipeline_intake import verify_profile
+        software=verify_profile(json.loads(Path(args.profile).read_text('utf-8-sig')))
+        if args.command in ('site-fragment','site-map','haloform-secondary'):
+            if args.command=='haloform-secondary':
+                from haloform_secondary import run as fit_site
+            elif args.command=='site-map':
+                from site_map import run as fit_site
+            else:
+                from site_fragment_trial import run as fit_site
+            recipe=json.loads(Path(args.recipe).read_text('utf-8-sig'))
+            result=fit_site(args.baseline,args.stem,args.output,software,recipe)
+            print(result['status'])
+        elif args.command=='whole-molecule':
+            from whole_orientation_trials import compare
+            result=compare(args.baseline,args.output,software,args.stem)
+            print(result['status'])
+        else:
+            from whole_shared_sites import compare
+            result=compare(args.baseline,args.output,software,json.loads(Path(args.mapping).read_text('utf-8-sig'))['groups'])
+            print(len(result['trials']))
+        return 0
+    if args.command=='guest-paths':
+        from guest_paths import run as guest_run,guest_prior
+        profile=json.loads(Path(args.profile).read_text('utf-8-sig'))
+        sheet=json.loads(Path(args.input_json).read_text('utf-8-sig')) if args.input_json else {}
+        result=guest_run(args.baseline,args.output,{k:profile['tools'][k]['path'] for k in ('shelxl','platon')},guest_prior(sheet))
+        print(json.dumps({k:result.get(k) for k in ('status','seconds','error','model_adopted')}))
+        return int(result['status']=='needs_review')
+    if args.command=='chain-scope':
+        from chain_scope import run as chain_scope_run
+        profile=json.loads(Path(args.profile).read_text('utf-8-sig'))
+        result=chain_scope_run(Path(args.baseline),Path(args.output),{k:profile['tools'][k]['path'] for k in ('shelxl','platon')})
+        print(json.dumps({k:result[k] for k in ('status','seconds','model_adopted')}))
+        return 0
     if args.command=='prepare':
         profile=json.loads(Path(args.profile).read_text('utf-8-sig'));settings=json.loads(Path(args.settings).read_text('utf8')) if args.settings else None
         value=prepare(args.baseline,args.output,{k:profile['tools'][k]['path'] for k in ['shelxl','platon']},args.possible_solvents,settings,args.site_ids)

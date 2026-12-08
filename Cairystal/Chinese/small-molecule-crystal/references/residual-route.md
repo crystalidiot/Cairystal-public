@@ -1,0 +1,17 @@
+# Residual density after host identification
+
+Start with the unmasked refined host, its original measured HKL and a paired RES/CIF/LST/FCF. Keep the control. The initial model review includes `residual_density_screen`. It classifies positive SHELXL Q peaks by the closest symmetry image of a non-H site. A short distance to a heavy atom calls for a residual/data-quality review. Local off-site peaks near a moving or partly occupied site suggest an explicit split. A separate pocket calls for inspection of signed density, voids and any identifiable molecular pattern. A void alert or a few distant Q peaks alone cannot establish diffuse solvent.
+
+After checking the actual model, record `res_sha256`, `host_supported` and `basis` in `host_review.json`. For solvent-sensitive decisions include `explicit_solvent_supported`, `separate_diffuse_solvent_region`, `host_disorder_resolved`, and the current evidence for each. An identifiable guest gets an explicit trial. If a residual can be due to a missing host atom or a required counterion, keep reviewing the host.
+
+    python -B cairystal.py run model-strategy -- --directory STAGE --stem model --elements C H O --host-review host_review.json --output route.json
+
+Add `--compare --profile PROFILE.json` to run the indicated native comparison in a new directory next to the route file. Use a fresh output name per trial. For local disorder the existing density-guided tool screens eligible fragments. Unsupported geometry returns for a native test. For a solvent mask, supply the host and solvent review keys in [the SQUEEZE workflow](squeeze-workflow.md), `solvent_challenge`, and an existing specimen `intake_state` or the user's actual trial authorization in `squeeze_authorization_basis`. Leave missing or unresolved findings unknown. The native SQUEEZE trial retains both models and the original measured data. Report void volume, electrons, FAB and excluded composition; poor low-angle coverage limits electron-count interpretation. A smaller R factor alone cannot establish the guest identity.
+
+In a pipeline stage, placing a bound `host_review.json` beside `model.res` also enables the same routing in the automatic scientific-review branch. Native cases can call the command above immediately when the host becomes supported. Local and pore disorder can coexist; rerun the screen after resolving the host component. Archive model-building time separately from checkCIF and Word.
+
+## Reading the decision
+
+Use `--brief` to print the next route, the strongest peak in each concurrent region, local check status and the full record path. The record binds the inspected files by hash. Missing or incomplete CHK evidence remains identifiable. PLAT601 and PLAT602 both flag a void. With 602 also check the space group and missing host content. The signed map and chemical context determine whether a guest comparison is justified.
+
+The screen checks up to eight remote Q peaks against the 32 strongest positive peaks and reports up to six distinct pairs in the 1.10–1.80 Å interval, with the symmetry image and translation of the partner. The brief view shows up to two. This light-atom contact search supplies locations for inspection. It cannot establish atom types, bond order, charge, or the absence of other guests. Local, remote and heavy-site observations remain visible together. A fingerprint-matched review that has resolved the host disorder directs remaining local signals to the current guest or site before another split.

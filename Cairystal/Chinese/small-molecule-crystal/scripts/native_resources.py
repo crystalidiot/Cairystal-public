@@ -150,6 +150,11 @@ def decision(threads=None, matrix_parameters=None, snapshot=None):
                 memory_cap = cap['threads']; reasons.append('available RAM below ' + str(cap['below_gib']) + ' GiB'); break
     recommended = min(s['max_auto_threads'], cpu_cap, memory_cap)
     requested = s['threads'] if threads is None else threads
+    if requested == 'auto':
+        omp = os.environ.get('OMP_NUM_THREADS','').split(',')[0].strip()
+        if re.fullmatch(r'[1-9][0-9]{0,8}', omp) and int(omp)<recommended:
+            recommended=int(omp)
+            reasons.append('OMP_NUM_THREADS caps automatic SHELXL threads at '+omp)
     t = recommended if requested == 'auto' else requested
     b = s['matrix_parameters'] if matrix_parameters is None else matrix_parameters
     if type(t) is not int or not 1 <= t <= logical: raise ValueError('Thread count must be an integer within available logical processors')

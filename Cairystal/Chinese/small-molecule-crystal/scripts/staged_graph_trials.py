@@ -1,11 +1,21 @@
 """Short comparisons of complete 2D assignments using only current-run observations."""
 import math
 import time
+import json
 from pathlib import Path
 from types import SimpleNamespace
 from crystal_runtime import write_json
 from refinement_gate import assess
 
+PROBE_CYCLES = 6
+
+
+def plausible_fit(metrics):
+    return metrics['R1_observed'] <= .12 and .5 <= metrics['GooF'] <= 2
+
+
+def r1_margin(r1):
+    return max(.003,.05*r1)
 
 def settled(gate):
     m = gate['metrics']
@@ -36,10 +46,13 @@ def broken_bonds(path, graph, mapping):
     return findings
 
 
-def run_candidate(root, state, folder, source, stage, candidate, plan, graph, competing):
+def run_candidate(root, state, folder, source, stage, candidate, plan, graph, competing, *, resume=None):
     import crystal_pipeline as pipeline
-    history = []
     journal = folder / (candidate['id'] + '_attempts.json')
+    if journal.is_file():
+        history=json.loads(journal.read_text('utf8'))
+    else:
+        history=[]
     def run(label, origin, instructions):
         path = folder / (label + '_input.json')
         write_json(path, instructions)
@@ -48,7 +61,8 @@ def run_candidate(root, state, folder, source, stage, candidate, plan, graph, co
         history.append(event)
         write_json(journal, history)
         try:
-            pipeline.step(root, state, SimpleNamespace(source=origin, plan=str(path), name=label))
+            pipeline.step(root, state, SimpleNamespace(source=origin, plan=str(path), name=label),
+                          publish_candidate=False)
             actual = label + '_hbonds'
             if not (root / 'session/stages' / actual / 'model.res').is_file():
                 actual = label
@@ -63,31 +77,69 @@ def run_candidate(root, state, folder, source, stage, candidate, plan, graph, co
             event['seconds'] = round(time.perf_counter()-started, 5)
             write_json(journal, history)
 
-    if not competing:
-        return run(stage, source, plan), history, []
-    # Only competing, H-free graph assignments use a short screen. The usual
-    # one-candidate combined H path retains its native convergence budget.
-    pilot = stage + '_probe'
-    try:
-        first = run(pilot, source, dict(plan, cycles=6))
-    except (ValueError, OSError, RuntimeError):
-        # A failed short probe supplies no evidence against the assignment.
-        return run(stage, source, plan), history, []
-    if settled(first[2]):
+    if resume is None and competing:
         try:
-            rejected = broken_bonds(root/'session/stages'/first[1]/'model.res', graph, candidate['mapping'])
-        except (KeyError, ValueError, RuntimeError):
-            rejected = None
-        if rejected is not None:
-            return first, history, rejected
-    # Resume only the refined coordinates/ADPs, never apply a rename twice.
-    # If continuation itself fails, retain both attempts and try the unsplit protocol.
-    if first[2]['execution_complete']:
+            resume = run(stage+'_probe', source, dict(plan, cycles=PROBE_CYCLES))
+        except (ValueError, OSError, RuntimeError):
+            if competing=='screen':
+                raise
+        if resume and settled(resume[2]):
+            try:
+                rejected=broken_bonds(root/'session/stages'/resume[1]/'model.res',graph,candidate['mapping'])
+            except (KeyError,ValueError,RuntimeError):
+                rejected=None
+            if rejected is not None:
+                return resume,history,rejected
+        if competing=='screen':
+            return resume,history,[]
+    # Apply the assignment once. Continuations inherit the refined coordinates and ADPs.
+    if resume and resume[2]['execution_complete']:
         try:
-            final = run(stage, first[1], {'cycles': plan['cycles']-6,
-                         'reason':'Continue the same assignment and starting weights after six cycles.'})
+            final = run(stage, resume[1], {'cycles': max(1,plan['cycles']-PROBE_CYCLES),
+                         'reason':'Continue shortlisted graph assignment on the same data and weights.'})
             return final, history, []
         except (ValueError, OSError, RuntimeError):
             return run(stage+'_full', source, plan), history, []
     return run(stage, source, plan), history, []
+
+
+def screen_all(root,state,folder,source,name,candidates,graph):
+    """Run every sibling from the same source before spending a continuation on any one."""
+    probes={}
+    for c in candidates:
+        try:
+            probes[c['id']]=run_candidate(root,state,folder,source,name+'_'+c['id'],c,c['plan'],graph,'screen')
+        except (ValueError,OSError,RuntimeError):
+            probes[c['id']]=None  # Unresolved. Retry on the full native route, never count as rejected.
+    compatible={k:v for k,v in probes.items() if v and not v[2] and settled(v[0][2])}
+    # Gaps count only for equally prepared, converged H-free models with the same
+    # observations. A poor overall fit (e.g. an unresolved twin) cannot rank types.
+    comparable=len(compatible)==len(candidates) and len({v[0][2]['metrics']['unique'] for v in compatible.values()})==1
+    screened=set()
+    if comparable:
+        metrics={k:v[0][2]['metrics'] for k,v in compatible.items()}
+        best=min(metrics,key=lambda k:metrics[k]['R1_observed'])
+        m=metrics[best]
+        if plausible_fit(m):
+            for k,v in metrics.items():
+                if (v['R1_observed']-m['R1_observed']>r1_margin(m['R1_observed'])
+                        and v['wR2']-m['wR2']>max(.003,.025*m['wR2'])):
+                    screened.add(k)
+    # When all nearly stationary models fail the same broad goodness-of-fit
+    # check, more cycles on those same assumptions do not resolve the chemistry.
+    nearly=[]
+    for trial in probes.values():
+        if not trial or trial[2] or not trial[0][2]['execution_complete']:break
+        gate=trial[0][2];m=gate['metrics']
+        if any(not str(r).startswith('Not converged to the review threshold') for r in gate.get('review_reasons',[])):break
+        if not all(type(m.get(k)) in (float,int) and math.isfinite(m[k]) for k in ('R1_observed','wR2','GooF','last_abs_max_shift_esd','unique')):break
+        if m['unique']<=0 or m.get('NPD_atoms')!=0 or not 0<=m['last_abs_max_shift_esd']<=.05 or m['GooF']<=2:break
+        nearly.append(m)
+    common_misfit=(len(nearly)==len(probes) and len(nearly)>1 and len({m['unique'] for m in nearly})==1
+                   and max(m['R1_observed'] for m in nearly)-min(m['R1_observed'] for m in nearly)<.01)
+    write_json(folder/'short_screen.json',{'cycles':PROBE_CYCLES,'source':source,'order':list(probes),
+        'screened_lower_fit':sorted(screened),'comparable_settled_probes':comparable,
+        'common_fit_review_before_continuation':common_misfit,
+        'scope':'Scheduling only. Final review retains competing metrics, including screened models.'})
+    return probes,screened,common_misfit
 

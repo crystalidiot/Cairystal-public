@@ -1,15 +1,17 @@
 {
   "schema": 1,
-  "release_id": "table_reports_20261207_01",
-  "previous_release": "supplied_structure_20261207_01",
+  "release_id": "mainline_cleanup_20261208_01",
+  "previous_release": "model_handoff_20261208_01",
   "tools": 71,
   "status": "public_academic_preview",
   "default_skill_route": "autorun",
   "standard_mode_preserved": true,
   "scientific_acceptance": "not_automatic",
   "changes": [
-    "Generate captioned tables only from the shared final CIF, including listed hydrogen geometry, occupancies and uncertainties.",
-    "Offer report-tables for independent offline DOCX export. Reuse numerical table XML across languages; skip ellipsoid-image extraction for Word."
+    "Streamline the bilingual SOP and link each stage to its implementation.",
+    "Return checked stage state to the coordinator; separate model matching from dispatch.",
+    "Record exploratory refinements without publishing them as the current model.",
+    "Share graph continuation and fit criteria, and unify immediate and resumed official delivery."
   ],
   "available_modes": [
     "standard"
@@ -17,9 +19,10 @@
   "version_source": "release_info.json",
   "workflow_source": "assets/console/workflow-data.json",
   "verification": {
-    "date": "2026-12-07",
-    "scope": "Local regression; see maintenance validation report."
+    "date": "2026-12-08",
+    "scope": "1607 software tests per language; local regression and delivery evidence are reviewed separately from scientific model acceptance."
   },
-  "distribution_version": "0.3.15-preview",
-  "distribution_note": "Public academic preview; code and instructions only, no specimen data."
+  "distribution_version": "0.3.16-preview",
+  "publication_date": "2026-12-08",
+  "distribution_note": "Reviewed public source distribution; experimental inputs, models and machine profiles are excluded."
 }

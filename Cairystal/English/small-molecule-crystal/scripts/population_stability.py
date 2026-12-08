@@ -3,7 +3,7 @@
 This tests a supplied disorder hypothesis, not whether disorder exists. Supported
 groups are balanced, full general sites sharing one SOF-only FVAR.
 """
-import argparse,collections,json,math,re
+import argparse,collections,hashlib,itertools,json,math,re
 from pathlib import Path
 import gemmi
 from structure_diagnostics import res_records,newjson
@@ -36,6 +36,8 @@ def context(base,index):
     for a in account['atoms']:
         if a['label'].upper() in labels and a['geometric_site_multiplicity']!=a['general_multiplicity']:raise ValueError('Special-position population needs a separate route')
     return dict(index=index,current_value=values[index-1],values=values,
+        heavy_site_identity={a['label'].upper():(a['element'].upper(),a['part'],1 if a['encoded_sof']>0 else -1)
+                             for a in selected if a['element'].upper() not in {'H','D'}},
         atoms=[a['label'] for a in selected],heavy_atoms=[a['label'] for a in selected if a['element'].upper()!='H'],parts=[next(iter(pa)),next(iter(pb))])
 
 def edit(base,request):
@@ -55,39 +57,146 @@ def edit(base,request):
         if key=='END':ended=True
     return '\n'.join(out)+'\n',[dict(population_start=dict(c,new_value=value,basis=request['basis']),raw_HKL_changed=False)]
 
+def start_signature(directory,index):
+    """Compare the effective starting instructions with only the selected FVAR masked."""
+    from crystal_runtime import records,sha
+    rows=records((directory/'case.ins').read_text('latin1'))
+    instructions=[];values=[]
+    for row in rows:
+        if row[0].upper()=='FVAR':
+            values.extend(float(v) for v in row[1:])
+        else:
+            instructions.append(row)
+    if not 2<=index<=len(values) or not all(math.isfinite(v) for v in values):
+        raise ValueError('Missing or nonfinite starting FVAR')
+    start=values[index-1]
+    values[index-1]=None
+    content=json.dumps([instructions,values],separators=(',',':')).encode()
+    return start,(sha(directory/'case.hkl'),hashlib.sha256(content).hexdigest())
+
+
+def coordinate_spread(models):
+    worst={};rms=[];parts=collections.defaultdict(list);reasons=[]
+    for (name,cell,sites,identity),(other,other_cell,other_sites,other_identity) in itertools.combinations(models,2):
+        if identity!=other_identity or sites.keys()!=other_sites.keys():
+            reasons.append('atom_identity_changed')
+            continue
+        if cell.parameters!=other_cell.parameters:
+            reasons.append('final_cells_differ')
+            continue
+        by_part=collections.defaultdict(list)
+        for label,xyz in sites.items():
+            part=identity[label][1]
+            dist=cell.find_nearest_pbc_image(gemmi.Fractional(*xyz),gemmi.Fractional(*other_sites[label]),0).dist()
+            by_part[part].append(dist*dist)
+            if label not in worst or dist>worst[label]['distance_A']:
+                worst[label]=dict(atom=label,part=part,distance_A=dist,trials=[name,other])
+        squared=[value for group in by_part.values() for value in group]
+        if squared:
+            rms.append(math.sqrt(sum(squared)/len(squared)))
+        for part,group in by_part.items():
+            parts[part].append(math.sqrt(sum(group)/len(group)))
+    return (max(rms,default=None),{str(part):max(v) for part,v in parts.items()},
+            sorted(worst.values(),key=lambda v:(-v['distance_A'],v['atom']))[:5],reasons)
+
+
+def next_test(reasons):
+    reasons=set(reasons)
+    if reasons & {'start_provenance_unavailable','starting_instructions_or_HKL_differ','start_range_too_narrow','fewer_than_three_distinct_starts'}:
+        return 'repeat_matched_distinct_starts'
+    if reasons & {'atom_identity_changed','final_cells_differ','incomplete_final_population_or_geometry'}:
+        return 'check_site_identity_and_setting'
+    if reasons & {'trial_failed_or_skipped','not_all_trials_numerically_converged'}:
+        return 'inspect_native_convergence_before_interpreting_spread'
+    if 'population_at_boundary_or_outside_physical_range' in reasons:
+        return 'compare_simpler_site_with_local_density'
+    if 'population_start_dependence_or_incomplete_test' in reasons:
+        return 'inspect_population_ADP_correlations_and_restraint_sensitivity'
+    if reasons & {'coordinate_start_dependence_or_incomplete_test','local_site_start_dependence'}:
+        return 'inspect_reported_sites_for_label_exchange_or_competing_pose'
+    if 'start_dependent_nonmetadata_AB' in reasons:return 'inspect_start_dependent_local_alerts'
+    if 'validation_incomplete' in reasons:return 'recover_local_validation_for_completed_models'
+    if reasons:
+        return 'inspect_reported_sites_for_label_exchange_or_competing_pose'
+    return 'stop_restarting_review_local_density_and_chemistry'
+
+
+def varying_alerts(rows):
+    """Compare occurrences by code, level and assigned sites; retain original text in each trial."""
+    from compare_diagnostic_trials import METADATA_CODES
+    observed=[]
+    for row in rows:
+        if not isinstance(row.get('AB'),list):
+            return None
+        keys=collections.Counter()
+        for alert in row['AB']:
+            code=str(alert['code'])
+            if code in METADATA_CODES or alert['level'] not in ('A','B'):continue
+            scope={k:alert[k] for k in ('type','part','residue','symmetry','symmetry_code') if k in alert}
+            key=(code,alert['level'],tuple(sorted(alert.get('atom_labels') or [])),json.dumps(scope,sort_keys=True))
+            keys[key]+=1
+        observed.append((row['name'],keys))
+    changes=[]
+    for key in sorted(set().union(*(keys for _,keys in observed))):
+        counts={name:keys[key] for name,keys in observed}
+        if len(set(counts.values()))>1:
+            changes.append(dict(code=key[0],level=key[1],atoms=list(key[2]),scope=json.loads(key[3]),occurrences=counts))
+    return changes
+
+
 def summarize(results,output,index):
     rows=[];populations=[];coordinates=[];reasons=[];out=Path(output)
+    starts=[];signatures=[]
     for result in results:
         entry=dict(name=result['name'],status=result['status'],final_population=None,numerically_converged=False)
         if result['status']=='completed':
             try:
+                start,signature=start_signature(out/result['name']/'native',index)
+                starts.append(start);signatures.append(signature)
+                entry.update(start_population=start,hkl_sha256=signature[0],other_starting_instructions_sha256=signature[1])
+            except (ValueError,OSError) as exc:
+                entry.update(start_population=None,start_error=str(exc))
+                reasons.append('start_provenance_unavailable')
+            try:
                 paired=out/result['name']/'paired';c=context(paired,index)
-                b=gemmi.cif.read_file(str(paired/'case.cif')).sole_block()
+                blocks=[b for b in gemmi.cif.read_file(str(paired/'case.cif')) if b.find_values('_atom_site_label')]
+                if len(blocks)!=1:raise ValueError('Expected one structural CIF block')
+                b=blocks[0]
                 cell=gemmi.UnitCell(*[gemmi.cif.as_number(b.find_value('_cell_'+x)) for x in ['length_a','length_b','length_c','angle_alpha','angle_beta','angle_gamma']])
                 amap={gemmi.cif.as_string(r[0]).upper():[gemmi.cif.as_number(x) for x in list(r)[1:]] for r in b.find(['_atom_site_label','_atom_site_fract_x','_atom_site_fract_y','_atom_site_fract_z'])}
-                xyz={n.upper():amap[n.upper()] for n in c['heavy_atoms']}
+                xyz={n:amap[n] for n in c['heavy_site_identity']}
+                if not xyz:raise ValueError('No non-hydrogen target sites')
                 if any(not math.isfinite(v) for x in xyz.values() for v in x):raise ValueError('Unknown coordinate')
                 entry.update(final_population=c['current_value'],numerically_converged=result.get('gate')=='numerically_converged_requires_chemical_validation',metrics=result.get('metrics'),AB=result.get('AB'))
-                populations.append(c['current_value']);coordinates.append((cell,xyz))
+                populations.append(c['current_value']);coordinates.append((result['name'],cell,xyz,c['heavy_site_identity']))
             except Exception as exc:entry['error']=str(exc);reasons.append('incomplete_final_population_or_geometry')
         else:reasons.append('trial_failed_or_skipped')
         if not entry['numerically_converged']:reasons.append('not_all_trials_numerically_converged')
         rows.append(entry)
     spread=max(populations)-min(populations) if len(populations)==len(results) and len(results)>=3 else None
-    rms=[]
-    for i,(cell,a) in enumerate(coordinates):
-        for _,b in coordinates[i+1:]:
-            if set(a)!=set(b):reasons.append('atom_identity_changed');continue
-            rms.append(math.sqrt(sum(cell.find_nearest_pbc_image(gemmi.Fractional(*a[n]),gemmi.Fractional(*b[n]),0).dist()**2 for n in a)/len(a)))
-    max_rms=max(rms) if rms else None
+    start_span=max(starts)-min(starts) if starts else None
+    if len(set(starts))<3:reasons.append('fewer_than_three_distinct_starts')
+    if start_span is not None and start_span<=.02:reasons.append('start_range_too_narrow')
+    if len(set(signatures))>1:reasons.append('starting_instructions_or_HKL_differ')
+    max_rms,part_rms,worst,geometry_reasons=coordinate_spread(coordinates)
+    reasons.extend(geometry_reasons)
     if any(p<.05 or p>.95 for p in populations):reasons.append('population_at_boundary_or_outside_physical_range')
     if spread is None or spread>.02:reasons.append('population_start_dependence_or_incomplete_test')
     if max_rms is None or max_rms>.1:reasons.append('coordinate_start_dependence_or_incomplete_test')
+    if worst and worst[0]['distance_A']>.1:reasons.append('local_site_start_dependence')
+    repeatable=not reasons
+    alert_changes=varying_alerts(rows)
+    if alert_changes is None:reasons.append('validation_incomplete')
+    elif alert_changes:reasons.append('start_dependent_nonmetadata_AB')
     return dict(status='screen_stable_requires_model_review' if not reasons else 'needs_review',trials=rows,
-        population_range=spread,max_same_label_pairwise_RMSD_A=max_rms,screen_thresholds={'population_range':.02,'RMSD_A':.1},reasons=sorted(set(reasons)),
+        numerical_repeatability_screen_passed=repeatable,variable_nonmetadata_alerts=alert_changes,
+        distinct_start_count=len(set(starts)),start_span=start_span,matched_starts_verified=len(signatures)==len(results) and len(set(signatures))==1,
+        population_range=spread,max_same_label_pairwise_RMSD_A=max_rms,maximum_RMSD_by_PART_A=part_rms,
+        largest_site_displacements=worst,next_test=next_test(reasons),
+        screen_thresholds={'population_range':.02,'minimum_start_span_exclusive':.02,'RMSD_A':.1,'site_displacement_A':.1},reasons=sorted(set(reasons)),
         model_adopted=False,limitations=['Stability does not prove the disorder model is correct or uniquely determined.',
         'Only lattice translations and the same atom labels are compared; a swapped component is flagged for review, not automatically relabelled.',
-        'Same data, weights, atom positions and restraints at start; only the selected occupancy FVAR differs.'])
+        'Matched starting instructions and observations are checked from native inputs; spread is conditional on those controls. The distances are sensitivity screens, not coordinate uncertainties.'])
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--directory',required=True);p.add_argument('--fvar-index',required=True,type=int);p.add_argument('--output',required=True)

@@ -75,7 +75,7 @@ def beam_candidates(base,context,width=24,limit=4):
         beam=[(0.,initial,[])]
         for i,target in enumerate(targets):
             expanded=[]
-            for cost,pts,angles in beam:
+            for cost,pts,history in beam:
                 e=pts[-1]-pts[-2];e=e/np.linalg.norm(e);u=pts[-3]-pts[-2];u=u-np.dot(u,e)*e;u=u/np.linalg.norm(u);v=np.cross(e,u)
                 relative=target-pts[-1];measured=math.degrees(math.atan2(float(np.dot(relative,v)),float(np.dot(relative,u))))
                 angles=sorted(set(([-180.,-60.,60.] if i else list(range(-180,180,30)))+[round(measured,3)]))
@@ -83,7 +83,7 @@ def beam_candidates(base,context,width=24,limit=4):
                     p=internal(*pts[-3:],torsion)
                     if min(np.linalg.norm(p-x) for x in pts[:-2])<1.7:continue
                     d=float(np.linalg.norm(p-target));support=max((h*math.exp(-float(np.linalg.norm(p-q))**2/.18) for q,h in peaks),default=0.)
-                    expanded.append((cost+d*d-.15*min(support,4),pts+[p],angles+[torsion]))
+                    expanded.append((cost+d*d-.15*min(support,4),pts+[p],history+[torsion]))
             beam=sorted(expanded,key=lambda x:x[0])[:width]
             if not beam:break
         distinct=[]

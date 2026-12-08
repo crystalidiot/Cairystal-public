@@ -167,7 +167,9 @@ def audit(path,gemmi):
                 warnings.append(f'{f[0]}: geometric orbit differs from LST special-position constraint; inspect proximity/AFIX geometry, do not auto-change occupancy')
         atoms.append(atom)
         if not -rounding-1e-8<=occ<=1+rounding+1e-8:warnings.append(f'{f[0]}: inferred occupancy outside [0,1]')
-        if part<0 and mult<len(ops):warnings.append(f'{f[0]}: negative PART on a special orbit; check overlapping symmetry components manually')
+        if part<0 and mult<len(ops):
+            atom['negative_part_special_site']=True
+            warnings.append(f'{f[0]}: negative PART on a special orbit; check the LST for site-symmetry constraints on coordinates and ADPs. Compare a positive PART with the same starting coordinates, SOF and reflections if those constraints are missing. Preserve the negative PART control.')
     composition=defaultdict(float)
     for atom in atoms:composition[atom['element']]+=atom['unit_cell_contribution']
     unit=one('UNIT'); unitvals=list(map(float,unit)) if unit else []

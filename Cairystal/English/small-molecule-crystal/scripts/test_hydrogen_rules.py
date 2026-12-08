@@ -74,8 +74,10 @@ class NativeGuardTests(unittest.TestCase):
         a,n,_=self.context(MODEL);self.assertEqual(n,{'C1':{'C2'},'C2':{'C1'}})
     def test_existing_hfix_rejected(self):
         with self.assertRaises(ValueError):self.context(MODEL.replace('HKLF','HFIX 137 C1\nHKLF'))
-    def test_missing_temperature_rejected(self):
-        with self.assertRaises(ValueError):self.context(MODEL.replace('TEMP 20\n',''))
+    def test_missing_temperature_uses_idealized_geometry(self):
+        _,neighbors,evidence=self.context(MODEL.replace('TEMP 20\n',''))
+        self.assertEqual(neighbors,{'C1':{'C2'},'C2':{'C1'}})
+        self.assertIn('measured temperature remains unknown',evidence['H_distance_basis'])
     def test_custom_connectivity_rejected(self):
         with self.assertRaises(ValueError):self.context(MODEL.replace('HKLF','CONN 0 C1\nHKLF'))
 

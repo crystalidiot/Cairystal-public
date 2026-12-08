@@ -92,11 +92,23 @@ def build(base,plan,workspace):
    split=generate(parsed,cb,plan['split_fragment'])
   for row in rows:
    if row[0].upper() in atommap:continue
+   if ' '.join(row).upper() in split.get('retired_chain_distances',[]):continue
    if any(x.upper() in split['selected'] for x in row[1:]):raise ValueError('Existing instructions reference split targets; supply a separately reviewed constraint mapping')
  remove={' '.join(x.split()).upper() for x in plan.get('remove_restraints',[])};seen_remove=set();edits=([{'auto_omitted_riding_children':omitted_children}] if omitted_children else [])+h_edits;output=[]
  if split:edits.append({'split_fragment':{k:v for k,v in split.items() if k!='rows'}})
  last_fvar=max((i for i,r in enumerate(rows) if r[0].upper()=='FVAR'),default=-1)
  remove_afix=set()
+ # A no-cycle omit map keeps the original coordinates. After deleting a
+ # bonded heavy atom, keep neighbouring carbon-bound H at their model offsets
+ # instead of reconstructing a now undefined riding frame.
+ map_parents=set()
+ riding_counts={'13':1,'23':2,'33':3,'43':1,'137':3}
+ if kind=='omit_map' and cycles==0:
+  for a,b in cb.find(['_geom_bond_atom_site_label_1','_geom_bond_atom_site_label_2']):
+   a,b=gemmi.cif.as_string(a).upper(),gemmi.cif.as_string(b).upper()
+   for kept,dropped in ((a,b),(b,a)):
+    if dropped in omit and kept not in omit and atommap.get(dropped,{}).get('element','').upper() not in ('','H') and atommap.get(kept,{}).get('element','').upper()=='C':
+     map_parents.add(kept)
  for i,row in enumerate(rows):
   if row[0].upper()!='AFIX' or int(row[1])==0:continue
   stop=next((j for j in range(i+1,len(rows)) if rows[j][0].upper() in {'AFIX','HKLF'}),len(rows))
@@ -109,9 +121,18 @@ def build(base,plan,workspace):
    remove_afix.add(i)
  for i,row in enumerate(rows):
   row=list(row);key=row[0].upper();canonical=' '.join(row).upper()
+  if split and canonical in split.get('retired_chain_distances',[]):
+   edits.append({'replaced_local_chain_restraint':row});continue
   if split and key in split['selected']:continue
   if split and i==last_fvar:row.append(str(split['free_variable_start']))
   if i in remove_afix:edits.append({'removed_empty_AFIX_group':row});continue
+  if key=='AFIX' and len(row)==2 and row[1] in riding_counts and i and rows[i-1][0].upper() in map_parents:
+   parent=rows[i-1][0].upper()
+   stop=next((j for j in range(i+1,len(rows)) if rows[j][0].upper() in {'HKLF','AFIX'}),len(rows))
+   group=[r for r in rows[i+1:stop] if r[0].upper() in atommap]
+   if len(group)==riding_counts[row[1]] and all(atommap[r[0].upper()]['element'].upper()=='H' and atommap[r[0].upper()]['part']==atommap[parent]['part'] and atommap[r[0].upper()]['residue']==atommap[parent]['residue'] for r in group):
+    edits.append({'map_only_fixed_riding_offsets':parent,'hydrogens':[r[0] for r in group],'from_AFIX':int(row[1]),'to_AFIX':3})
+    row=['AFIX','3']
   if canonical in remove:
    if key not in ALLOWED_RESTRAINTS:raise ValueError('Only specified restraint removal allowed')
    seen_remove.add(canonical);edits.append({'removed_instruction':row});continue
@@ -196,6 +217,8 @@ def execute(base,output,plan,software,baseline_diag=None,dedup=None,resources=No
    from common_disorder import CATALOG
    implementation['common_disorder.py']=digest(Path(__file__).with_name('common_disorder.py'))
    implementation['common_disorder_solvents.json']=digest(CATALOG)
+   if plan['common_disorder'].get('map_chain'):
+    implementation['chain_scope.py']=digest(Path(__file__).with_name('chain_scope.py'))
   if plan.get('hydrogen_riding'):implementation['hydrogen_riding_trial.py']=digest(Path(__file__).with_name('hydrogen_riding_trial.py'))
   if plan.get('occupancy_start'):implementation['population_stability.py']=digest(Path(__file__).with_name('population_stability.py'))
   if plan.get('twin_law'):
@@ -214,6 +237,9 @@ def execute(base,output,plan,software,baseline_diag=None,dedup=None,resources=No
   selected_resources=effective(**(resources or {}));result['native_resources']=selected_resources
   result['comparison_context']={'hkl_sha256':digest(base/'case.hkl'),
    'frozen_controls':controls(text,IMMUTABLE),'SFAC':controls(text,{'SFAC'})}
+  from squeeze_bundle import companion_fab
+  fab=companion_fab(base/'case.res')
+  if fab:result['comparison_context']['fab_sha256']=digest(fab)
   fingerprint=hashlib.sha256(json.dumps({'records':records(text),'hkl':digest(base/'case.hkl'),
     'metadata':digest(base/'case.cif'),'fab':digest(base/'case.fab') if (base/'case.fab').exists() else None,
     'software':{k:digest(p) for k,p in software.items()},'implementation':implementation,'native_resources':selected_resources},sort_keys=True).encode()).hexdigest()
@@ -221,8 +247,6 @@ def execute(base,output,plan,software,baseline_diag=None,dedup=None,resources=No
   if dedup is not None and fingerprint in dedup:
    result.update(status='skipped_identical_configuration',reuse_evidence=dedup[fingerprint],elapsed_s=round(time.perf_counter()-start,4),source_unchanged=True)
    newjson(out/'result.json',result);return result
-  from squeeze_bundle import companion_fab
-  fab=companion_fab(base/'case.res')
   if fab:shutil.copy2(fab,native/'case.fab')
   result['edits']=edits;result['command']=run_command([software['shelxl'],'case',f"-t{selected_resources['threads']}",f"-b{selected_resources['matrix_parameters']}"],native,native/'process.log',600)
   result['software_sha256']={k:digest(p) for k,p in software.items()}

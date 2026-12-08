@@ -1,7 +1,15 @@
 # 验证 / Validation
 
-2026-12-07 · 0.3.15-preview
+2026-12-08 · 0.3.16-preview
 
-中文、英文各通过 1504 项软件测试。从两份已有 CIF 分别三次独立启动导表命令，到两份 Word 写完为止，中位耗时分别为 1.343 秒和 1.356 秒。一次交付复测复用了与最终 CIF 匹配的官网 PDF，生成了中英文 Word。
+中英文公开目录各重新通过 1607 项软件测试（1584 项核心测试、23 项本地服务测试）。源码与选定本地封存清单一致；技能格式、版本、首页、更新记录和安装包完整性另行核对。
 
-Each language passed 1504 software checks. Across three cold exports for each of two existing CIFs, median time to write both Word documents was 1.343 s and 1.356 s respectively. One delivery replay reused a matching official PDF and generated both Word documents.
+The reviewed Chinese and English distribution trees each passed 1607 software tests: 1584 core tests and 23 local-service tests. Runtime and test Python match the sealed selected source. Skill format, versions, homepages, release notes and archive integrity are checked separately.
+
+测试数不是晶体数量或科学正确率。本次打包发布未进行额外的晶体计算或官网上传，不使用局部试验耗时宣称全流程提速。科学候选仍需结合当前数据判断，孪晶快查复用保留未判定状态。
+
+Test counts do not measure the number of crystals or scientific correctness. Publication performs no additional crystal calculations or official submissions and makes no whole-workflow speedup claim. Scientific candidates require current evidence; cached twin diagnostics retain inconclusive states.
+
+可选的 SMILES 独立构象生成助手需要另装 RDKit，其执行不在本轮回归覆盖内。主体运行依赖与既有版本相同；第三方程序均不随包分发。WorkBuddy、飞书尚未完成端到端认证。
+
+The optional SMILES conformer helper requires separately installed RDKit; execution of that helper is outside this regression scope. Other runtime dependencies are unchanged and scientific program binaries are not bundled. WorkBuddy and Feishu end-to-end execution remains unverified.

@@ -146,6 +146,7 @@ def propose(model,graph,max_classes=6):
     return result
 
 def select_trial(trials):
+    from staged_graph_trials import plausible_fit, r1_margin
     if not trials or any(not x.get('execution_complete') for x in trials):
         return {'status':'needs_review','reason':'One or more competing trials did not finish; no automatic acceptance.'}
     for trial in trials:
@@ -159,12 +160,12 @@ def select_trial(trials):
                 return {'status':'needs_review','reason':f'Missing or invalid {key} for comparison: {trial.get("id")}'}
     viable=[t for t in trials if not t.get('review_reasons') and t.get('graph_H_check')=='ready_for_refinement'
             and t['metrics']['NPD_atoms']==0 and t['metrics']['last_abs_max_shift_esd']<=.01
-            and t['metrics']['R1_observed']<=.12 and .5<=t['metrics']['GooF']<=2]
+            and plausible_fit(t['metrics'])]
     if not viable:return {'status':'needs_review','reason':'No trial passes convergence, ADP, graph/H and broad fit checks.'}
     viable.sort(key=lambda t:t['metrics']['R1_observed']);best=viable[0]
     others=[t for t in trials if t is not best]
     gap=min((t['metrics']['R1_observed']-best['metrics']['R1_observed'] for t in others),default=None)
-    required=max(.003,.05*best['metrics']['R1_observed'])
+    required=r1_margin(best['metrics']['R1_observed'])
     if gap is not None and gap<required:return {'status':'needs_review','reason':'Competing assignments are too close, or lower-R alternative needs scientific review.','R1_gap':gap,'required_gap':required}
     if any(t['metrics'].get('unique') is None for t in trials) or len({t['metrics']['unique'] for t in trials})!=1:return {'status':'needs_review','reason':'Competing trials used different or unknown reflection counts.'}
     return {'status':'ready_for_model_review','selected_id':best['id'],'selected_stage':best['stage'],'R1_gap':gap,'required_gap':required,'reason':'Provisional choice under an explicit chemical graph; all bounded candidates retained. R1 margin is an engineering review threshold, not a correctness probability.'}
@@ -193,6 +194,10 @@ def run_pipeline(root,state,a):
         if proposal['status']!='candidates_ready':result.update(status='needs_review',reason=proposal.get('reason'));return result
         expected_h,_=hydrogen_scope(graph)
         probe_competitors = len(proposal['candidates']) > 1
+        from staged_graph_trials import broken_bonds,run_candidate,screen_all,settled
+        probes,screened,common_misfit=({},set(),False)
+        if probe_competitors:
+            probes,screened,common_misfit=screen_all(root,state,folder,a.source,name,proposal['candidates'],graph)
         for candidate in proposal['candidates']:
             combined_h=None;trial_plan=candidate['plan']
             if len(proposal['candidates'])==1 and a.add_hydrogens and expected_h:
@@ -202,13 +207,13 @@ def run_pipeline(root,state,a):
                     result['combined_unique_graph_and_H']=True
                 except (ValueError,KeyError) as exc:result['combined_preparation_fallback']=str(exc)
             stage=name+'_'+candidate['id'];plan=folder/(candidate['id']+'_plan.json');write_json(plan,trial_plan)
-            from staged_graph_trials import broken_bonds, run_candidate, settled
             try:
-                outcome, attempts, rejected = run_candidate(root,state,folder,a.source,stage,candidate,
-                    trial_plan,graph,probe_competitors)
-                if probe_competitors and len(attempts)>1:
-                    probe_competitors=False
-                    result['scheduling_note']='The first unfinished probe needed another native call. Later siblings use a single full-budget call.'
+                probe=probes.get(candidate['id'])
+                if probe and (common_misfit or probe[2] or candidate['id'] in screened or settled(probe[0][2])):
+                    outcome, attempts, rejected=probe
+                else:
+                    outcome, attempts, rejected=run_candidate(root,state,folder,a.source,stage,candidate,
+                        trial_plan,graph,False,resume=probe[0] if probe else None)
             except (ValueError, RuntimeError, OSError) as exc:
                 # Keep the remaining independent trials running. An execution error is unresolved.
                 trial={'id':candidate['id'],'stage':stage,'execution_complete':False,'metrics':None,
@@ -231,10 +236,18 @@ def run_pipeline(root,state,a):
                     'metrics':gate['metrics'],'mapping':candidate['mapping'],'attempts':attempts})
                 write_json(folder/'result.json',result)
                 continue
+            if candidate['id'] in screened or common_misfit:
+                result['trials'].append({'id':candidate['id'],'stage':actual_stage,'execution_complete':True,
+                    'metrics':gate['metrics'],'mapping':candidate['mapping'],'attempts':attempts,
+                    'screening':'common_fit_review' if common_misfit else 'lower_fit_no_continuation',
+                    'graph_H_check':'deferred_after_screen'})
+                write_json(folder/'result.json',result)
+                continue
             try:
                 if combined_h:h=combined_h
                 else:
-                    atoms,near,_=model_context(current/'model.res',require_h=bool(expected_h));h=generate(graph,candidate['mapping'],atoms,near,a.donor_basis)
+                    atoms,near,evidence=model_context(current/'model.res',require_h=bool(expected_h));h=generate(graph,candidate['mapping'],atoms,near,a.donor_basis)
+                    h['H_distance_basis']=evidence.get('H_distance_basis')
             except (ValueError,KeyError) as exc:h={'status':'needs_review','failure':str(exc)}
             trial={'id':candidate['id'],'stage':actual_stage,'summary_stage':stage,'combined_H':bool(combined_h),'metrics':gate['metrics'],'execution_complete':gate['execution_complete'],'review_reasons':gate['review_reasons'],'graph_H_check':h['status'],'H_decisions':h,'mapping':candidate['mapping']}
             trial['attempts']=attempts
@@ -243,6 +256,8 @@ def run_pipeline(root,state,a):
         result['unresolved_candidates']=[t['id'] for t in competing if not t.get('execution_complete')]
         result['rejected_candidates']=[t['id'] for t in result['trials'] if t not in competing]
         result.update(select_trial(competing))
+        if common_misfit:
+            result.update(status='needs_review',reason='All short C/N/O trials show the same poor fit near stationarity. Retain every assignment; review common weights, residual density and reflection/systematic effects before full refinement. Do not adopt an assignment from these probes.')
         if result['rejected_candidates']:
             counts={t.get('metrics',{}).get('unique') for t in result['trials'] if t.get('metrics')}
             if not competing or len(counts)!=1:

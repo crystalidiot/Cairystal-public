@@ -33,10 +33,22 @@ def run(args):
     record={'started_at':utc_now(),'reason':args.reason,'inputs':hashes,'model_changes_automatic':False}
     write_json(out/'attempt.json',record)
     try:
-        from shelx_input_preflight import prepare_native_input,validate_native_input
+        from shelx_input_preflight import prepare_native_input,validate_native_input,restore_zerr,zerr_card
         original=ins.read_bytes()
         text,format_changes=prepare_native_input(original.decode('latin1'))
         lines=check_instructions(text)
+        parent=getattr(args,'parent_res',None)
+        if executable.stem.lower()=='shelxl' and (parent or any(r[0].upper()=='ACTA' for r in lines)) and not zerr_card(lines):
+            if not parent:
+                raise ValueError('Missing ZERR for SHELXL ACTA. Supply --parent-res from the current model with its same-stem HKL; retain known Z even when cell uncertainties are unknown.')
+            parent=regular(parent)
+            parent_hkl=regular(parent.with_suffix('.hkl'))
+            hashes.update({str(parent):sha(parent),str(parent_hkl):sha(parent_hkl)})
+            if hashes[str(parent_hkl)] != hashes[str(hkl)]:
+                raise ValueError('Parent ZERR belongs to different reflections')
+            text=restore_zerr(text,parent.read_text('latin1'))
+            lines=check_instructions(text)
+            format_changes['restored_zerr']={'card':zerr_card(lines),'parent':str(parent),'sha256':sha(parent)}
         masked=any(r[0].upper()=='ABIN' for r in lines)
         if masked != bool(fab):raise ValueError('Active ABIN requires an explicit paired --fab; unmasked models cannot consume FAB')
         if fab:
@@ -47,8 +59,15 @@ def run(args):
         working_hkl=out/f'{stem}.hkl'
         shutil.copy2(hkl,working_hkl)
         record['hkl_preflight'],record['hkl_format_reused']=staged_hkl_check(hkl,working_hkl,hashes[str(hkl)])
-        raw=working_hkl.read_bytes();lines=raw.splitlines(keepends=True);leading=0
-        while leading<len(lines) and not lines[leading].strip():leading+=1
+        # Most files start with a reflection. Read the full stream for prefix
+        # normalization only if the first probe cannot exclude an empty record.
+        with working_hkl.open('rb') as stream:
+            prefix=stream.read(32).lstrip(b' \t\v\f')
+        leading=0
+        if not prefix or prefix[:1] in (b'\r',b'\n'):
+            raw=working_hkl.read_bytes()
+            lines=raw.splitlines(keepends=True)
+            while leading<len(lines) and not lines[leading].strip():leading+=1
         if leading:
             # SHELX may interpret a leading empty record as end-of-data. Do not
             # touch observations, internal records or the original input file.
@@ -74,6 +93,11 @@ def run(args):
         if executable.stem.lower()=='shelxl':
             from refinement_gate import assess
             record['gate']=assess(out,stem)
+            if record['gate']['execution_complete'] and not any(r[0].upper()=='TEMP' for r in check_instructions(text)):
+                cif=out/f'{stem}.cif'
+                if cif.is_file():
+                    from temperature_consistency import clear_native_defaults
+                    record['temperature_without_measurement']=clear_native_defaults(cif)
         else:
             record['candidate_outputs']=[p.name for p in out.glob(stem+'*.res') if p.stat().st_size>0]
         record['inputs_unchanged']=all(sha(p)==h for p,h in hashes.items())
@@ -97,4 +121,5 @@ if __name__=='__main__':
     for key in ['executable','ins','hkl','output','reason']:p.add_argument('--'+key,required=True)
     p.add_argument('--fab');p.add_argument('--stem',default='model');p.add_argument('--timeout',type=float,default=600)
     p.add_argument('--threads',type=int);p.add_argument('--matrix-parameters',type=int)
+    p.add_argument('--parent-res',help='Explicit source model for restoring a missing ZERR; its paired HKL and setting must agree.')
     sys.exit(run(p.parse_args()))

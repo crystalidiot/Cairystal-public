@@ -125,36 +125,46 @@ def compare_atom_loop(block, occupancy, text):
     rows=[list(r) for r in block.find(['_atom_site_label','_atom_site_type_symbol','_atom_site_fract_x','_atom_site_fract_y','_atom_site_fract_z','_atom_site_occupancy'])]
     if len(model)!=len(occupancy['atoms']) or {r[0].upper() for r in rows}!=set(model) or len(rows)!=len(model):
         raise ValueError('CIF/RES atom label sets differ or are ambiguous')
+    atom_records=({k:v['row'] for k,v in scoped_records(records(text)).items()} if scoped else
+                  {r[0].upper():r for r in records(text) if r[0].upper() in model})
+    if atom_records.keys()!=model.keys():raise ValueError('Native residue identity and audited atom rows disagree')
+    def fixed_precision(token):
+        # SHELXL stores the +10 fixed-parameter encoding in single precision.
+        # Its least significant bit is about 1e-6 before the offset is removed.
+        value=float(token)
+        return 2**(math.floor(math.log2(value))-23) if 5<value<15 else 0.
+    def displacement(token):
+        value=float(token)
+        return value-10 if 9<value<11 else value
+    import math
     for r in rows:
         a=model[r[0].upper()]
         if r[1].upper()!=a['element'].upper():raise ValueError('CIF/RES element mismatch '+r[0])
-        for token,x in zip(r[2:5],a['xyz']):
-            if abs(number(token)-x)>cif_tolerance(token):raise ValueError('CIF/RES coordinate mismatch '+r[0])
+        for token,x,source in zip(r[2:5],a['xyz'],atom_records[r[0].upper()][2:5]):
+            if abs(number(token)-x)>cif_tolerance(token)+fixed_precision(source):raise ValueError('CIF/RES coordinate mismatch '+r[0])
         # Use printed central-value precision, never the parenthesized uncertainty.
         # SHELXL may export 0.598(3) for a RES free variable of 0.59832.
         if abs(number(r[5])-a['inferred_cif_occupancy'])>cif_tolerance(r[5])+a['sof_serialization_rounding_bound']:
             raise ValueError('CIF/RES occupancy mismatch '+r[0])
-    atom_records=({k:v['row'] for k,v in scoped_records(records(text)).items()} if scoped else
-                  {r[0].upper():r for r in records(text) if r[0].upper() in model})
-    if atom_records.keys()!=model.keys():raise ValueError('Native residue identity and audited atom rows disagree')
     ani=[list(r) for r in block.find(['_atom_site_aniso_label','_atom_site_aniso_U_11','_atom_site_aniso_U_22','_atom_site_aniso_U_33','_atom_site_aniso_U_23','_atom_site_aniso_U_13','_atom_site_aniso_U_12'])]
     expected={k for k,r in atom_records.items() if len(r)>=12}
     if len(ani)!=len(expected) or {r[0].upper() for r in ani}!=expected:raise ValueError('CIF/RES anisotropic parameterization differs')
     for row in ani:
-        vals=[float(x) for x in atom_records[row[0].upper()][6:12]]
+        source=atom_records[row[0].upper()][6:12]
+        vals=[displacement(x) for x in source]
         if any(abs(x)>=1 for x in vals):raise ValueError('Encoded/free-variable anisotropic tensor needs specialist decoding')
-        for token,x in zip(row[1:],vals):
-            if abs(number(token)-x)>cif_tolerance(token):raise ValueError('CIF/RES anisotropic tensor mismatch '+row[0])
+        for token,x,raw in zip(row[1:],vals,source):
+            if abs(number(token)-x)>cif_tolerance(token)+fixed_precision(raw):raise ValueError('CIF/RES anisotropic tensor mismatch '+row[0])
     cell=gemmi.UnitCell(*map(float,next(r[2:] for r in records(text) if r[0].upper()=='CELL')))
     orth=cell.orth.mat.tolist();recip=cell.reciprocal();lengths=[recip.a,recip.b,recip.c]
     tensors={r[0].upper():r for r in ani};uvalues={};ubounds={};parent_u=None;parent_bound=0
     for label,r in atom_records.items():
-        vals=list(map(float,r[6:]));u=vals[0];bound=cif_tolerance(r[6])
+        vals=list(map(displacement,r[6:]));u=vals[0];bound=cif_tolerance(r[6])+fixed_precision(r[6])
         if label in tensors:
             u11,u22,u33,u23,u13,u12=vals[:6];matrix=[[u11,u12,u13],[u12,u22,u23],[u13,u23,u33]]
             u=sum(orth[i][j]*orth[i][k]*lengths[j]*lengths[k]*matrix[j][k] for i in range(3) for j in range(3) for k in range(3))/3
             coefficients=[sum(orth[i][j]*orth[i][k]*lengths[j]*lengths[k] for i in range(3))/3*(1 if j==k else 2) for j,k in [(0,0),(1,1),(2,2),(1,2),(0,2),(0,1)]]
-            bound=sum(abs(coefficient)*cif_tolerance(token) for coefficient,token in zip(coefficients,r[6:12]))
+            bound=sum(abs(coefficient)*(cif_tolerance(token)+fixed_precision(token)) for coefficient,token in zip(coefficients,r[6:12]))
         elif u<0:
             if model[label]['element'].upper() not in {'H','D'} or parent_u is None:raise ValueError('Unsupported encoded isotropic U')
             bound=abs(u)*parent_bound
@@ -210,7 +220,24 @@ def run_command(command, cwd, log, timeout=180):
         'returncode':rc,'process_state':state,'log':str(log),'native_resources':resources,
         'resource_decision':resource_decision}
 
-def paired_bundle(directory, stem):
+def declared_shared_carbons(occupancy,lines):
+    """Recognize explicit coincident carbon pairs in alternate PARTs for a local guest trial."""
+    sites={a['label'].upper():a for a in occupancy['atoms']}
+    ties={key:{frozenset(t.upper() for t in r[1:]) for r in lines if r[0].upper()==key and len(r)==3}
+          for key in ('EXYZ','EADP')}
+    for group in occupancy['overlapping_orbit_groups']:
+        pair=frozenset(k.upper() for k in group['labels'])
+        if len(pair)!=2 or not all(pair in v for v in ties.values()):return False
+        a,b=[sites[k] for k in pair]
+        if (any(x['element'].upper()!='C' or not x['part'] or x['residue']!='0' or
+                x['geometric_site_multiplicity']!=x['general_multiplicity'] for x in (a,b))
+                or abs(a['part'])==abs(b['part']) or abs(group['summed_occupancy']-1)>1e-5):return False
+        v=a['effective_encoded_sof']
+        if abs(v)<21 or abs(v)%10!=1 or v!=-b['effective_encoded_sof']:return False
+    return True
+
+
+def paired_bundle(directory, stem, *, partial_guest_trial=False):
     """Fail closed on model/data mismatch; no geometry, SFAC, ADP or reflection edits."""
     import gemmi
     from refinement_gate import assess
@@ -269,7 +296,9 @@ def paired_bundle(directory, stem):
     sg=gemmi.find_spacegroup_by_name(occupancy.get('space_group') or '')
     if not sg or sorted(op.triplet() for op in sg.operations())!=symmetry_operations(b):
         raise ValueError('RES/CIF symmetry differs or requires a specialist nonstandard-setting audit')
-    if occupancy.get('unit_discrepancies') or occupancy.get('overlapping_orbit_groups'):
+    overlap=occupancy.get('overlapping_orbit_groups')
+    if (occupancy.get('unit_discrepancies') and not partial_guest_trial) or (overlap and
+            not (partial_guest_trial and declared_shared_carbons(occupancy,lines))):
         raise ValueError('UNIT/orbit accounting requires specialist review')
     compare_atom_loop(b,occupancy,text)
     if {ext:sha(p) for ext,p in files.items()}!=before: raise ValueError('Input changed during audit')

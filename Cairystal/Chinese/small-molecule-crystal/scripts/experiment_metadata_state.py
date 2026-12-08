@@ -129,6 +129,15 @@ def collect(config,output):
             record=read_case(source,entry['manifest'],entry['case_id'],entry['input_json'],hkl)
             fields=validate_fields(record['fields'])
             locators={k:'cases/'+entry['case_id']+'/fields/'+k for k in fields}
+        elif entry['kind']=='sample_cell_json':
+            from json_cell import load_record,experimental_fields
+            raw=source.read_bytes()
+            meta=load_record(raw,hkl.name,hashes[str(hkl)])
+            cell=meta['cell']
+            fields=experimental_fields(json.loads(raw.decode('utf-8-sig'))) if entry.get('include_experimental',True) else {}
+            locators={key:'experimental_metadata/'+key for key in fields}
+            fields['_diffrn_radiation_wavelength']=str(meta['wavelength'])
+            locators['_diffrn_radiation_wavelength']='input.json wavelength (angstroms)'
         elif entry['kind']=='confirmed_json':
             record=json.loads(source.read_text('utf-8-sig'))
             if record.get('confirmed') is not True or not (record.get('basis') or record.get('provenance')):raise ValueError('Unconfirmed/default observation cannot enter measured ledger')

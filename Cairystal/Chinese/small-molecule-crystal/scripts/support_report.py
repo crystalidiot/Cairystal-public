@@ -7,6 +7,7 @@ from report_typography import contact,contact_text
 KINDS={
  'scientific_decision':('SCIENCE_REVIEW_REQUIRED','模型暂未解决','根据本次证据复核元素、氢、无序、空间群和 A/B 警告；不能用报告生成成功代替正确解析。'),
  'chemical_graph_required':('INPUT_OR_CHEMISTRY_REVIEW','需要化学判断','先检查当前密度和连接关系；确有关键输入缺失时一次说明。'),
+ 'whole_orientation_review':('DISORDER_REVIEW','已得到两套取向','从本轮对照继续检查共用位点、几何和对称性。'),
  'input_insufficient':('INPUT_INSUFFICIENT','输入信息不足','检查缺失项和原始文件；不要编造组成或实验参数。'),
  'report_review':('REPORT_REVIEW_REQUIRED','模型或报告待复核','检查文件配对、A/B 警告和报告排版，保留目前结果。'),
  'integrity_error':('INTEGRITY_CHANGED','文件或版本发生变化','核对当前版本及输入哈希；不要直接覆盖或采用变化后的文件。'),

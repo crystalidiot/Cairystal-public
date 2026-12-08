@@ -552,17 +552,9 @@ def finish(config,output,deliver=False,authorize=False,official_cache=None):
         state['ready_artifacts']=seal_ready(root,state);save()
         if deliver:
             if not authorize:state['status']='official_upload_not_authorized';save();return state,root
-            from crystal_delivery import run as delivery_run
-            a=SimpleNamespace(input=str(frozen),stem='model',output=str(root/'delivery_run'),notes=str(root/'reviewer_notes.json'),platon=cfg['platon'],renderer=cfg['renderer'],powershell=cfg.get('powershell'),soffice=cfg.get('soffice'),pdftoppm=cfg['pdftoppm'],authorize_iucr_upload=True,official_cache=official_cache,include_viewer=cfg.get('include_viewer',False),local_cache=state.get('local_validation_directory',str(root/'local_validation')),timeout=cfg.get('timeout',180),metadata_source=None,pairing_evidence=None)
-            a.defer_export=True
-            a.data_dir=cfg.get('data_dir')
-            a.use_sample_metadata=False  # Already synchronized and verified on the frozen candidate above.
-            def deliver_run():
-                with contextlib.redirect_stdout(io.StringIO()) as out:rc=delivery_run(a)
-                if rc:raise ValueError('Delivery failed; see '+str(root/'delivery_run/result.json')+' '+out.getvalue())
-                return json.loads((root/'delivery_run/result.json').read_text(encoding='utf-8'))
-            result=step('official_and_bilingual_delivery',deliver_run)
-            state.update(delivery=str(root/'delivery_run/delivery'),completion=result.get('completion'),structure_viewer=result.get('structure_viewer'),status=result['status'],official_counts=result['official']['counts'],AB_alerts=result['AB_alerts'],official_pages_manifest=str(root/'delivery_run/qa/official_pages_manifest.json'))
+            from deliver_ready import deliver_selected
+            state.update(step('official_and_bilingual_delivery',lambda:
+                deliver_selected(root,state,cfg,authorize=authorize,official_cache=official_cache)))
         state['source_unchanged']=all(sha(v)==audit['source_sha256'][ext] for ext,v in audit['files'].items())
         if not state['source_unchanged']:raise ValueError('Source bundle changed during routine finish')
         state['finished_at']=utc_now();save();return state,root

@@ -100,6 +100,12 @@ def create(config,output,execution_mode=None):
     mode(cfg.get('execution_mode', 'standard'))
     if execution_mode is not None:cfg['execution_mode']=mode(execution_mode)
     allowed={'schema','case_id','data_dir','profile','elements','stem','specimen','graph','smiles','smiles_file','donor_basis','deliver','authorize_iucr_upload','prior_conversation_exposure','max_candidates','max_weight_updates','timeout','intake_state','ab_policy','solver_fallback','execution_mode','include_viewer','use_sample_metadata'}
+    allowed.update({'guest_chain','guest_name'})
+    if 'guest_name' in cfg and (not isinstance(cfg['guest_name'],str) or not cfg['guest_name'].strip()):
+        raise ValueError('guest_name must contain a supplied guest identity')
+    if 'guest_chain' in cfg:
+        from guest_prior import guest_prior
+        guest_prior(cfg)
     from execution_mode import options
     cfg=options(cfg)
     if set(cfg)-allowed:raise ValueError('Unknown config keys: '+str(sorted(set(cfg)-allowed)))
@@ -240,12 +246,17 @@ def verify(root,state,check_pipeline=True,check_version=True):
 def first_model_handoff(root,candidates):
     """Point directly to each current candidate and its already computed review."""
     entries=[]
+    runtime_profile=root/'pipeline/runtime_profile.json'
+    if runtime_profile.is_file():
+        from pipeline_intake import bootstrap
+        bootstrap(read(runtime_profile))
     for candidate in candidates:
         stage=identifier(candidate['stage'])
         folder=unlinked(root/'pipeline/session/stages'/stage)
         entry={'stage':stage,'space_group':candidate.get('space_group'),'metrics':candidate.get('metrics'),
                'model':str(folder/'model.res') if (folder/'model.res').is_file() else None}
         review=candidate.get('initial_review') or {}
+        data=None
         path=unlinked(folder/'initial_review.json')
         if not path.is_file() or not review.get('sha256') or sha(path)!=review['sha256']:
             entry['status']='missing_or_unverified_review'
@@ -255,6 +266,10 @@ def first_model_handoff(root,candidates):
             entry.update(status=data['status'],review=str(path),finding_count=len(findings),
                          first_findings=findings[:3],review_sha256=review['sha256'],
                          decision_queue=data.get('decision_queue',[]),model_strategy=data.get('model_strategy'))
+        if entry['model'] and (folder/'model.cif').is_file():
+            from repeated_host import host_first
+            host=host_first(folder,initial=data)
+            if host:entry['repeated_host']=host
         entries.append(entry)
     return entries
 
@@ -271,10 +286,35 @@ def stop(root,state,category,reason,ps=None):
             'evidence':{'coordinator':str(root/'autorun.json'),'pipeline':str(root/'pipeline/pipeline.json'),
                         'decision_packet':str(root/'pipeline/decision_packet.json') if (root/'pipeline/decision_packet.json').is_file() else None},
             'boundary':'Preserve current data, provenance and reported uncertainty. A script applicability limit is not a structural failure: use native candidate comparisons when templates do not apply. Never invent measurements or imply unsupported chemical certainty.'}
-    if category in {'chemical_graph_required','scientific_decision','initial_model_review_unavailable'} and ps.get('candidates') and not ps.get('finish'):
+    overlap=(ps.get('intake') or {}).get('overlap_control')
+    if overlap:packet['overlap_control']={**overlap,'inputs':ps['intake']['inputs']}
+    if category=='scientific_decision' and ps.get('candidates') and not ps.get('finish'):
+        from alternative_rotations import evidence
+        try:
+            lattice_control=evidence(ps.get('intake') or {})
+        except (OSError,ValueError,KeyError,RuntimeError) as exc:
+            lattice_control={'status':'unavailable','reason':str(exc)}
+        if lattice_control:packet['alternative_rotations']=lattice_control
+    if state.get('whole_molecule'):
+        packet['whole_molecule'] = state['whole_molecule']
+    if category in {'chemical_graph_required','scientific_decision','initial_model_review_unavailable','whole_orientation_review'} and ps.get('candidates') and not ps.get('finish'):
         try:
             packet['first_models']=first_model_handoff(root,ps['candidates'])
-        except (ValueError,KeyError,OSError) as exc:
+            deferred={m['stage'] for m in packet['first_models'] if (m.get('repeated_host') or {}).get('status')=='review_before_guest'}
+            if deferred:packet['review_host_before_guest']=sorted(deferred)
+            from site_handoff import inspect as inspect_guest_sites
+            eligible=[c for c in ps['candidates'] if c['stage'] not in deferred]
+            branches=inspect_guest_sites(root,eligible,state.get('options',{}).get('profile')) if eligible else []
+            special=[b for b in branches if b.get('route')!='haloform_graph_review']
+            haloforms=[b for b in branches if b.get('route')=='haloform_graph_review']
+            if special:packet['special_site_guests']=special
+            if haloforms:
+                packet['halogenated_guest_hypotheses']=haloforms
+                from haloform_primary import handoff as compare_guest
+                options=state.get('options',{})
+                experiment=compare_guest(root,haloforms,options.get('guest_name'),options.get('profile'))
+                if experiment:packet['local_guest_comparison']=experiment
+        except (ValueError,KeyError,OSError,ImportError,RuntimeError) as exc:
             packet['first_model_error']=str(exc)
     if category in {'scientific_decision','report_review'}:
         try:
@@ -297,9 +337,25 @@ def stop(root,state,category,reason,ps=None):
         upload_choice = intake.get('data',{}).get('iucr_upload')
         packet['intake_context']={'path':state['options']['intake_state'],'asked_once_fields':intake.get('asked_once_fields',[]),'unknown_fields':intake.get('unknown_fields',[]),'followup_policy':intake.get('followup_policy'),'squeeze_preference':intake.get('data',{}).get('squeeze'),'purpose':intake.get('data',{}).get('purpose')}
     if category=='scientific_decision':
+        branch=ps.get('automatic_disorder') or {}
+        guest=branch.get('guest_comparison') or branch
+        if 'conditional_models' in guest:
+            packet['guest_paths']={k:guest.get(k) for k in ('source_stage','status','reason','path','working_candidates','conditional_models')}
+        if branch.get('residual_summary'):
+            packet['residual_evidence']=dict(branch['residual_summary'],stage=branch.get('source_stage'))
         packet['solvent_branch_guidance']={'script':'squeeze_request.py','when':'Only after current-run review establishes a reliable host and separate challenging solvent; not inferred from AB counts alone.','actions':['prepare a model-specific request, reusing current-specimen intake','record a real customer choice once','execute the preserved comparison after consent'],'reference':'references/squeeze-workflow.md','automatic_scientific_approval':False}
     from customer_status import next_step
     state['next_step'] = packet['next_step'] = next_step(category, upload_choice)
+    trial=packet.get('local_guest_comparison') or {}
+    if trial.get('settled_models'):
+        state['next_step']=packet['next_step']=dict(owner='assistant',action='review_local_guest_and_release_host',
+            message='主要取向和次要取向已做本地精修。核对共用碳与分开碳的占有率、几何和残差，再释放并检查主体。',
+            result=trial['secondary_result'],working_models=trial['settled_models'],
+            host_review=trial['result'],host_assignment_conflicts=trial.get('host_assignment_conflicts',0))
+    elif packet.get('review_host_before_guest'):
+        state['next_step']=packet['next_step']=dict(owner='assistant',action='review_repeated_host',
+            message='先用二维式、键长、价态和局部差值密度核对主体各份的元素及连接。保留对照模型，记录有证据的差异后继续客体。',
+            stages=packet['review_host_before_guest'],record=str(root/'handoff.json'))
     from model_strategy import handoff_routes
     native_routes=handoff_routes(root,category,packet.get('first_models'))
     if native_routes:
@@ -328,6 +384,8 @@ def arguments(root,state,action,source=None):
     cmd=[python,'-B',str(Path(__file__).with_name('crystal_pipeline.py'))]
     if action=='solve':
         cmd+=['start','--profile',cfg['profile'],'--data-dir',cfg['data_dir'],'--elements',*cfg['elements'],'--output',str(root/'pipeline')]
+        guest={k:cfg[k] for k in ('guest_name','guest_chain') if k in cfg}
+        if guest:cmd+=['--guest-evidence',json.dumps(guest)]
         for k in ['stem','specimen','solver_fallback']:
             if cfg.get(k):cmd+=['--'+k.replace('_','-'),cfg[k]]
         if cfg['prior_conversation_exposure']:cmd+=['--prior-conversation-exposure']
@@ -352,7 +410,8 @@ def arguments(root,state,action,source=None):
     return cmd
 
 
-def execute(root,state,action,runner,source=None):
+def run_stage(root,state,action,runner,source=None):
+    """Return the checked pipeline checkpoint and, on interruption, the coordinator stop state."""
     if action in [a['action'] for a in state['actions']]:raise ValueError('Action already attempted; preserve it instead of retrying under the same name')
     cmd=arguments(root,state,action,source);log=root/'logs'/(action+'.log')
     from workflow_observability import close_wait
@@ -364,15 +423,60 @@ def execute(root,state,action,runner,source=None):
     try:rc=runner(cmd,log)
     except Exception as exc:
         event.update(error=str(exc),status='uncertain',seconds=round(time.perf_counter()-started,4));save(root,state)
-        return stop(root,state,'interrupted_action','The action outcome is uncertain; it will not be replayed automatically.')
+        return None,stop(root,state,'interrupted_action','The action outcome is uncertain; it will not be replayed automatically.')
     event.update(returncode=rc,seconds=round(time.perf_counter()-started,4),finished_at=utc_now(),status='returned')
     state.pop('pending',None)
     state['pipeline_seal']=seal(root/'pipeline');save(root,state)
     p=root/'pipeline/pipeline.json';ps=read(p) if p.exists() else {}
     if rc or not ps or ps.get('status') in {'blocked','failed','running','starting'}:
-        return stop(root,state,'execution_error','Pipeline action did not reach a usable checkpoint. No automatic retry.',ps)
+        return None,stop(root,state,'execution_error','Pipeline action did not reach a usable checkpoint. No automatic retry.',ps)
     event['status']='checkpointed';state['completed_actions'].append(action);save(root,state)
-    return None
+    return ps,None
+
+
+def execute(root,state,action,runner,source=None):
+    """Compatibility entry for callers that only need the stop state."""
+    _,stopped=run_stage(root,state,action,runner,source)
+    return stopped
+
+
+def match_model(root,state,ps,runner):
+    """Select an eligible initial model and check graph/protonation evidence before matching."""
+    cfg=state['options']
+    candidates=ps.get('candidates') or []
+    source=cfg.get('selected_source')
+    if not source:
+        if len(candidates)!=1:return None,stop(root,state,'scientific_decision','Candidate space groups/models need an evidence-based choice; R ranking is not selection.',ps)
+        source=identifier(candidates[0]['stage'])
+    elif source not in {c['stage'] for c in candidates}:
+        return None,stop(root,state,'scientific_decision','Selected source is not in this run candidate list.',ps)
+    selected=next(c for c in candidates if c['stage']==source)
+    if selected.get('initial_review',{}).get('status')=='review_unavailable':
+        return None,stop(root,state,'initial_model_review_unavailable','Post-solution screening failed; inspect the recorded diagnostic rather than treating it as checked.',ps)
+    if not cfg.get('graph'):
+        metrics = selected.get('metrics',{})
+        if (not state.get('whole_molecule') and 8 <= (selected.get('atom_sites') or 0) <= 60
+                and selected.get('hydrogen_sites') == 0 and (metrics.get('R1_observed') or 0) >= .09
+                and set(cfg.get('elements',[])) <= {'C','H','N','O'}):
+            from whole_orientation_route import review
+            state['whole_molecule'] = review(root,ps,source)
+            save(root,state)
+        whole=state.get('whole_molecule') or {}
+        if whole.get('source_stage')==source and whole.get('working_review'):
+            return None,stop(root,state,'whole_orientation_review',
+                'Compare the two refined molecular orientations, shared sites, restraint release and observed absences in '+whole['working_review']['cif'],ps)
+        prior=state.get('supplied_structure',{})
+        reason=prior.get('reason') or 'No complete graph supplied.'
+        return None,stop(root,state,'chemical_graph_required',reason+' Continue current-model chemistry review; choose graph-based tools when applicable or the native stage/complete route for clusters, coordination, disorder or unknown chemistry. Do not ask the user to invent a graph.',ps)
+    if not isinstance(cfg.get('donor_basis'),str) or not cfg['donor_basis'].strip():
+        from hydrogen_plan import hydrogen_scope
+        try:
+            _,donors=hydrogen_scope(read(cfg['graph']))
+        except (ValueError,TypeError,KeyError) as exc:
+            return None,stop(root,state,'scientific_decision','Review the supplied graph and H treatment: '+str(exc),ps)
+        if donors:
+            return None,stop(root,state,'chemical_graph_required','N-H/O-H protonation basis needed for graph sites: '+', '.join(map(str,donors)),ps)
+    return run_stage(root,state,'match',runner,source)
 
 
 def drive(root,state,runner=default_runner):
@@ -390,52 +494,29 @@ def drive(root,state,runner=default_runner):
     if any(a['status']!='checkpointed' for a in state['actions']):
         return stop(root,state,'execution_error','An earlier attempted action requires inspection; automatic repetition is disabled.')
     if 'solve' not in state['completed_actions']:
-        result=execute(root,state,'solve',runner)
-        if result:return result
-    ps=read(root/'pipeline/pipeline.json');cfg=state['options']
+        ps,stopped=run_stage(root,state,'solve',runner)
+        if stopped:return stopped
+    else:
+        ps=read(root/'pipeline/pipeline.json')
+    cfg=state['options']
     if ps.get('solver_handoff') and not ps.get('candidates'):
         state['solver_handoff']=ps['solver_handoff'];save(root,state)
         return stop(root,state,'solver_fallback_review','Automatic fallback completed or identified missing inputs; inspect solver_handoff and raw candidate paths before chemical assignment/refinement.',ps)
     if 'match' not in state['completed_actions']:
-        candidates=ps.get('candidates') or []
-        source=cfg.get('selected_source')
-        if not source:
-            if len(candidates)!=1:return stop(root,state,'scientific_decision','Candidate space groups/models need an evidence-based choice; R ranking is not selection.',ps)
-            source=identifier(candidates[0]['stage'])
-        elif source not in {c['stage'] for c in candidates}:
-            return stop(root,state,'scientific_decision','Selected source is not in this run candidate list.',ps)
-        selected=next(c for c in candidates if c['stage']==source)
-        if selected.get('initial_review',{}).get('status')=='review_unavailable':
-            return stop(root,state,'initial_model_review_unavailable','Post-solution screening failed; inspect the recorded diagnostic rather than treating it as checked.',ps)
-        if not cfg.get('graph'):
-            prior=state.get('supplied_structure',{})
-            reason=prior.get('reason') or 'No complete graph supplied.'
-            return stop(root,state,'chemical_graph_required',reason+' Continue current-model chemistry review; choose graph-based tools when applicable or the native stage/complete route for clusters, coordination, disorder or unknown chemistry. Do not ask the user to invent a graph.',ps)
-        if not isinstance(cfg.get('donor_basis'),str) or not cfg['donor_basis'].strip():
-            from hydrogen_plan import hydrogen_scope
-            try:
-                _,donors=hydrogen_scope(read(cfg['graph']))
-            except (ValueError,TypeError,KeyError) as exc:
-                return stop(root,state,'scientific_decision','Review the supplied graph and H treatment: '+str(exc),ps)
-            if donors:
-                return stop(root,state,'chemical_graph_required','N-H/O-H protonation basis needed for graph sites: '+', '.join(map(str,donors)),ps)
-        result=execute(root,state,'match',runner,source)
-        if result:return result
-        ps=read(root/'pipeline/pipeline.json')
+        ps,stopped=match_model(root,state,ps,runner)
+        if stopped:return stopped
     graph=ps.get('graph_matching',{})
     finish_source=graph.get('finish_stage') or graph.get('hydrogen_stage')
     if graph.get('status')!='ready_for_model_review' or not finish_source:
         return stop(root,state,'scientific_decision',graph.get('reason') or 'Graph matching/H construction is ambiguous, incomplete or unsupported.',ps)
     if 'finish' not in state['completed_actions']:
-        result=execute(root,state,'finish',runner,identifier(finish_source))
-        if result:return result
-        ps=read(root/'pipeline/pipeline.json')
+        ps,stopped=run_stage(root,state,'finish',runner,identifier(finish_source))
+        if stopped:return stopped
     if cfg['deliver'] and ps.get('status') in {'ready_for_official_delivery','official_upload_not_authorized'}:
         if not cfg['authorize_iucr_upload']:
             return stop(root,state,'upload_authorization_required','Local refinement, weights and AB checks are complete; official upload awaits authorization. Resume reuses this checkpoint.',ps)
-        result=execute(root,state,'deliver',runner)
-        if result:return result
-        ps=read(root/'pipeline/pipeline.json')
+        ps,stopped=run_stage(root,state,'deliver',runner)
+        if stopped:return stopped
     if cfg['deliver'] and ps.get('status')=='complete':
         try:reconcile(root,state)
         except Exception as exc:return stop(root,state,'delivery_integrity_error',str(exc))
@@ -584,6 +665,53 @@ def publish(root,state):
     return s
 
 
+def brief_result(root, result):
+    """Small stdout view. Detailed evidence and public JSON contracts stay on disk."""
+    identity=result.get('specimen') or {}
+    local=result.get('local_validation') or {}
+    report={'status':result['status'],'case_id':identity.get('case_id'),
+            'hkl_sha256':identity.get('hkl_sha256'),'reason':result.get('reason'),
+            'completed':result.get('completed_actions'), 'local_AB':local.get('counts'),
+            'official_counts':result.get('official_counts'), 'result':str(root/'result.json')}
+    if local.get('reason'):
+        report['validation_note']=local['reason']
+    if local.get('alerts'):
+        alerts=sorted(local['alerts'],key=lambda row:row['level'])
+        report['alert_examples']=[[row['level'],row['code'],row['text']] for row in alerts[:6]]
+        report['local_alert_count']=len(alerts)
+    if result.get('delivery'):
+        report['delivery']=result['delivery']
+    if result['status']!='needs_attention':
+        return report
+    next_step=result.get('next_step') or {}
+    report.update(category=result.get('category'),next_step=next_step,handoff=str(root/'handoff.json'))
+    # Older or interrupted jobs may lack a matching detailed handoff.
+    try:
+        packet=read(root/'handoff.json')
+    except (OSError,ValueError):
+        return report
+    if (packet.get('specimen')!=identity or packet.get('category')!=report['category']
+            or packet.get('reason')!=report['reason']):
+        return report
+    report['pipeline_status']=packet.get('pipeline_status')
+    if packet.get('residual_evidence'):
+        report['residual_evidence']=packet['residual_evidence']
+    diagnostics=packet.get('atom_diagnostics') or {}
+    graph=packet.get('graph_matching') or {}
+    if diagnostics.get('brief'):
+        report['atom_evidence']=diagnostics['brief']
+    elif graph.get('record'):
+        report['graph_evidence']=graph['record']
+    else:
+        reviews=[entry['review'] for entry in packet.get('first_models',[]) if entry.get('review')]
+        if reviews:
+            report['initial_reviews']=reviews
+    failure=packet.get('pipeline_failure')
+    if failure:
+        report['error_log']=(packet.get('last_action') or {}).get('log')
+    return report
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='cmd',required=True)
     a=sub.add_parser('run');a.add_argument('--config',required=True);a.add_argument('--output',required=True);a.add_argument('--execution-mode',choices=['standard'],help=argparse.SUPPRESS)
@@ -598,6 +726,8 @@ def main():
     for lang in ('zh','en','official'):a.add_argument('--reviewed-'+lang,action='store_true',required=True)
     for mode in ('resume','status','review','continue-native','sync-delivery'):
         sub.choices[mode].add_argument('--expected-hkl',help='Original HKL of the requested specimen; reject a different checkpoint')
+    for command in sub.choices.values():
+        command.add_argument('--brief',action='store_true',help='Print a concise decision summary. Full results and logs are retained.')
     args=p.parse_args()
     try:
         if args.cmd=='run':root,state=create(args.config,args.output,args.execution_mode)
@@ -632,7 +762,10 @@ def main():
                     if args.expected_hkl:check_expected(root,state,args.expected_hkl)
                     if reconcile(root,state):result=publish(root,state)
                     else:result=summary(root,state)
-        print(json.dumps(result,ensure_ascii=False),flush=True)
+        if args.brief:
+            print(json.dumps(brief_result(root,result),ensure_ascii=False,separators=(',',':')),flush=True)
+        else:
+            print(json.dumps(result,ensure_ascii=False),flush=True)
         return 0 if state['status'] in {'complete','local_ready'} else 2
     except WrongSpecimen as exc:
         print(json.dumps({'status':'wrong_specimen','error':str(exc)}));return 1

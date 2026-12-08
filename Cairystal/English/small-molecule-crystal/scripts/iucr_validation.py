@@ -209,11 +209,11 @@ def validate(cif,destination,authorized=False,cache=None,timeout=180,include_det
         if not (destination/'submission.json').is_file():
             raise ValueError('Existing official destination has no receipt; use a new directory')
         return recover(destination,timeout,expected_cif=cif)
-    destination.mkdir()
     # Before even fetching the form; never pay network latency for invalid CIF1 bytes.
     check_ascii(cif)
     from cif_format_check import require as require_cif_format
     require_cif_format(cif)
+    destination.mkdir()
     start=time.perf_counter();digest=sha(cif)
     if cache:
         rec=json.loads((Path(cache)/'submission.json').read_text('utf-8'))

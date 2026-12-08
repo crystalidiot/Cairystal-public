@@ -6,23 +6,23 @@ Cairystal 为具备本地文件和程序执行能力的 AI 助手提供小分子
 
 <!-- cairystal:release:start -->
 
-**当前版本：0.3.15-preview（2026-12-07）。**
+**当前版本：0.3.16-preview（2026-12-08）。**
 
 ## 最新更新
 
-新增 report-tables 命令，可从最终 CIF 一次导出中英文两份纯表格 Word。常规交付复用同一生成器。同步晶胞测量参数和温度来源，改进已知二维连接的匹配及消光修正对照。
+加强重复主体的元素与连接核对，先筛查全部 C/N 候选再分级续修；氢位置调整后可复用同任务中符合条件的孪晶快查，保留超时等未判定结果。同步局部碳链、客体及整分子取向比较，整理从收样到双语交付的主线，试算模型仅在明确选定后登记。
 
 [完整更新记录](CHANGELOG.md)
 
 <!-- cairystal:release:end -->
 
-[查看 0.3.14 → 0.3.15 的全部改动和实测范围](docs/releases/0.3.15-preview.md)
+[查看 0.3.15 → 0.3.16 的全部改动和实测范围](docs/releases/0.3.16-preview.md)
 
 本仓库公开提供完整 skill，采用[非商业学术使用许可 1.1](LICENSE)，不是允许自由商用、修改和再分发的开源许可证。平台和第三方许可例外仍适用。
 
 ## 下载与安装
 
-- [完整安装与分享包](downloads/Cairystal-0.3.15-preview-public-academic.zip) · [版本下载页](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.15-preview)
+- [完整安装与分享包](downloads/Cairystal-0.3.16-preview-public-academic.zip) · [版本下载页](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.16-preview)
 - [中文技能导入 ZIP](downloads/Cairystal-zh-CN.skill.zip) · [English import ZIP](downloads/Cairystal-en.skill.zip)
 - [安装指南](Cairystal/INSTALL.md) · [中文交接](Cairystal/交接说明.md) · [平台能力要求](Cairystal/跨平台使用.md) · [SHA256](downloads/SHA256.json)
 

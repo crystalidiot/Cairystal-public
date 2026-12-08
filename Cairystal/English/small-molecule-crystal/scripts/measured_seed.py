@@ -78,19 +78,37 @@ def infer(meta, path):
                 "centring_violations":violations, "operations":[], "passed":False,
                 "source":"No BRAVAIS record; direct rotation mates, Friedel pairs kept separate."}
     meta["laue_screen"] = evidence
+    if len(strong)>=MIN_PAIRS and not any((h-k)%2 or (k-l)%2 for h,k,l in strong):
+        parities={h%2 for h,k,l in strong}
+        cubic=gemmi.SpaceGroup('F m -3 m')
+        if (parities=={0,1} and gemmi.UnitCell(*meta["cell"]).is_compatible_with_spacegroup(cubic)
+                and set(meta.get('declared_symmetry',())) in (set(),{cubic.laue_str()})):
+            from json_cell import trial_seed
+            trial=trial_seed(meta,path,(data,digest))
+            if trial[0]==4 and len(trial[1])==23:return trial
+            meta["laue_screen"]=evidence
     if min(violations.values()) < max(MIN_PAIRS, .10 * len(strong)):
         raise ValueError("Centring unresolved. Inspect systematic absences or try alternative indexed seeds with the current HKL.")
     cell = gemmi.UnitCell(*meta["cell"])
     metric = gemmi.find_lattice_symmetry(cell, "P", 0.5)
     supported = [gemmi.Op("x,y,z")]
+    from audit_occupancy import check_cell_metric
     for op in metric.sym_ops:
         if op.triplet() == "x,y,z" or op.det_rot() <= 0:
             continue
         result = test_rotation(op, data)
+        try:
+            check_cell_metric(cell,[op])
+        except ValueError as exc:
+            # Keep intensity pseudosymmetry visible, but the emitted seed must
+            # satisfy the very same metric test that subsequent refinement uses.
+            result.update(compatible_with_input_cell=False,metric_reason=str(exc))
+            evidence["operations"].append(result)
+            continue
         evidence["operations"].append(result)
         if result["decision"] == "supported":
             supported.append(op)
-    if any(r["decision"] == "inconclusive" for r in evidence["operations"]):
+    if any(r["decision"] == "inconclusive" and r.get("compatible_with_input_cell",True) for r in evidence["operations"]):
         raise ValueError("Rotation evidence is incomplete or borderline. Compare alternative Laue seeds using the current data.")
     ops = gemmi.GroupOps(supported)
     ops.add_missing_elements()

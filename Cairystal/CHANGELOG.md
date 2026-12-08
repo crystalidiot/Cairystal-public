@@ -2,6 +2,12 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-08 · 0.3.16-preview
+
+加强重复主体的元素与连接核对，先筛查全部 C/N 候选再分级续修；氢位置调整后可复用同任务中符合条件的孪晶快查，保留超时等未判定结果。同步局部碳链、客体及整分子取向比较，整理从收样到双语交付的主线，试算模型仅在明确选定后登记。
+
+Review element roles and connectivity in repeated hosts, screen all C/N candidates before selective continuation, and reuse eligible same-job twin diagnostics after hydrogen-only edits while preserving inconclusive results. Include chain, guest and whole-molecule orientation comparisons; streamline intake through bilingual delivery and register exploratory models only after selection.
+
 ## 2026-12-07 · 0.3.15-preview
 
 新增 report-tables 命令，可从最终 CIF 一次导出中英文两份纯表格 Word。常规交付复用同一生成器。同步晶胞测量参数和温度来源，改进已知二维连接的匹配及消光修正对照。

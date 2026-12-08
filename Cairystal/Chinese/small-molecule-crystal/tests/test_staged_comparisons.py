@@ -21,6 +21,7 @@ class StageTests(unittest.TestCase):
     def run_probe(self,side_effect=None,broken=()):
         with patch('crystal_pipeline.step',side_effect=side_effect) as step, patch('refinement_gate.assess'), patch('staged_graph_trials.assess',return_value=self.gate),patch('staged_graph_trials.broken_bonds',return_value=list(broken)):
             out,history,excluded=run_candidate(self.root,{},self.root,'src','test',self.c,self.plan,{},True)
+        self.assertTrue(all(call.kwargs['publish_candidate'] is False for call in step.call_args_list))
         return history,excluded
 
     def test_high_gof_does_not_require_more_cycles_if_stationary(self):
@@ -56,10 +57,11 @@ class StageTests(unittest.TestCase):
         graph=self.root/'graph.json';graph.write_text('{}')
         opts=SimpleNamespace(source='src',name='match',max_candidates=6,graph=graph,add_hydrogens=False,donor_basis='test')
         candidates=[dict(id=i,plan=self.plan,mapping={}) for i in ['one','two','three']]
-        outcomes=[OSError('unreadable output'),(('s2','s2',self.gate),[],[{'distance_A':3}]),(('s3','s3',self.gate),[],[])]
+        outcomes=[OSError('unreadable probe'),(('s2','s2',self.gate),[],[{'distance_A':3}]),(('s3','s3',self.gate),[],[]),OSError('full retry failed')]
         with patch('crystal_pipeline.checked'),patch('crystal_pipeline.timed',side_effect=lambda r,s,n,f,a:f()),patch('crystal_pipeline.save'),patch.object(ga,'propose',return_value={'status':'candidates_ready','candidates':candidates}),patch.object(ga,'hydrogen_scope',return_value=(0,[])),patch('staged_graph_trials.run_candidate',side_effect=outcomes) as calls,patch('staged_graph_trials.broken_bonds',return_value=[]),patch.object(ga,'model_context',return_value=([],{},{})),patch.object(ga,'generate',return_value={'status':'ready_for_refinement'}):
             result=ga.run_pipeline(self.root,{'status':'start'},opts)
-        self.assertEqual(calls.call_count,3)
+        self.assertEqual(calls.call_count,4)
+        self.assertEqual([call.args[5]['id'] for call in calls.call_args_list],['one','two','three','one'])
         self.assertEqual(result['unresolved_candidates'],['one'])
         self.assertEqual(result['rejected_candidates'],['two'])
         self.assertEqual(result['status'],'needs_review')

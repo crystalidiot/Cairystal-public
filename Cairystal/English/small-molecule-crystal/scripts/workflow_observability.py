@@ -30,7 +30,7 @@ def elapsed(start, end):
 
 def classify(packet):
     category = packet.get('category')
-    fixed = {'chemical_graph_required':'chemical_assignment', 'solver_fallback_review':'solver_fallback',
+    fixed = {'chemical_graph_required':'chemical_assignment', 'whole_orientation_review':'disorder_model', 'solver_fallback_review':'solver_fallback',
              'report_review':'report_review', 'upload_authorization_required':'upload_consent',
              'execution_error':'environment_or_execution', 'integrity_error':'input_or_version_changed',
              'interrupted_action':'uncertain_action', 'initial_model_review_unavailable':'diagnostic_unavailable'}

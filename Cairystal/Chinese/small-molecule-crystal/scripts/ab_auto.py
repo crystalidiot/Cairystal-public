@@ -198,7 +198,7 @@ def non_model_alert_route(checked,policy):
         'scientific_acceptance':'not_established','model_adopted':False}
 
 
-def resolve(directory,stem,validation,output,software,policy=None,execute=True,chemistry_context=None):
+def resolve(directory,stem,validation,output,software,policy=None,execute=True,chemistry_context=None,twin_cache=None):
     from crystal_runtime import paired_bundle,sha,new_directory,write_json
     from structure_diagnostics import analyse,structure
     from parse_platon_alerts import parse
@@ -224,7 +224,7 @@ def resolve(directory,stem,validation,output,software,policy=None,execute=True,c
         if {str(a['code']) for a in checked['alerts']} & (SIGNALS|{'934','939'}):
             twin=quick_twin(directory,stem,out/'twin_quick',
                 {k:str(Path(software[k]).resolve()) for k in ['shelxl','platon']},checked['alerts'],
-                execute=execute and policy['automatic_candidates'])
+                execute=execute and policy['automatic_candidates'],cache_dir=twin_cache)
             result['twin_quick']=twin
             if twin.get('defer_omit'):
                 result.update(status=twin['status'],source_unchanged=twin.get('source_unchanged'),
@@ -331,7 +331,9 @@ def from_finish(cfg,frozen,validation,output):
     policy=load_policy(cfg.get('ab_policy'))
     context=cfg.get('chemistry_context')
     if isinstance(context,str):context=json.loads(Path(context).read_text('utf-8-sig'))
-    return resolve(frozen,'model',validation,output,{k:cfg[k] for k in ['shelxl','platon']},policy,cfg.get('automatic_ab_trials',True),context)
+    from twin_search_reuse import job_cache
+    cache=job_cache(output,cfg.get('twin_search_job_root'))
+    return resolve(frozen,'model',validation,output,{k:cfg[k] for k in ['shelxl','platon']},policy,cfg.get('automatic_ab_trials',True),context,cache)
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

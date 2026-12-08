@@ -69,15 +69,22 @@ def start(a):
            'ai_api_calls':0,'prior_model_files_read':False,'prior_conversation_exposure':bool(a.prior_conversation_exposure),'scope':'Original HKL/P4P route; chemistry and final visual acceptance remain explicit review checkpoints.'}
     save(root,state)
     try:
+        if getattr(a,'guest_evidence',None):
+            from guest_prior import guest_prior
+            evidence=json.loads(a.guest_evidence)
+            if not isinstance(evidence,dict):raise ValueError('Guest evidence must be an object')
+            guest_prior(evidence)
+            state['guest_evidence']=evidence
         tools=timed(root,state,'environment',lambda:verify_profile(read(root/'runtime_profile.json')),{'profile':str(profile_source)})
         intake=timed(root,state,'intake',lambda:inspect(a.data_dir,a.elements,a.stem,a.specimen),{'data_directory':a.data_dir,'stem':a.stem,'elements':a.elements,'specimen':a.specimen})
         state['data_directory']=str(unlinked(a.data_dir));state['intake']=intake;write_json(root/'intake.json',intake);save(root,state)
         from crystal_session import start as native_start
         inputs={k:v['path'] for k,v in intake['inputs'].items()}
-        args=SimpleNamespace(**{k:inputs.get(k) for k in ['hkl','p4p','integration_log','absorption_log','specimen']},output=str(root/'session'),elements=intake['elements'],shelxt=tools['shelxt'],shelxl=tools['shelxl'],prior_conversation_exposure=a.prior_conversation_exposure,detail=False,solver_fallback=getattr(a,'solver_fallback',None),shelxd=tools.get('shelxd'),expected_hashes={k:v['sha256'] for k,v in intake['inputs'].items()})
+        args=SimpleNamespace(**{k:inputs.get(k) for k in ['hkl','p4p','cell_json','integration_log','absorption_log','specimen']},output=str(root/'session'),elements=intake['elements'],shelxt=tools['shelxt'],shelxl=tools['shelxl'],prior_conversation_exposure=a.prior_conversation_exposure,detail=False,solver_fallback=getattr(a,'solver_fallback',None),shelxd=tools.get('shelxd'),expected_hashes={k:v['sha256'] for k,v in intake['inputs'].items()})
         args.sample_metadata_directory=None if getattr(a,'no_sample_metadata',False) else a.data_dir
         if 'laue_screen' in intake['metadata']:
-            args.checked_laue = dict(p4p=intake['inputs']['p4p']['sha256'], hkl=intake['inputs']['hkl']['sha256'],
+            key='p4p' if 'p4p' in inputs else 'cell_json'
+            args.checked_laue = dict(**{key:intake['inputs'][key]['sha256']}, hkl=intake['inputs']['hkl']['sha256'],
                                      screen=intake['metadata']['laue_screen'], seed=intake['laue_seed'])
         timed(root,state,'fresh_solution',lambda:native_start(args),vars(args))
         register_summary(root,state,root/'session/start_summary.json')
@@ -91,7 +98,8 @@ def start(a):
 def load_run(path):
     root=unlinked(path);state=read(root/'pipeline.json');return root,state
 
-def step(root,state,a):
+def step(root,state,a,*,publish_candidate=True):
+    """Always keep the native refinement and its summary; publish only a mainline model."""
     checked(root,state)
     if state['status']=='complete':raise ValueError('Completed delivery is sealed; create a new run for further changes')
     source=root/'session/stages'/identifier(a.source)/'model.res';regular(source)
@@ -103,7 +111,8 @@ def step(root,state,a):
     from crystal_session import refine
     args=SimpleNamespace(job=str(root/'session'),source=str(source),plan=str(target),name=name,detail=False)
     timed(root,state,'step_'+name,lambda:refine(args),vars(args))
-    register_summary(root,state,root/'session'/(name+'_summary.json'))
+    if publish_candidate:
+        register_summary(root,state,root/'session'/(name+'_summary.json'))
 
 def match(root,state,a):
     from graph_assignment import run_pipeline
@@ -187,6 +196,8 @@ def finish(root,state,a):
     data_dir=state.get('data_directory') or (str(Path(raw_hkl).parent) if raw_hkl else None)
     if data_dir:config['data_dir']=data_dir
     config['use_sample_metadata']=not getattr(a,'no_sample_metadata',False)
+    job_root=root.parent if root.name=='pipeline' and (root.parent/'autorun.json').is_file() else root
+    config['twin_search_job_root']=str(job_root.resolve())
     # Scientific additions are copied without inferred translation.
     if getattr(a,'ab_policy',None):
         from ab_auto import load_policy
@@ -317,6 +328,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='cmd',required=True)
     s=sub.add_parser('profile');s.add_argument('--software-dir',required=True);s.add_argument('--renderer',choices=['word','libreoffice'],required=True);s.add_argument('--pdftoppm',required=True);s.add_argument('--powershell');s.add_argument('--soffice');s.add_argument('--module-dir',action='append',default=[]);s.add_argument('--output',required=True)
     s=sub.add_parser('start')
+    s.add_argument('--guest-evidence',help='Optional JSON containing a supplied guest identity or a labelled saturated continuation')
     s.add_argument('--no-sample-metadata',action='store_true')
     for k in ['data-dir','profile','output']:s.add_argument('--'+k,required=True)
     s.add_argument('--elements',nargs='+',required=True);s.add_argument('--stem');s.add_argument('--specimen');s.add_argument('--solver-fallback');s.add_argument('--prior-conversation-exposure',action='store_true')

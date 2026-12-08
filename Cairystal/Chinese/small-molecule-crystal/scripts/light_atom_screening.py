@@ -31,6 +31,8 @@ def filter_proposals(proposals, review, density, atom_details, config, forced=()
         if not s or not d or not a:reasons.append('missing_local_evidence')
         else:
             reasons+=list(s.get('flags',[]))
+            if s.get('alternative_contact_geometry'):
+                reasons.append('alternative_neighbors_require_conformer_review')
             if s.get('chemical_context')!='ordinary_or_unclassified':reasons.append('special_chemical_context')
             if a.get('adp_type')!='ANI' or a.get('non_positive_definite') is not False:reasons.append('ADP_not_valid_anisotropic')
             axis=a.get('principal_rms_axis_ratio')
@@ -126,6 +128,8 @@ def screen(stage, proposals, allowed, executable, output, forced=()):
         shutil.copy2(stage/'model.hkl',export/'map.hkl')
         command=run_command([str(executable),'map','-t1','-b2000'],export,export/'process.log',60)
         result['map_export_command']=command
+        if command['process_state']!='finished' or command['returncode']!=0:
+            raise ValueError(f"LIST 6 export {command['process_state']} (exit {command['returncode']}); see {command['log']}")
         if sha(export/'map.hkl')!=hashes['hkl']:raise ValueError('Diagnostic reflections changed')
         original_atoms=res_records(stage/'model.res')['atoms'];exported_atoms=res_records(export/'map.res')['atoms']
         if original_atoms!=exported_atoms:raise ValueError('Zero-cycle export changed model parameters')

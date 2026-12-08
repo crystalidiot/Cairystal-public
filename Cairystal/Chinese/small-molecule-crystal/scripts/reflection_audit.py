@@ -16,10 +16,11 @@ def standard_weights(block):
     text=gemmi.cif.as_string(block.find_value('_refine_ls_weighting_details') or "''")
     s=re.sub(r'\s+','',text).lower().replace('\\s','sigma').replace('^2^','^2')
     num=r'([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)'
-    match=re.fullmatch(r'w=1/\[sigma\^2\(fo\^2\)\+\('+num+r'p\)\^2\+'+num+r'p\]wherep=\(fo\^2\+2fc\^2\)/3',s)
+    match=re.fullmatch(r'w=1/\[sigma\^2\(fo\^2\)\+\('+num+r'p\)\^2(?:\+'+num+r'p)?\]wherep=\(fo\^2\+2fc\^2\)/3',s)
     if not match:
         return None,text
-    a,b=map(float,match.groups())
+    a=float(match.group(1))
+    b=float(match.group(2)) if match.group(2) is not None else 0.0
     return ((a,b) if math.isfinite(a) and math.isfinite(b) and a>=0 and b>=0 else None),text
 
 

@@ -21,6 +21,34 @@ def verify_ready(root,state):
  if any(sha(regular(p))!=audit['source_sha256'][k] for k,p in audit['files'].items()):raise ValueError('Original reviewed source bundle changed')
  return audit
 
+def deliver_selected(root,state,cfg,*,authorize,official_cache=None):
+    """Deliver the same frozen model on the immediate and resumed paths."""
+    if not authorize:
+        raise ValueError('Official upload has not been authorized')
+    from crystal_delivery import run as native_delivery
+    selected=Path(state['selected'])
+    local=state.get('local_validation_directory')
+    if not local:
+        local=(selected.parent if state.get('selected_omit') else root)/'local_validation'
+    output=root/'delivery_run'
+    args=SimpleNamespace(
+        input=str(selected), stem='model', output=str(output), notes=state['notes'],
+        platon=cfg['platon'], renderer=cfg['renderer'], powershell=cfg.get('powershell'),
+        soffice=cfg.get('soffice'), pdftoppm=cfg['pdftoppm'], timeout=cfg.get('timeout',180),
+        authorize_iucr_upload=authorize, official_cache=official_cache, local_cache=str(local),
+        include_viewer=cfg.get('include_viewer',False), data_dir=cfg.get('data_dir'),
+        metadata_source=None, pairing_evidence=None, use_sample_metadata=False, defer_export=True)
+    with contextlib.redirect_stdout(io.StringIO()) as log:
+        rc=native_delivery(args)
+    if rc:
+        raise ValueError('Delivery failed; inspect '+str(output/'result.json')+' '+log.getvalue())
+    result=json.loads((output/'result.json').read_text('utf-8'))
+    return dict(delivery=str(output/'delivery'),status=result['status'],completion=result.get('completion'),
+                official_counts=result['official']['counts'],AB_alerts=result['AB_alerts'],
+                structure_viewer=result.get('structure_viewer'),
+                official_pages_manifest=str(output/'qa/official_pages_manifest.json'))
+
+
 def run(root,authorize=False,complete=False,data_dir=None):
  root=Path(root)
  if not authorize:
@@ -47,19 +75,10 @@ def _run(root,authorize=False):
  if not authorize:raise ValueError('Official upload has not been authorized; local checkpoint remains ready')
  audit=verify_ready(root,state);cfg=json.loads((root/'config.json').read_text('utf-8'))
  paired_bundle(state['selected'],'model')
- a=SimpleNamespace(input=state['selected'],stem='model',output=str(root/'delivery_run'),notes=state['notes'],
-  platon=cfg['platon'],renderer=cfg['renderer'],powershell=cfg.get('powershell'),soffice=cfg.get('soffice'),pdftoppm=cfg['pdftoppm'],
-  authorize_iucr_upload=True,official_cache=None,include_viewer=cfg.get('include_viewer',False),local_cache=str(Path(state['selected']).parent/'local_validation' if state.get('selected_omit') else root/'local_validation'),timeout=cfg.get('timeout',180),metadata_source=None,pairing_evidence=None,
-  defer_export=True,data_dir=cfg.get('data_dir'),use_sample_metadata=False)
  event={'name':'official_and_bilingual_delivery','started_at':utc_now(),'status':'running','resumed_from_local_checkpoint':True}
  state['events'].append(event);state.update(status='delivering',phase=event['name']);write_json(root/'state.json',state);start=time.perf_counter()
  try:
-  from crystal_delivery import run as native_delivery
-  with contextlib.redirect_stdout(io.StringIO()) as output:rc=native_delivery(a)
-  if rc:raise ValueError('Delivery failed; inspect delivery_run/result.json. '+output.getvalue())
-  result=json.loads((root/'delivery_run/result.json').read_text('utf-8'))
-  state.update(delivery=str(root/'delivery_run/delivery'),completion=result.get('completion'),status=result['status'],official_counts=result['official']['counts'],AB_alerts=result['AB_alerts'],
-   official_pages_manifest=str(root/'delivery_run/qa/official_pages_manifest.json'))
+  state.update(deliver_selected(root,state,cfg,authorize=authorize))
   state['source_unchanged']=all(sha(p)==audit['source_sha256'][k] for k,p in audit['files'].items())
   if not state['source_unchanged']:raise ValueError('Source bundle changed during delivery')
   event['status']='completed'

@@ -17,12 +17,13 @@ def initialize(session,output):
   return existing
  manifest=json.loads((session/'session.json').read_text('utf-8'));inputs=manifest['inputs']
  hkl=Path(inputs['hkl']['copy']);sources=[]
- for kind,key in [('p4p','p4p'),('sadabs_log','absorption_log')]:
+ for kind,key in [('p4p','p4p'),('sample_cell_json','cell_json'),('sadabs_log','absorption_log')]:
   if key not in inputs:continue
   item=inputs[key];p=Path(item['copy'])
   if sha(p)!=item['sha256'] or sha(hkl)!=inputs['hkl']['sha256']:raise ValueError('Session input changed before metadata collection')
   entry={'path':str(p),'kind':kind,'source_sha256':sha(p),'hkl_sha256':sha(hkl),'same_experiment_confirmed':True,'basis':'Explicit session input pairing from the raw-data intake; original input hashes retained.'}
   if kind=='p4p':entry['temperature_scope']='diffraction'
+  if kind=='sample_cell_json':entry['include_experimental']=manifest.get('use_json_experimental',True)
   sources.append(entry)
  if 'specimen' in inputs:
   item=inputs['specimen'];p=Path(item['copy']);record=json.loads(p.read_text('utf-8-sig'))

@@ -57,7 +57,7 @@ def continue_native(root,state,candidate,review,name,stem='model',runner=None):
     cfg=state['options'];python=ar.read(cfg['profile'])['python']
     command=[python,'-B',str(Path(__file__).with_name('complete_candidate.py')),
              '--input',str(snapshot),'--review',str(destination/'review.json'),
-             '--profile',cfg['profile'],'--output',str(destination/'completion'),
+             '--profile',cfg['profile'],'--output',str(destination/'completion'),'--job-root',str(root),
              '--data-dir',cfg['data_dir'],'--timeout',str(cfg['timeout']),
              '--max-weight-updates',str(cfg['max_weight_updates'])]
     if not cfg.get('use_sample_metadata',True):command.append('--no-sample-metadata')

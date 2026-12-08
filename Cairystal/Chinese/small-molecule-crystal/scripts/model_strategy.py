@@ -119,6 +119,7 @@ def classify(packet, allowed):
     special=bool(metals or boron or missing_b)
     return {'schema':1,'owner':'assistant','route':'native_candidate_comparison' if special else 'graph_or_native_candidate_comparison',
             'graph_required_to_continue':False,'metal_sites':metals,'coordination_sites':coordination_sites,
+            'residual_density_screen':packet.get('residual_density_screen'),
             'known_structure_assistance':{'tool':'fragment-place','material_class_gate':False,
                 'condition':'Known rigid fragment is incomplete and current trustworthy anchors are available; otherwise prefer graph/element comparison or native modeling.',
                 'reference':'references/known-structure-routing.md'},
@@ -142,7 +143,7 @@ def classify(packet, allowed):
 
 def handoff_routes(root, category, first_models):
     """Concrete fallback from the existing coordinator's current model checkpoint."""
-    if category not in {'chemical_graph_required','scientific_decision','initial_model_review_unavailable'}:
+    if category not in {'chemical_graph_required','scientific_decision','initial_model_review_unavailable','whole_orientation_review'}:
         return None
     root=Path(root)
     result={'owner':'assistant','script_limitation_is_not_structure_failure':True,
@@ -168,10 +169,31 @@ def main():
     p.add_argument('--directory',required=True,type=Path);p.add_argument('--stem',default='model')
     p.add_argument('--elements',nargs='+',required=True);p.add_argument('--output',required=True,type=Path)
     p.add_argument('--known-structure',type=Path,help='Optional reviewed 2D graph/scope and independently prepared fragment file')
+    p.add_argument('--host-review',type=Path,help='Current host evidence: basis, host_supported and res_sha256; see references/residual-route.md')
+    p.add_argument('--compare',action='store_true',help='Run the supported preserved-control comparison')
+    p.add_argument('--profile',type=Path)
+    p.add_argument('--brief',action='store_true',help='Print the decision and key observations; keep the full record at --output.')
     a=p.parse_args()
+    if a.compare and not (a.profile and a.host_review):p.error('--compare requires --profile and --host-review')
     from initial_model_review import review
     if a.output.exists():p.error('Choose a new output file')
-    result=review(a.directory,a.stem,a.elements)['model_strategy']
+    inspected=review(a.directory,a.stem,a.elements)
+    result=inspected['model_strategy']
+    from residual_route import decide,compare,brief_decision,read_host_review
+    host,source=read_host_review(a.host_review)
+    if a.host_review and host.get('res_sha256')!=inspected['source_hashes'][a.stem+'.res']:
+        p.error('Host review does not match current RES')
+    decision=decide(result['residual_density_screen'],host)
+    if decision['route'] in {'inspect_guest_density','squeeze_comparison'}:
+        from repeated_host import host_first
+        repeats=host_first(a.directory,a.stem,host,inspected)
+        if repeats and repeats['status']=='review_before_guest':
+            decision.update(route='review_repeated_host',next=repeats['action'],repeated_host=repeats)
+    decision['source_hashes']=inspected['source_hashes']
+    decision['host_review_source']=source
+    result['density_decision']=decision
+    if a.compare:
+        decision['trial']=compare(a.directory,a.stem,decision,host,a.host_review,a.profile,a.output.with_suffix('.trial'))
     if a.known_structure:
         from structure_diagnostics import res_records,digest
         spec=json.loads(a.known_structure.read_text('utf-8-sig'))
@@ -179,6 +201,14 @@ def main():
         result['known_structure_source_sha256']=digest(a.known_structure)
     a.output.parent.mkdir(parents=True,exist_ok=True)
     a.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n','utf-8')
-    print(json.dumps(result,ensure_ascii=False));return 0
+    if a.brief:
+        summary=brief_decision(decision)
+        summary['record']=str(a.output)
+        if a.known_structure:
+            summary['known_structure_route']=result['known_structure_route']['route']
+        print(json.dumps(summary,ensure_ascii=False,separators=(',',':')))
+    else:
+        print(json.dumps(result,ensure_ascii=False))
+    return 0
 
 if __name__=='__main__':raise SystemExit(main())

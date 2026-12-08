@@ -196,6 +196,12 @@ def positions(parsed,block,config):
     return cell,amap,transformed
 
 def generate(parsed,block,config):
+    if 'map_chain' in config:
+        from chain_scope import make_split
+        return make_split(parsed,block,config)
+    if 'chain_seed' in config:
+        from chain_ellipsoids import generate as chain_seed
+        return chain_seed(parsed,block,config)
     allowed={'atoms','axis','rigid_axis','angle_deg','translation_A','occupancy_start','parts','basis','adp'}
     if set(config)-allowed or not config.get('basis'):raise ValueError('Unexpected seed settings or missing evidence')
     cell,amap,transform=positions(parsed,block,config);keys=[k.upper() for k in config['atoms']]

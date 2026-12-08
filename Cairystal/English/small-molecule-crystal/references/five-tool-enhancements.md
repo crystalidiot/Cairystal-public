@@ -67,3 +67,5 @@ SEARCH.ins 必须不含原子坐标，只提供晶胞、波长、SFAC 和搜索�
 The native fallback is automatic for supported, justified inputs; chemical atom assignment is a separate checkpoint. An installation failure or unknown search symmetry is not a failed crystal solution. Preserve timestamps, commands, outputs and failed hypotheses. Successful CIF generation, low R or zero A/B does not establish structural correctness.
 
 Technical references: [SHELXL instructions](https://shelx.uni-goettingen.de/shelxl_html.php), [SHELXD instructions distributed by RWTH](https://www.ac.rwth-aachen.de/extern/AKS/shelxde.pdf), [Olex2 structure-solution documentation](https://www.olexsys.org/olex2/docs/tasks/tasks/structure-solution/). Native test logs record the actual installed versions. No source manual or figures are bundled here.
+
+Start sensitivity is checked against the staged HKL and active starting instructions. Inspect per-PART RMSD, individual site offsets and varying local A/B occurrences in the summary. [How to choose the next comparison](competing-models.md)

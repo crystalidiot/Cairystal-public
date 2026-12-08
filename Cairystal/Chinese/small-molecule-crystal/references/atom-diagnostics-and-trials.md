@@ -58,8 +58,10 @@ Every trial starts from the same preserved baseline. CELL/LATT/SYMM/HKLF, active
 For map-only atom omission, use `kind: omit_map`, `cycles: 0`, `omit_atoms` and no additional repair operation. The runner writes LIST 6 without ACTA; ACTA requires a nonzero least-squares calculation and is incompatible with this diagnostic export. Normal refinement remains LIST 4 + ACTA. Empty AFIX groups and dependent riding H are handled together; unresolved constraints fail closed. Native warnings are retained, not mistaken wholesale for execution failures. Native completion markers and expected files determine execution status. [SHELXL instructions](https://shelx.uni-goettingen.de/shelxl_html.php).
 
 ```text
-python scripts/local_difference_map.py --fcf MAP/native/case.fcf --output NEW_MAP --baseline-cif CURRENT_PAIR/case.cif --baseline-res CURRENT_PAIR/case.res --labels C7 C8
+python scripts/local_difference_map.py --fcf MAP/native/case.fcf --output NEW_MAP --baseline-cif CURRENT_PAIR/case.cif --baseline-res CURRENT_PAIR/case.res --labels C7 C8 --brief
 ```
+
+Pass the full CIF atom-site labels together, including residue or disorder suffixes where present. The optional `--radius` and `--step` set the sphere radius and Cartesian grid spacing in angstroms. All sites share one Fourier grid. The map and JSON appear together in a new output directory. After a failed request, correct the inputs and retry the same unused destination. The JSON records the baseline CIF and RES fingerprints and the RES used for native peak comparison.
 
 The tested route requires centrosymmetric LIST 6 export. It uses `(sqrt(max(Fo2,0))-Fc)*exp(i*phase)`, crystallographic Fourier normalization and bounded sampling. Negative observed intensities are clipped **only for these derived map amplitudes**, never in the original HKL. Both positive and negative density near selected atoms and a CCP4 map are saved. Omit maps remain phase-biased, exported reflections are derived data, and interpolation/truncation differ from native peak optimization. Analytic cosine/phase tests and comparisons against SHELXL peaks are retained. [Gemmi Fourier documentation](https://gemmi.readthedocs.io/en/stable/hkl.html).
 

@@ -18,6 +18,21 @@ NUMBER = r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:\(\d+\))?(?:[eE][+-]?\d+)?'
 TOLERANCE_K = 0.51  # Screening for whole-K serialization, not measurement uncertainty.
 
 
+def clear_native_defaults(cif):
+    """Only called on freshly generated SHELXL output from an INS without TEMP."""
+    doc=gemmi.cif.read_file(str(cif))
+    block=doc.sole_block()
+    removed={}
+    for tag in (AMBIENT,CELL):
+        token=block.find_value(tag)
+        if token and token not in ('?', '.'):
+            removed[tag]=token
+            block.set_pair(tag,'?')
+    if removed:doc.write_file(str(cif))
+    return {'unmeasured':True,'native_defaults_removed':removed,
+            'H_geometry':'Native idealized X-H distances are modelling conventions; no measured temperature was supplied.'}
+
+
 def kelvin(token):
     if token is None or token in {'?', '.'}: return None
     text = gemmi.cif.as_string(token)

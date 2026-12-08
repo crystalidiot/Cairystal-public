@@ -186,13 +186,21 @@ def compare_twin(control, trial):
     return result
 
 
-def run(directory,stem,output,software,alerts=(),reason=None,execute=True,seconds=20,reflection_evidence=None):
+def run(directory,stem,output,software,alerts=(),reason=None,execute=True,seconds=20,reflection_evidence=None,cache_dir=None):
     from crystal_runtime import paired_bundle,records,sha,write_json
     start=time.perf_counter();out=Path(output)
     if out.exists():raise FileExistsError(out)
     out.mkdir(parents=True)
     result={'status':'running','model_adopted':False,'official_upload':False,'defer_omit':False}
     audit=None
+    cache_entry=None
+    def complete():
+        final=finish(out,result,start,audit)
+        if cache_entry and final.get('source_unchanged'):
+            from twin_search_reuse import remember
+            try:remember(cache_entry,out,final['status'])
+            except OSError:pass  # The current result is usable even if the optional index cannot be written.
+        return final
     try:
         audit=paired_bundle(directory,stem)
         rows=records(Path(audit['files']['res']).read_text('latin1'))
@@ -204,6 +212,14 @@ def run(directory,stem,output,software,alerts=(),reason=None,execute=True,second
         result['defer_omit']=True
         if not execute:
             result['status']='search_required_plan_only';return finish(out,result,start,audit)
+        if cache_dir and not reason and not reflection_evidence:
+            from twin_search_reuse import location,lookup
+            cache_entry=location(cache_dir,audit['files']['hkl'],alerts,decision,software,seconds)
+            previous=lookup(cache_entry,audit['files']['res'])
+            if previous:
+                result.update(status='prior_twin_search_retained',reuse=previous,
+                              negative_twin_diagnosis=False,model_adopted=False)
+                return finish(out,result,start,audit)
         base=out/'baseline';base.mkdir()
         for ext,source in audit['files'].items():shutil.copy2(source,base/f'case.{ext}')
         source_hashes={e:sha(base/f'case.{e}') for e in ['res','hkl','cif','fcf']}
@@ -211,7 +227,7 @@ def run(directory,stem,output,software,alerts=(),reason=None,execute=True,second
         for ext in ['cif','fcf','res','hkl']:shutil.copy2(base/f'case.{ext}',search_dir/f'case.{ext}')
         native=search(software['platon'],search_dir,seconds);result['search']=native
         if native['state'] not in {'complete_candidates_early_stop','exited_with_candidates'}:
-            result['status']=native['state'];return finish(out,result,start,audit)
+            result['status']=native['state'];return complete()
         accepted=[];rejected=[]
         for law in native['candidates']:
             try:usable(law,base/'case.cif');accepted.append(law)
@@ -221,7 +237,7 @@ def run(directory,stem,output,software,alerts=(),reason=None,execute=True,second
             result['status']='law_requires_specialist_route' if rejected else native['state']
             # A completed no-candidate search is not a proof of absence; allow
             # the other independent diagnostic work, but not an automatic OMIT.
-            return finish(out,result,start,audit)
+            return complete()
         listing=search_dir/'case.lis';evidence=out/'native_evidence.json'
         write_json(evidence,{'source_hashes':source_hashes,'listing':str(listing),'listing_sha256':sha(listing),
                              'search_state':native['state'],'search_exhaustive':False})
@@ -245,7 +261,7 @@ def run(directory,stem,output,software,alerts=(),reason=None,execute=True,second
                           candidate=str(out/'trials/twin/paired'),control=str(out/'trials/control/paired'))
         else:result['status']='twin_refinement_failed'
     except Exception as exc:result.update(status='failed',error=str(exc),defer_omit=True)
-    return finish(out,result,start,audit)
+    return complete()
 
 
 def finish(out,result,start,audit):

@@ -1,6 +1,6 @@
 {
-  "release_id": "0.3.15-preview",
-  "engine_release": "table_reports_20261207_01",
+  "release_id": "0.3.16-preview",
+  "engine_release": "mainline_cleanup_20261208_01",
   "visibility": "public",
   "source_paths": {
     "zh-CN": "Cairystal/Chinese/small-molecule-crystal",
@@ -8,23 +8,24 @@
   },
   "archives": [
     {
-      "file": "Cairystal-0.3.15-preview-public-academic.zip",
-      "sha256": "b6af5eb10fb4a1b0b623e7d0b84abf2ca2b1b6006e4eff0ba3779236fa53d593",
-      "bytes": 6436150,
-      "members": 939
+      "file": "Cairystal-0.3.16-preview-public-academic.zip",
+      "sha256": "a3da53b8f2ea7d15d092671fa81446a9656af186d073eb271860e4374d366126",
+      "bytes": 7099815,
+      "members": 1065
     },
     {
       "file": "Cairystal-zh-CN.skill.zip",
-      "sha256": "7e0323e910cb5c42768cea5380f53828918ff83ca5649a47b7d2ca080355da4b",
-      "bytes": 1613009,
-      "members": 460
+      "sha256": "1a74bf9d9dd010354c3160c68bafd2a3b93e3c059a03a0ac2a6579c56ad3d9be",
+      "bytes": 1780611,
+      "members": 523
     },
     {
       "file": "Cairystal-en.skill.zip",
-      "sha256": "98cf2f6a25a42ecad263ac2900f1f5f9269edc13124a8b4abffa424183bce6db",
-      "bytes": 1612752,
-      "members": 460
+      "sha256": "62d483196c0e02bd2b7062f874a9d1a456faaf3efb963684e700b1f60db568b1",
+      "bytes": 1779724,
+      "members": 523
     }
   ],
-  "release_url": "https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.15-preview"
+  "release_url": "https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.16-preview",
+  "publication_date": "2026-12-08"
 }

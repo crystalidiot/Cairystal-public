@@ -80,15 +80,14 @@ def reflection_stats(path: Path) -> dict[str, object]:
     stopped = False
     check_blank_end = False
 
-    def numeric_record(line: str, dimensions: int) -> bool:
-        offset = dimensions * 4
-        if len(line) < offset + 16:
+    def possible_four_index(line: str) -> bool:
+        if len(line) < 32:
             return False
         try:
-            for start in range(0, offset, 4):
+            for start in (0, 4, 8, 12):
                 int(line[start:start + 4])
-            values = [float(line[offset:offset + 8]), float(line[offset + 8:offset + 16])]
-            batch = line[offset + 16:offset + 20].strip()
+            values = (float(line[16:24]), float(line[24:32]))
+            batch = line[32:36].strip()
             if batch:
                 int(batch)
             return all(math.isfinite(value) for value in values)
@@ -98,30 +97,36 @@ def reflection_stats(path: Path) -> dict[str, object]:
     with path.open("r", encoding="latin-1", errors="replace") as handle:
         for raw_line in handle:
             line_count += 1
-            fields = raw_line.split()
-            if fields:
+            blank = raw_line.isspace()
+            if not blank:
                 nonblank_count += 1
             if stopped:
-                if check_blank_end and fields:
+                if check_blank_end and not blank:
                     if routine_issue is None and reflection_after_blank(raw_line):
                         routine_issue = {'line': line_count, 'reason': 'reflection_after_blank_terminator'}
                     check_blank_end = False
                 continue
-            if not fields:
+            if blank:
                 terminator_found = True
                 stopped = True
                 check_blank_end = True
                 continue
             # Fixed-width formats may have adjacent signs with no whitespace.
             line = raw_line.rstrip("\r\n")
-            standard = numeric_record(line, 3)
-            if not standard and numeric_record(line, 4):
+            zero_indices = False
+            try:
+                h, k, l = int(line[:4]), int(line[4:8]), int(line[8:12])
+                zero_indices = h == k == l == 0
+                intensity, sigma = float(line[12:20]), float(line[20:28])
+                batch = line[28:32].strip()
+                if batch:
+                    int(batch)
+                standard = len(line) >= 28 and math.isfinite(intensity) and math.isfinite(sigma)
+            except ValueError:
+                standard = False
+            if not standard and possible_four_index(line):
                 issue = "possible_four_index_data_requires_specialist_route"
             else:
-                try:
-                    zero_indices = all(int(line[start:start + 4]) == 0 for start in (0, 4, 8))
-                except ValueError:
-                    zero_indices = False
                 if zero_indices:
                     terminator_found = True
                     stopped = True
@@ -135,7 +140,7 @@ def reflection_stats(path: Path) -> dict[str, object]:
                 record_count += 1
                 if routine_issue is None:
                     tail = line[28:].split()
-                    if float(line[20:28]) <= 0:
+                    if sigma <= 0:
                         routine_issue = {'line': line_count, 'reason': 'nonpositive_sigma'}
                     elif len(tail) > 1:
                         routine_issue = {'line': line_count, 'reason': 'additional_reflection_columns'}

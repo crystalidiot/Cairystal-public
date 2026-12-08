@@ -118,10 +118,15 @@ def model_geometry(path,*,require_h=True):
     forbidden={'NEUT','RESI','TWIN','BASF','ABIN','EXYZ','FRAG','BIND','FREE','CONN'}
     if any(r[0].upper() in forbidden or r[0].startswith('+') for r in rows):raise ValueError('Special model/connectivity controls need dedicated handling')
     if any(r[0].upper()=='HFIX' or (r[0].upper()=='AFIX' and int(r[1])!=0) for r in rows):raise ValueError('Existing HFIX/nonzero AFIX; review current model before generating H')
-    if require_h and not any(r[0].upper()=='TEMP' for r in rows):raise ValueError('Measured TEMP required for temperature-aware native X-H distances')
+    if require_h and any(r[0].upper()=='TEMP' for r in rows):
+        from temperature_consistency import native_info
+        if native_info(path.read_text('latin1'))['late']:raise ValueError('TEMP must precede the atoms')
     sfac=next(r[1:] for r in rows if r[0].upper()=='SFAC')
     if require_h and 'H' not in [x.upper() for x in sfac]:raise ValueError('Explicit SFAC must already include H')
     evidence=audit(path,gemmi)
+    evidence['H_distance_basis']=('SHELXL geometry using the active TEMP instruction'
+            if any(r[0].upper()=='TEMP' for r in rows) else
+            'No TEMP supplied. Use native idealized X-H geometry as a modelling convention; measured temperature remains unknown.')
     if evidence['overlapping_orbit_groups'] or evidence['unit_discrepancies']:raise ValueError('Occupancy/UNIT audit must be resolved first')
     if not evidence['space_group']:raise ValueError('Unrecognized symmetry setting')
     cell=gemmi.UnitCell(*map(float,next(r[2:] for r in rows if r[0].upper()=='CELL')))
@@ -192,6 +197,7 @@ def main():
         hashes={str(x):sha(x) for x in paths}
         graph=json.loads(paths[1].read_text('utf-8-sig'));mapping=json.loads(paths[2].read_text('utf-8-sig'))
         atoms,nearby,evidence=model_context(paths[0],require_h=bool(hydrogen_scope(graph)[0]));result=generate(graph,mapping,atoms,nearby,a.donor_protonation_basis)
+        result['H_distance_basis']=evidence['H_distance_basis']
         result.update(input_hashes=hashes,ai_calls=0,source_unchanged=all(sha(x)==hashes[str(x)] for x in paths))
         if not result['source_unchanged']:raise ValueError('Inputs changed during plan generation')
         write_json(out/'decisions.json',result)

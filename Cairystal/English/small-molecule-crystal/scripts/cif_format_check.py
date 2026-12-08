@@ -31,6 +31,10 @@ def inspect(path, require_single=False, require_model=False):
         if not len(doc):raise ValueError('No data blocks')
         if require_single and len(doc)!=1:raise ValueError('Select exactly one data block for this operation; do not silently select the first')
         for block in doc:
+            from report_preflight import misplaced_density_note
+            if misplaced_density_note(block):
+                error('calculated_density_in_measurement_method',
+                      'Calculated host density was put in _exptl_crystal_density_method. Run report preflight on a working copy before freezing; keep the calculation scope in _refine_special_details.')
             if len(block.name)>75:raise ValueError('CIF1.1 block code exceeds 75 characters')
             loops=0
             for item in block:

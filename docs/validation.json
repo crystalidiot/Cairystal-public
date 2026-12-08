@@ -1,74 +1,63 @@
 {
-  "date": "2026-12-07",
-  "release": "0.3.15-preview",
-  "engine": "table_reports_20261207_01",
+  "date": "2026-12-08",
+  "release": "0.3.16-preview",
+  "engine": "mainline_cleanup_20261208_01",
   "distribution_tests": {
     "Chinese": {
+      "language": "Chinese",
       "success": true,
-      "tests": 1504,
+      "tests": 1607,
       "suites": [
         {
-          "modules": 109,
-          "tests": 1481,
-          "passed": true,
-          "seconds": 172.34,
+          "suite": "core",
+          "modules": 128,
+          "tests": 1584,
+          "success": true,
+          "seconds": 136.44,
           "failures": []
         },
         {
+          "suite": "loopback",
           "modules": 1,
           "tests": 23,
-          "passed": true,
-          "seconds": 2.46,
+          "success": true,
+          "seconds": 2.73,
           "failures": []
         }
       ]
     },
     "English": {
+      "language": "English",
       "success": true,
-      "tests": 1504,
+      "tests": 1607,
       "suites": [
         {
-          "modules": 109,
-          "tests": 1481,
-          "passed": true,
-          "seconds": 172.41,
+          "suite": "core",
+          "modules": 128,
+          "tests": 1584,
+          "success": true,
+          "seconds": 133.86,
           "failures": []
         },
         {
+          "suite": "loopback",
           "modules": 1,
           "tests": 23,
-          "passed": true,
-          "seconds": 2.37,
+          "success": true,
+          "seconds": 2.65,
           "failures": []
         }
       ]
     }
   },
-  "report_export": {
-    "scope": "cold CLI start through writing both DOCX files from existing CIF",
-    "measurements": [
-      {
-        "cold_seconds": [
-          1.284,
-          1.343,
-          1.357
-        ],
-        "median_seconds": 1.343,
-        "tables": 7
-      },
-      {
-        "cold_seconds": [
-          1.329,
-          1.393,
-          1.356
-        ],
-        "median_seconds": 1.356,
-        "tables": 6
-      }
-    ]
+  "scope": "Software regression on the reviewed public tree; not a count of crystals or a scientific correctness rate.",
+  "runtime_and_test_python_identical_to_selected_source": true,
+  "new_crystal_calculations_for_publication": 0,
+  "new_official_submissions_for_publication": 0,
+  "optional_conformer_generator": {
+    "external_dependency": "RDKit",
+    "bundled": false,
+    "execution_covered_by_this_regression": false
   },
-  "delivery_replays": 1,
-  "official_pdf_receipt_reused": true,
-  "new_iucr_submissions": 0,
-  "measured_correctness": null
+  "performance_claim": "No whole-workflow speedup or token saving is claimed."
 }

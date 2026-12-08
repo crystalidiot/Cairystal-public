@@ -44,3 +44,7 @@ The command above generates new INS files and optionally runs baseline/candidate
 After review, continue the selected model through ordinary refinement and `autorun continue-native`, retaining local AB diagnostics, authorized exact-CIF IUCr verification and bilingual Word delivery. Screening CIFs are not final deliverables. Initial validation is controlled deletion/recovery on two previously generated models, not an unseen blind benchmark or a general MOF/cluster success claim.
 
 普通小分子/配体的二维式接入见 [known-structure routing](known-structure-routing.md)。
+
+两种模型需要比较坐标 RMSD 时，记录用于叠合的锚点、参与统计的匹配原子及数量。必要时在同一主体叠合下分别报告主体与柔性链的偏移；没有一一对应的客体或替代位置另列。
+
+When comparing coordinate RMSDs, record the alignment anchors, matched atom identities and count. Use the same core alignment to describe core and flexible-fragment displacement separately. List unmatched guest sites and alternative conformers separately.

@@ -83,6 +83,7 @@ class ReflectionEvidenceTests(unittest.TestCase):
         doc=gemmi.cif.Document();b=doc.add_new_block('t');b.set_pair('_refine_ls_weighting_details',gemmi.cif.quote(s))
         return standard_weights(b)[0]
     def test_native_CIF_markup_formula(self):
+        self.assertEqual(self.formula(r'w=1/[\s^2^(Fo^2^)+(0.1000P)^2^] where P=(Fo^2^+2Fc^2^)/3'),(.1,0.))
         self.assertEqual(self.formula(r'w=1/[\s^2^(Fo^2^)+(0.0218P)^2^+1.5155P] where P=(Fo^2^+2Fc^2^)/3'),(.0218,1.5155))
     def test_plain_formula(self):
         self.assertEqual(self.formula('w=1/[sigma^2(Fo^2)+(0.04P)^2+0P] where P=(Fo^2+2Fc^2)/3'),(.04,0))

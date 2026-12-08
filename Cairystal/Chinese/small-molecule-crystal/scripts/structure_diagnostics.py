@@ -100,7 +100,8 @@ def structure(cif,res):
    'part':context['part'] if context else None,'residue':context['residue'] if context else None,
    'afix':context['afix'] if context else None,'encoded_sof':context['encoded_sof'] if context else None,
    'res_label':context['label'] if context else None,'res_context_status':'matched' if context else 'ambiguous_or_unmatched',
-   'disorder_group':unquote(columns['disorder_group'][i]) if columns['disorder_group'] else None})
+   'disorder_group':unquote(columns['disorder_group'][i]) if columns['disorder_group'] else None,
+   'disorder_assembly':unquote(columns['disorder_assembly'][i]) if columns['disorder_assembly'] else None})
  return b,cell,ops,atoms,r
 
 def nearest_images(cell,ops,a,b,cutoff):
@@ -152,6 +153,7 @@ def analyse(directory,stem='case',focus=None,case_status=None,*,_parsed=None):
     e1=gemmi.Element(a['element']);e2=gemmi.Element(other['element']);cut=e1.covalent_r+e2.covalent_r+.35
     comp=compatible(a,other,image['symmetry'],image['translation']);bondlike=image['distance']<cut
     near={'label':other['label'],'element':other['element'],'part':other['part'],'occupancy':other['occupancy'],'Ueq':other['Ueq'],
+     'disorder_assembly':other.get('disorder_assembly'),'disorder_group':other.get('disorder_group'),
      'distance':round(image['distance'],4),'symmetry':image['symmetry'],'translation':image['translation'],
      'part_compatible':comp,'within_covalent_radius_screen':bondlike,
      'contact_type':'alternative_or_negative_PART' if comp is False else 'metal_contact' if e1.is_metal or e2.is_metal else 'geometric_bond_candidate' if bondlike else 'nonbonded_contact',
@@ -195,6 +197,9 @@ def analyse(directory,stem='case',focus=None,case_status=None,*,_parsed=None):
   'Cartesian tensor central values do not include covariance; line-displacement difference has no sigma.',
   'This packet cannot determine solvent identity, protonation, disorder uniqueness or accept a final model.'],
   'elapsed_s':round(time.perf_counter()-start,4),'model_change_permitted':False}
+ from residual_route import screen
+ chk_status='missing' if not chk.exists() else ('complete' if alerts['report_footer_present'] and not alerts['warnings'] else 'partial')
+ result['residual_density_screen']=screen(cell,ops,atoms,r['peaks'],alerts['alerts'],chk_status=chk_status)
  from diagnostic_priorities import priorities
  result['diagnostic_priorities']=priorities(result)
  return result

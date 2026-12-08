@@ -127,7 +127,7 @@ class FragmentRoutes(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/'model.res';path.write_text(res)
             self.assertEqual(propose(path,graph)['status'],'candidates_ready')
-            with self.assertRaisesRegex(ValueError,'TEMP'):
+            with self.assertRaisesRegex(ValueError,'SFAC must already include H'):
                 propose(path,chlorinated_copies(1)[0])
 
     def test_missing_nonfinite_and_cif_uncertainties(self):

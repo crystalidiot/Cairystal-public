@@ -65,9 +65,38 @@ def discover(directory,stem=None):
     if stem:
         if Path(stem).name!=stem or '/' in stem or '\\' in stem:raise ValueError('Stem must be a basename')
         choices=[p for p in choices if p.stem.lower()==stem.lower()]
-    if len(choices)!=1:raise ValueError('Require exactly one same-basename original HKL/P4P pair; select --stem if ambiguous. Found: '+', '.join(p.stem for p in choices))
+    json_source=None
+    pair=None
+    if not choices and 'input.json' not in names:
+        pairs=[]
+        for key,p4 in names.items():
+            if not key.endswith('_4.hkl'):continue
+            prefix=key[:-6]
+            if stem and stem.casefold() not in (prefix,p4.stem.casefold()):continue
+            if prefix+'_5.hkl' in names and prefix+'.p4p' in names:
+                pairs.append((p4,names[prefix+'_5.hkl'],names[prefix+'.p4p']))
+        if len(pairs)==1:
+            pair=pairs[0];choices=[pair[0]]
+    if not choices and 'input.json' in names:
+        manifest=regular(unlinked(names['input.json']))
+        if manifest.stat().st_size>4_000_000:raise ValueError('Unexpectedly large sample JSON')
+        record=json.loads(manifest.read_text('utf-8-sig'))
+        ref=record.get('reflections',{})
+        if not isinstance(ref,dict):raise ValueError('Expected JSON reflections object')
+        filename=ref.get('file') or record.get('hkl_file')
+        choices=[p for key,p in names.items() if key.endswith('.hkl') and
+                 (stem is None or p.stem.casefold()==stem.casefold()) and
+                 (filename is None or p.name.casefold()==str(filename).casefold())]
+        json_source=manifest
+    if len(choices)!=1:raise ValueError('Require exactly one same-basename original HKL/P4P pair or paired HKL/input.json; select --stem if ambiguous. Found: '+', '.join(p.stem for p in choices))
     hkl=choices[0];base=hkl.stem;reduced=re.sub(r'_\d+m$','',base,flags=re.I)
-    selected={'hkl':hkl,'p4p':names[hkl.with_suffix('.p4p').name.lower()]}
+    selected={'hkl':hkl}
+    if json_source:
+        selected['cell_json']=json_source
+    elif pair:
+        selected.update(p4p=pair[2],overlap_hkl=pair[1])
+    else:
+        selected['p4p']=names[hkl.with_suffix('.p4p').name.lower()]
     log=names.get((base+'._ls').lower())
     if log:selected['integration_log']=log
     absorption=[names[x.lower()] for x in dict.fromkeys([base+'.abs',reduced+'.abs']) if x.lower() in names]
@@ -77,7 +106,7 @@ def discover(directory,stem=None):
     from project_metadata_preflight import inventory
     companion_inventory=inventory(directory,base)
     companions=[item['path'] for item in companion_inventory['candidates']]
-    return selected,{'pairing_basis':'Identical HKL/P4P basename; optional integration same basename; absorption same basename or removal of Bruker _Nm suffix, recorded for review.',
+    return selected,{'pairing_basis':('Sibling instrument _4.hkl and _5.hkl with a common P4P prefix; overlap-group compatibility checked at intake.' if pair else 'HKL bound to input.json by declared filename/hash when present, or unique selected HKL.' if json_source else 'Identical HKL/P4P basename; optional integration same basename; absorption same basename or removal of Bruker _Nm suffix, recorded for review.'),
                      'additional_metadata_not_read':companions,'metadata_companion_inventory':companion_inventory,
                      'missing_metadata_source_hint':'If fields are missing, inspect permitted same-project metacif/phil/PCF/cif_od with project_metadata_preflight.py; metadata presence and filenames do not prove pairing.',
                      'scope':'Raw inputs from immediate directory; root/olex2 companion names only. RES, CIF, INS, companion contents, literature and historical results are not opened by discovery.'}
@@ -105,8 +134,13 @@ def inspect(directory,elements,stem=None,specimen=None):
     from crystal_session import parse_p4p,laue_seed
     from inspect_case import reflection_stats
     selected,scope=discover(directory,stem);normalized=normalize_elements(elements)
-    p4p_bytes=selected['p4p'].read_bytes()
-    meta=parse_p4p(p4p_bytes.decode('latin1'))
+    cell_key='p4p' if 'p4p' in selected else 'cell_json'
+    cell_bytes=selected[cell_key].read_bytes()
+    if cell_key=='p4p':
+        meta=parse_p4p(cell_bytes.decode('latin1'))
+    else:
+        from json_cell import load_record
+        meta=load_record(cell_bytes,selected['hkl'].name,sha(selected['hkl']))
     import gemmi
     if any(not math.isfinite(v) for v in meta['cell']) or any(v<=0 for v in meta['cell'][:3]) or any(not 0<v<180 for v in meta['cell'][3:]) or not math.isfinite(meta['wavelength']) or meta['wavelength']<=0:raise ValueError('Nonphysical cell/wavelength')
     volume=gemmi.UnitCell(*meta['cell']).volume
@@ -114,6 +148,11 @@ def inspect(directory,elements,stem=None,specimen=None):
     # Optional cell-measurement subset is validated by the shared P4P parser;
     # missing SAINGL is not replaced with the complete HKL theta/count.
     stats=reflection_stats(selected['hkl'])
+    if 'overlap_hkl' in selected:
+        from overlap_pair import assess_pair
+        try:scope['overlap_control']=assess_pair(selected['hkl'],selected['overlap_hkl'])
+        except ValueError as exc:
+            scope['overlap_control']=dict(status='review_pairing',reason=str(exc),action='Continue solving on the inspected HKLF 4 file; review the overlap export separately.')
     if not stats['standard_layout_recognized']:raise ValueError('Unrecognized reflection format: '+str(stats['format_issue_samples']))
     if stats.get('routine_hkl4_issue'):
         raise ValueError('Routine HKLF 4 needs input review: '+str(stats['routine_hkl4_issue']))
@@ -123,8 +162,8 @@ def inspect(directory,elements,stem=None,specimen=None):
     meta['input_conflicts']=input_conflicts(meta,normalized,fact)
     result={'inputs':{k:{'path':str(p),'sha256':sha(p)} for k,p in selected.items()},'elements':normalized,'sfac_order':normalized,'metadata':meta,'laue_seed':laue,'hkl_statistics':stats,'specimen':fact,'missing_specimen_facts':missing,**scope}
     import hashlib
-    if result['inputs']['p4p']['sha256'] != hashlib.sha256(p4p_bytes).hexdigest():
-        raise ValueError('P4P changed during intake')
+    if result['inputs'][cell_key]['sha256'] != hashlib.sha256(cell_bytes).hexdigest():
+        raise ValueError('Cell metadata changed during intake')
     if 'laue_screen' in meta and result['inputs']['hkl']['sha256'] != meta['laue_screen']['hkl_sha256']:
         raise ValueError('HKL changed during Laue screening')
     if specimen:result['inputs']['specimen']={'path':str(regular(unlinked(specimen))),'sha256':sha(specimen)}

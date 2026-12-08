@@ -1,6 +1,6 @@
 # Cairystal · 从这里开始 / Start here
 
-版本 / Release: `table_reports_20261207_01`。
+版本 / Release: `mainline_cleanup_20261208_01`。
 
 1. 解压整个包，在 Windows 上先读 [INSTALL.md](INSTALL.md)，运行 `python -B verify_package.py` 校验文件。
 2. 选 [中文](Chinese/small-molecule-crystal/SKILL.md) 或 [English](English/small-molecule-crystal/SKILL.md) 一套 skill；外部软件另行合法安装，按指南生成本机配置。

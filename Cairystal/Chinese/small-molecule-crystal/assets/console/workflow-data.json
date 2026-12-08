@@ -73,6 +73,8 @@
       ],
       "source": [
         "scripts/graph_assignment.py",
+        "scripts/repeated_host.py",
+        "scripts/staged_graph_trials.py",
         "scripts/hydrogen_plan.py",
         "scripts/crystal_autorun.py"
       ],
@@ -176,6 +178,7 @@
       "availability": "生成双语 Word 并核对交付文件",
       "tools": [
         "deliver",
+        "report-tables",
         "report-qa",
         "check-delivery",
         "viewer",
@@ -183,6 +186,8 @@
       ],
       "source": [
         "scripts/crystal_delivery.py",
+        "scripts/deliver_ready.py",
+        "scripts/bilingual_report.py",
         "scripts/report_autoqa.py",
         "scripts/delivery_contract.py"
       ],

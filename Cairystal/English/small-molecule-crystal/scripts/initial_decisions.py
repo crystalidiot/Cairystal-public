@@ -38,6 +38,8 @@ def decision_queue(review):
         evidence={k:site.get(k) for k in ['scattering_element','relative_Ueq','occupancy','part','flags']}
         evidence['review_site']=label
         evidence['contact_count']=len(site.get('geometric_contacts',[]))
+        if site.get('alternative_contact_geometry'):
+            evidence['alternative_contact_geometry']=site['alternative_contact_geometry']
         evidence['reported_Q_peak_count']=len(site.get('nearby_reported_Q_peaks',[]))
         if flags & {'very_short_contact','too_many_close_nonmetal_contacts_review_connectivity'}:
             add('connectivity_or_overlap','geometry-audit',[label],evidence,True,

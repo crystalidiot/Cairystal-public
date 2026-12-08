@@ -4,6 +4,7 @@ Uses only the explicitly selected current candidate's paired CIF/RES and optiona
 LST/CHK. Geometric contacts and ADP outliers are hypotheses, not bond orders.
 """
 import argparse
+from collections import Counter, defaultdict
 import hashlib
 import itertools
 import json
@@ -16,6 +17,26 @@ from structure_diagnostics import analyse, structure
 
 LIGHT = {'C', 'N', 'O'}
 SCREENED = LIGHT | {'B'}
+
+def conformer_key(contact):
+    """Explicit coreCIF alternatives within one image of one assembly."""
+    assembly, group = contact.get('disorder_assembly'), contact.get('disorder_group')
+    if assembly in (None, '', '.', '?') or group in (None, '', '.', '?') or str(group).startswith('-'):
+        return None
+    return (assembly, contact['symmetry'], tuple(contact['translation']), group)
+
+
+def simultaneous_upper_bound(contacts):
+    groups = defaultdict(Counter)
+    ungrouped = 0
+    for contact in contacts:
+        key = conformer_key(contact)
+        if key is None:
+            ungrouped += 1
+        else:
+            groups[key[:-1]][key[-1]] += 1
+    return ungrouped + sum(max(counts.values()) for counts in groups.values())
+
 
 def canonical_elements(values):
     result = []
@@ -54,11 +75,13 @@ def build_review(packet, allowed_elements):
                       and not gemmi.Element(n['element']).is_metal]
         # Separate alternatives/partial sites; never treat nearby PARTs as bonds.
         neighbors = list({(n['label'], n['symmetry'], tuple(n['translation'])): n for n in candidates}.values())
+        upper_bound = simultaneous_upper_bound(neighbors)
         comparable = [n for n in neighbors if n['element'] in (SCREENED if atom['label'] in cage_sites else LIGHT) and n.get('Ueq') is not None
                       and n['Ueq'] > 0 and n.get('occupancy') is not None
                       and atom.get('occupancy') is not None
                       and abs(n['occupancy'] - atom['occupancy']) <= .05]
-        ref_u = statistics.median(n['Ueq'] for n in comparable) if len(comparable) >= 2 else None
+        # A median pooled across exclusive branches is not a local reference for either branch.
+        ref_u = statistics.median(n['Ueq'] for n in comparable) if len(comparable) >= 2 and simultaneous_upper_bound(comparable)==len(comparable) else None
         u = atom.get('Ueq')
         ratio = u / ref_u if ref_u and u is not None and u > 0 else None
         flags = []
@@ -77,7 +100,7 @@ def build_review(packet, allowed_elements):
         coordination = [n for n in close_contacts(atom) if gemmi.Element(n['element']).is_metal]
         if not neighbors and not coordination:
             flags.append('isolated_site_check_symmetry_coordination_or_solvent')
-        if atom['label'] not in cage_sites and atom['element'] in LIGHT and len(neighbors) > {'C': 4, 'N': 4, 'O': 2}[atom['element']]:
+        if atom['label'] not in cage_sites and atom['element'] in LIGHT and upper_bound > {'C': 4, 'N': 4, 'O': 2}[atom['element']]:
             flags.append('too_many_close_nonmetal_contacts_review_connectivity')
         short = [n for n in neighbors if n['element'] in LIGHT and n['distance'] <
                  .72 * (gemmi.Element(atom['element']).covalent_r + gemmi.Element(n['element']).covalent_r)]
@@ -97,6 +120,9 @@ def build_review(packet, allowed_elements):
                       'chemical_context': 'possible_multicenter_cage' if atom['label'] in cage_sites else ('coordination' if coordination else 'ordinary_or_unclassified'),
                       'assigned_bond_orders': None, 'assigned_charge': None,
                       'element_replacement_decided': False})
+        if upper_bound < len(neighbors):
+            sites[-1]['alternative_contact_geometry'] = {
+                'geometric_contact_count': len(neighbors), 'simultaneous_upper_bound': upper_bound}
     accounting = packet.get('occupancy_audit') or {}
     return {'schema': 1, 'status': 'needs_review' if findings else 'screened_requires_chemical_review',
             'stage': '02_post_solution', 'allowed_elements': allowed, 'source_hashes': packet['source_hashes'],
@@ -133,6 +159,11 @@ def review(directory, stem, allowed_elements):
     focus = [a['label'] for a in atoms if a['element'] in SCREENED]
     packet = analyse(directory, stem, focus, 'provisional_initial_model', _parsed=parsed)
     result = build_review(packet, allowed_elements)
+    from repeated_host import inspect_block
+    try:
+        result['repeated_host'] = inspect_block(parsed[0])
+    except (RuntimeError,ValueError,IndexError) as exc:
+        result['repeated_host'] = dict(status='screen_unavailable',reason=str(exc),model_modified=False)
     # Useful geometry, still no automatic hybridization/element inference.
     lookup = {a['label']: a for a in atoms}
     for site in result['sites']:
@@ -141,13 +172,19 @@ def review(directory, stem, allowed_elements):
         for neighbor in site['geometric_contacts'][:8]:
             target = gemmi.Op(neighbor['symmetry']).apply_to_xyz(lookup[neighbor['label']]['xyz'])
             v = cell.orthogonalize(gemmi.Fractional(*[target[i] + neighbor['translation'][i] - origin[i] for i in range(3)]))
-            vectors.append((neighbor['label'], [v.x, v.y, v.z]))
+            vectors.append((neighbor['label'], conformer_key(neighbor), [v.x, v.y, v.z]))
         angles = []
-        for (a, v), (b, w) in itertools.combinations(vectors, 2):
+        excluded = 0
+        for (a, a_key, v), (b, b_key, w) in itertools.combinations(vectors, 2):
+            if a_key and b_key and a_key[:-1] == b_key[:-1] and a_key[-1] != b_key[-1]:
+                excluded += 1
+                continue
             norm = math.sqrt(sum(x*x for x in v) * sum(x*x for x in w))
             if norm > 0:
                 angles.append({'neighbors': [a, b], 'angle_deg': round(math.degrees(math.acos(max(-1, min(1, sum(x*y for x,y in zip(v,w))/norm)))), 2)})
         site['contact_angles_not_bond_orders'] = angles
+        if 'alternative_contact_geometry' in site:
+            site['alternative_contact_geometry']['excluded_angle_pairs_among_first_8_contacts'] = excluded
     result['stem'] = stem
     result['elapsed_s'] = round(time.perf_counter() - start, 4)
     from initial_decisions import decision_queue

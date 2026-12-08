@@ -61,6 +61,7 @@ def run(a):
   metadata=step('carry_experiment_metadata',lambda:carry_metadata(before/'model.cif',root/'continued/model.cif',0));write_json(root/'metadata_carry_forward.json',metadata)
   rcfg={'candidate':str(root/'continued'),'stem':'model',**tools,'renderer':cfg['renderer'],'timeout':a.timeout,'max_weight_updates':a.max_weight_updates,'review':review,'collect_reports_with_alerts':True}
   rcfg['data_dir']=str(unlinked(getattr(a,'data_dir',None) or source))
+  rcfg['twin_search_job_root']=str(getattr(a,'job_root',None) or root)
   rcfg['use_sample_metadata']=not getattr(a,'no_sample_metadata',False)
   write_json(root/'finish_config.json',rcfg)
   finished,where=step('finish_and_reports',lambda:finish(root/'finish_config.json',root/'finish',not a.local_only,a.authorize_iucr_upload))
@@ -96,6 +97,7 @@ def main():
  p=argparse.ArgumentParser(description=__doc__)
  for name in ['input','profile','review','output']:p.add_argument('--'+name,required=True)
  p.add_argument('--data-dir',help='Original specimen directory when --input is an intermediate candidate folder')
+ p.add_argument('--job-root',help='Common job directory containing this output and previous hydrogen revisions')
  p.add_argument('--no-sample-metadata',action='store_true',help='Restrict this run to the explicitly prepared candidate inputs')
  p.add_argument('--stem',default='model');p.add_argument('--authorize-iucr-upload',action='store_true');p.add_argument('--local-only',action='store_true');p.add_argument('--timeout',type=float,default=180);p.add_argument('--max-weight-updates',type=int,default=4)
  a=p.parse_args();state=run(a);print(json.dumps(state,ensure_ascii=False));return exit_status(state,a.local_only)

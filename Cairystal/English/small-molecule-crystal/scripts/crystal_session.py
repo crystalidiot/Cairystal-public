@@ -34,6 +34,9 @@ def laue_seed(meta, hkl=None):
     """Use declared Bravais/Laue information, not the metric alone or final SG."""
     if 'bravais' not in meta:
         from measured_seed import infer
+        if meta.get('source_kind')=='input_json':
+            from json_cell import trial_seed
+            return trial_seed(meta,hkl)
         return infer(meta, hkl)
     name=meta['bravais'].lower();cell=gemmi.UnitCell(*meta['cell'])
     if 'monoclinic(b-unique)' in name:
@@ -111,6 +114,8 @@ def edit_candidate(root,source,plan):
     finalnames=[mapping.get(label,label).upper() for label in labels]
     if len(set(finalnames))!=len(finalnames):raise ValueError('Atom rename collision with an existing label')
     metadata=load(root)['metadata']
+    asu_formula=plan.get('asu_formula_bookkeeping',False)
+    has_zerr=any(r[0].upper()=='ZERR' for r in rows)
     inserts=['L.S. '+str(plan.get('cycles',12))]+(['ANIS'] if plan.get('anisotropic',False) else [])+plan.get('hydrogens',[])
     if 'temperature_K' in metadata:inserts.insert(0,'TEMP '+format(metadata['temperature_K']-273.15,'.6f').rstrip('0').rstrip('.'))
     if plan.get('suggested_weights'):
@@ -132,9 +137,12 @@ def edit_candidate(root,source,plan):
                 if changes[key].upper() not in names:raise ValueError('Element absent from explicit SFAC')
                 row[1]=str(names.index(changes[key].upper())+1)
         if key=='WGHT' and weight:row=['WGHT',*str(weight).split()]
-        if key=='ZERR' and plan.get('asu_formula_bookkeeping',False):row=['ZERR',str(before['general_multiplicity']),*map(str,metadata['cell_su'])]
+        if key=='ZERR' and asu_formula:row=['ZERR',str(before['general_multiplicity']),*(row[2:] or list(map(str,metadata.get('cell_su') or [])))]
         if key=='HKLF':result+=plan.get('post',[])+['LIST 4','ACTA','FMAP 2','PLAN 50']
         result.append([mapping.get(x.upper(),x) for x in row])
+        if key=='CELL' and asu_formula and not has_zerr:
+            # When the reported formula is the entire ASU, Z follows the general multiplicity.
+            result.append(['ZERR',str(before['general_multiplicity']),*map(str,metadata.get('cell_su') or [])])
     if not inserted:raise ValueError('No atoms in candidate')
     # UNIT derived from actual SOF, FVAR and symmetry orbit accounting, not a guessed formula.
     temp=root/'prepared/_unit_audit.res';temp.write_text('TITL candidate\n'+logical_text(result),encoding='ascii')
@@ -226,7 +234,7 @@ def start(a):
     submitted_specimen,_=validate_specimen(getattr(a,'specimen',None))
     root=new_directory(a.output);(root/'input').mkdir();(root/'prepared').mkdir();(root/'stages').mkdir()
     m={'schema':1,'started_at':utc_now(),'events':[],'software':{'shelxt':str(regular(a.shelxt)),'shelxl':str(regular(a.shelxl))},'inputs':{},'prior_models_read':False,'prior_conversation_exposure':a.prior_conversation_exposure,'skill_hashes':{p.name:sha(p) for p in Path(__file__).parent.glob('*.py')}}
-    for name in ['hkl','p4p','integration_log','absorption_log','specimen','solver_fallback']:
+    for name in ['hkl','p4p','cell_json','integration_log','absorption_log','specimen','solver_fallback']:
         path=getattr(a,name,None)
         if not path:continue
         source=regular(path)
@@ -246,7 +254,21 @@ def start(a):
     checked_specimen,_=validate_specimen(m['inputs'].get('specimen',{}).get('copy'))
     if checked_specimen!=submitted_specimen:
         raise ValueError('Specimen information changed between intake and snapshot')
-    m['metadata']=parse_p4p(Path(m['inputs']['p4p']['copy']).read_text(encoding='latin1'))
+    cell_key='p4p' if 'p4p' in m['inputs'] else 'cell_json'
+    cell_path=Path(m['inputs'][cell_key]['copy'])
+    if cell_key=='p4p':
+        m['metadata']=parse_p4p(cell_path.read_text(encoding='latin1'))
+    else:
+        from json_cell import load_record
+        m['metadata']=load_record(cell_path.read_bytes(),Path(a.hkl).name,m['inputs']['hkl']['sha256'])
+        m['use_json_experimental']=getattr(a,'sample_metadata_directory',cell_path.parent) is not None
+        if m['use_json_experimental']:
+            from json_cell import experimental_fields
+            fields=experimental_fields(json.loads(cell_path.read_text('utf-8-sig')))
+            m['metadata']['experimental_fields']=fields
+            if '_diffrn_ambient_temperature' in fields:
+                m['metadata']['temperature_K']=gemmi.cif.as_number(fields['_diffrn_ambient_temperature'])
+                m['metadata']['temperature_token']=fields['_diffrn_ambient_temperature']
     m['specimen']=checked_specimen
     from p4p_metadata import input_conflicts
     m['metadata_conflicts']=input_conflicts(m['metadata'],a.elements,checked_specimen)
@@ -255,7 +277,7 @@ def start(a):
     initial_temperature(m['metadata'],m['specimen'],getattr(a,'sample_metadata_directory',None),m['working_hkl'])
     # Reuse only an in-process intake result bound to both independently copied inputs.
     intake = getattr(a, 'checked_laue', None)
-    if intake and all(intake[k] == m['inputs'][k]['sha256'] for k in ('p4p','hkl')) and intake['screen']['hkl_sha256'] == intake['hkl']:
+    if intake and all(intake.get(k) == m['inputs'][k]['sha256'] for k in (cell_key,'hkl')) and intake['screen']['hkl_sha256'] == intake['hkl']:
         lattice,symmetry,basis = intake['seed']
         m['metadata']['laue_screen'] = intake['screen']
     else:
@@ -268,7 +290,9 @@ def start(a):
     # Search bookkeeping only: approximate non-H volume, deliberately not exact stoichiometry.
     nonh=[e for e in a.elements if e.upper() not in {'H','D'}];weights={e:1/math.sqrt(gemmi.Element(e).atomic_number) for e in nonh};total=sum(weights.values())
     counts=[0 if e not in weights else max(1,round(volume/18*weights[e]/total)) for e in a.elements]
-    meta=m['metadata'];rows=['CELL '+str(meta['wavelength'])+' '+' '.join(map(str,meta['cell'])),'ZERR 1 '+' '.join(map(str,meta['cell_su'])),'LATT '+str(lattice),*['SYMM '+s for s in symmetry],'SFAC '+' '.join(a.elements),'UNIT '+' '.join(map(str,counts)),'TREF','HKLF 4','END']
+    meta=m['metadata'];rows=['CELL '+str(meta['wavelength'])+' '+' '.join(map(str,meta['cell']))]
+    if 'cell_su' in meta:rows.append('ZERR 1 '+' '.join(map(str,meta['cell_su'])))
+    rows+=['LATT '+str(lattice),*['SYMM '+s for s in symmetry],'SFAC '+' '.join(a.elements),'UNIT '+' '.join(map(str,counts)),'TREF','HKLF 4','END']
     m['search_unit']={'values':counts,'meaning':'Rough phasing search bookkeeping from volume/18 and element scattering weights; not molecular formula, Z or atom counts established from experiment.'};save(root,m)
     search_text='TITL raw-data search\n'+logical_text(rows)
     from solver_fallback import configuration
@@ -361,8 +385,9 @@ def prepare(a):
         if match:fields.update(_exptl_absorpt_correction_type='multi-scan',_exptl_absorpt_correction_T_min=match[1],_exptl_absorpt_correction_T_max=match[2])
         extra=re.search(r'Additional spherical absorption correction applied with mu\*r\s*=\s*([.\d]+)',log)
         if extra:fields['_exptl_absorpt_special_details']='Original absorption log: additional spherical correction mu*r='+extra[1]+'. Its applicability must be reviewed against composition and specimen size; original data retained.'
+    for k,v in meta.get('experimental_fields',{}).items():b.set_pair(k,v)
     for k,v in fields.items():b.set_pair(k,gemmi.cif.quote(str(v)))
-    meta_path=root/'raw_experiment.cif';doc.write_file(str(meta_path));evidence=root/'metadata_pairing.json';write_json(evidence,{'source':'Explicit original files copied at session start','inputs':m['inputs'],'cell_measurement':'P4P SAINGL theta values, distinct from refinement reflection range','specimen':specimen})
+    meta_path=root/'raw_experiment.cif';doc.write_file(str(meta_path));evidence=root/'metadata_pairing.json';write_json(evidence,{'source':'Explicit original files copied at session start','inputs':m['inputs'],'cell_measurement':'Measured subset from cell source when supplied; not inferred from full HKL','specimen':specimen})
     merged=root/(a.name+'_metadata.cif');merge(meta_path,out/'model.cif',merged,evidence);shutil.copy2(merged,out/'model.cif')
     doc=gemmi.cif.read_file(str(out/'model.cif'));b=doc.sole_block();before=snapshot(doc);annotations={}
     if 'temperature_K' in meta:annotations.update(_diffrn_ambient_temperature=str(fields['_diffrn_ambient_temperature']))
@@ -415,7 +440,9 @@ def close(a):
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='action',required=True)
     s=sub.add_parser('start')
-    for k in ['hkl','p4p','output','shelxt','shelxl']:s.add_argument('--'+k,required=True)
+    for k in ['hkl','output','shelxt','shelxl']:s.add_argument('--'+k,required=True)
+    cell_source=s.add_mutually_exclusive_group(required=True)
+    cell_source.add_argument('--p4p');cell_source.add_argument('--cell-json')
     s.add_argument('--elements',nargs='+',required=True)
     s.add_argument('--prior-conversation-exposure',action='store_true');s.add_argument('--detail',action='store_true',help='Include full atom/neighbor table in stdout; always saved on disk')
     for k in ['integration-log','absorption-log','specimen','solver-fallback','shelxd']:s.add_argument('--'+k)
