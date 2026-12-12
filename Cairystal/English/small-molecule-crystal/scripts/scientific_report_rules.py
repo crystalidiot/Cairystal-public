@@ -55,6 +55,28 @@ def basic_findings(metrics,packet,graph,execution_mode='standard'):
     if sum(a['formal_charge'] for a in graph['atoms'])!=0:findings.append('Supplied complete graph has nonzero total charge')
     return findings
 
+def matched_inputs(match):
+    """Use the exact graph behind the selected labels, including a verified ASU expansion."""
+    from pipeline_intake import unlinked
+    folder = unlinked(match['record']).parent
+    graph_name = 'effective_graph.json' if match.get('effective_graph_sha256') else 'chemical_graph.json'
+    graph_path = unlinked(folder/graph_name)
+    mapping_path = unlinked(folder/'mapping.json')
+    graph_hash = sha(graph_path)
+    mapping_hash = sha(mapping_path)
+    for expected in (match.get('review_graph_sha256'), match.get('effective_graph_sha256')):
+        if expected and expected != graph_hash:
+            raise ValueError('Chemical graph changed after assignment')
+    if match.get('mapping_sha256') and match['mapping_sha256'] != mapping_hash:
+        raise ValueError('Atom mapping changed after assignment')
+    graph = json.loads(graph_path.read_text('utf-8-sig'))
+    mapping = json.loads(mapping_path.read_text('utf-8-sig'))
+    atoms, _ = parse_graph(graph)
+    if set(atoms) != set(mapping) or len(set(mapping.values())) != len(mapping):
+        raise ValueError('Atom mapping must cover each site in the selected graph exactly once')
+    return graph, mapping, dict(graph_file=graph_name, graph_sha256=graph_hash, mapping_sha256=mapping_hash)
+
+
 def review_current(root,state,source,output,execution_mode='standard'):
     import gemmi
     from audit_occupancy import audit
@@ -64,7 +86,7 @@ def review_current(root,state,source,output,execution_mode='standard'):
     read=lambda p:json.loads(Path(p).read_text('utf-8-sig'))
     gm=state.get('hydrogen_workflow') or state.get('graph_matching',{});finding=[]
     if gm.get('status')!='ready_for_model_review':raise ValueError('No unambiguous graph-match result in this run')
-    folder=Path(gm['record']).parent;graph=read(folder/'chemical_graph.json');mapping=read(folder/'mapping.json')
+    graph,mapping,input_evidence=matched_inputs(gm)
     if gm.get('hydrogen_handling')=='none_in_complete_graph':
         if source!=gm.get('finish_stage') or source!=gm.get('selected_stage') or hydrogen_scope(graph)[0]!=0:
             raise ValueError('H-free finish requires the selected element-refinement stage and a checked H-free graph')
@@ -114,7 +136,7 @@ def review_current(root,state,source,output,execution_mode='standard'):
                     if not .75*radius<=d<=radius+.25:finding.append('Bond-distance outlier: '+label+' '+mapping[j])
     hn=hydrogen_method_notes(text)
     if hn['evidence']['unsupported']:finding.append('Unsupported H controls: '+str(hn['evidence']['unsupported']))
-    evidence={'status':'needs_review' if finding else 'bounded_rules_passed','findings':finding,'metrics':gate['metrics'],'bond_distances':bonds,'H_counts_by_parent':dict(hcounts),'model_sha256':sha(model),'graph_sha256':sha(folder/'chemical_graph.json'),'mapping_sha256':sha(folder/'mapping.json'),'AI_calls':0,'not_established':['independent chemical identity','correctness of supplied chemical prior','complete absence of unmodelled disorder','original absorption processing validity']}
+    evidence={'status':'needs_review' if finding else 'bounded_rules_passed','findings':finding,'metrics':gate['metrics'],'bond_distances':bonds,'H_counts_by_parent':dict(hcounts),'model_sha256':sha(model),**input_evidence,'AI_calls':0,'not_established':['independent chemical identity','correctness of supplied chemical prior','complete absence of unmodelled disorder','original absorption processing validity']}
     evidence['execution_mode']=selected_mode
     evidence['original_gate_review_reasons']=gate['review_reasons']
     evidence['convergence_threshold']=.01

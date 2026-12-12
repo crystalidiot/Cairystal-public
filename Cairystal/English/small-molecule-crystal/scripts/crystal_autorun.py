@@ -8,6 +8,7 @@ import contextlib
 import html
 import json
 import os
+import stat
 from pathlib import Path
 import subprocess
 import sys
@@ -22,14 +23,25 @@ def read(path): return json.loads(regular(unlinked(path)).read_text(encoding='ut
 
 
 def seal(folder):
-    """Only this run; links are rejected before traversal/read."""
-    result={}
-    def visit(p):
-        for q in sorted(p.iterdir()):
-            unlinked(q)
-            if q.is_dir():visit(q)
-            elif q.is_file():result[q.relative_to(folder).as_posix()]=sha(q)
-    if folder.exists():visit(folder)
+    """Check the ancestor chain once, then each entry before descending or hashing."""
+    folder = unlinked(folder)
+    result = {}
+
+    def visit(directory):
+        with os.scandir(directory) as entries:
+            children = sorted(entries, key=lambda entry: entry.name)
+        for entry in children:
+            path = Path(entry.path)
+            info = entry.stat(follow_symlinks=False)
+            if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                raise ValueError('Linked/junction paths require a separately scoped job: ' + str(path))
+            if stat.S_ISDIR(info.st_mode):
+                visit(path)
+            elif stat.S_ISREG(info.st_mode):
+                result[path.relative_to(folder).as_posix()] = sha(path)
+
+    if folder.exists():
+        visit(folder)
     return result
 
 
@@ -352,6 +364,19 @@ def stop(root,state,category,reason,ps=None):
             message='主要取向和次要取向已做本地精修。核对共用碳与分开碳的占有率、几何和残差，再释放并检查主体。',
             result=trial['secondary_result'],working_models=trial['settled_models'],
             host_review=trial['result'],host_assignment_conflicts=trial.get('host_assignment_conflicts',0))
+    elif (packet.get('graph_matching') or {}).get('hypotheses',{}).get('candidate'):
+        comparison=packet['graph_matching']['hypotheses']
+        message=('检查分裂片段的几何、占有率、热参数和差值峰。' if comparison['route']=='peer_fragment' else
+                 '复核 C/N 键长与热参数。孪晶只做了全重叠近似对照，需检查原始帧和积分。')
+        state['next_step']=packet['next_step']=dict(owner='assistant',action='review_hypotheses',
+            message=message,record=comparison['record'],candidate=comparison['candidate'])
+    elif (packet.get('graph_matching') or {}).get('assignment_review'):
+        detail=packet['graph_matching']['assignment_review']
+        message=('按初解位点对照各候选的元素、氢数、键长和热参数，核实重复主体后再看客体。'
+                 if detail['site_count'] else
+                 '核对当前候选的最大位移、热参数和差值峰，再决定是否要做局部无序对照。')
+        state['next_step']=packet['next_step']=dict(owner='assistant',action='review_graph_trials',
+            message=message,record=detail['record'],host_stages=packet.get('review_host_before_guest',[]))
     elif packet.get('review_host_before_guest'):
         state['next_step']=packet['next_step']=dict(owner='assistant',action='review_repeated_host',
             message='先用二维式、键长、价态和局部差值密度核对主体各份的元素及连接。保留对照模型，记录有证据的差异后继续客体。',
@@ -698,10 +723,14 @@ def brief_result(root, result):
         report['residual_evidence']=packet['residual_evidence']
     diagnostics=packet.get('atom_diagnostics') or {}
     graph=packet.get('graph_matching') or {}
+    if graph.get('hypotheses'):
+        report['hypotheses']=graph['hypotheses']
     if diagnostics.get('brief'):
         report['atom_evidence']=diagnostics['brief']
     elif graph.get('record'):
         report['graph_evidence']=graph['record']
+        if graph.get('assignment_review'):
+            report['assignment_review']=graph['assignment_review']
     else:
         reviews=[entry['review'] for entry in packet.get('first_models',[]) if entry.get('review')]
         if reviews:

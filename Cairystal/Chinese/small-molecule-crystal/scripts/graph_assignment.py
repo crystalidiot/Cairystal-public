@@ -129,7 +129,30 @@ def geometry(path,graph):
                 if i==j or sum(x<cutoff for x in ds)>1:raise ValueError('Self/symmetry-multiple connectivity needs polymer/special-site handling')
                 near[la].add(lb);near[lb].add(la)
             if i!=j:distances[tuple(sorted((la,lb)))]=d
-    if sensitivity:raise ValueError('Connectivity changes near radius cutoff; ambiguous contacts: '+str(sensitivity[:6]))
+    if sensitivity:
+        from graph_components import two_formula_units
+        # Try both topologies only when one borderline carbon edge separates a
+        # repeated supplied graph from an exact match. Never widen all cutoffs.
+        elements={a['label'].upper():a['element'].upper() for a in atoms}
+        if (len(sensitivity)==1 and graph.get('allow_equivalent_formula_units')
+                and len(atoms)==2*len(graph['atoms'])):
+            a,b,_,_=sensitivity[0]
+            if a!=b and elements[a]==elements[b]=='C':
+                choices=[]
+                for connected in (False,True):
+                    candidate={k:set(v) for k,v in near.items()}
+                    for u,v in ((a,b),(b,a)):
+                        if connected:candidate[u].add(v)
+                        else:candidate[u].discard(v)
+                    full=two_formula_units(graph,atoms,candidate,LIGHT)
+                    if full and enumerate_assignments(full,atoms,candidate,distances)['status']=='candidates_ready':
+                        choices.append(candidate)
+                if len(choices)==1:
+                    return atoms,choices[0],distances,dict(space_group=evidence['space_group'],
+                        bond_rule='One ambiguous carbon contact. Only one graph matches both copies. Recheck after refinement.',
+                        radii_source='Installed Gemmi covalent_r',distance_sensitivity_findings=sensitivity,
+                        included=b in choices[0][a])
+        raise ValueError('Connectivity changes near radius cutoff; ambiguous contacts: '+str(sensitivity[:6]))
     return atoms,near,distances,{'space_group':evidence['space_group'],'bond_rule':'maximum allowed C/N/O covalent-radius sum +0.25 A; +/-0.05 A boundary is ambiguous','radii_source':'Installed Gemmi covalent_r','distance_sensitivity_findings':sensitivity}
 
 def propose(model,graph,max_classes=6):
@@ -181,7 +204,8 @@ def run_pipeline(root,state,a):
     folder.mkdir(exist_ok=False)
     graphpath=cp.regular(cp.unlinked(a.graph));graph=cp.read(graphpath);write_json(folder/'chemical_graph.json',graph)
     model=root/'session/stages'/cp.identifier(a.source)/'model.res'
-    result={'graph_sha256':sha(graphpath),'model_sha256':sha(model),'ai_calls':0,'trials':[]}
+    result={'graph_sha256':sha(graphpath),'model_sha256':sha(model),'ai_calls':0,'trials':[],
+            'review_graph_sha256':sha(folder/'chemical_graph.json')}
     try:
         proposal=cp.timed(root,state,name+'_enumerate',lambda:propose(model,graph,a.max_candidates),{'model':str(model),'graph':str(graphpath),'max_classes':a.max_candidates})
         write_json(folder/'proposal.json',proposal);result['proposal_status']=proposal['status']
@@ -191,6 +215,7 @@ def run_pipeline(root,state,a):
             graph=proposal['effective_graph']
             write_json(folder/'effective_graph.json',graph)
             result['effective_graph_sha256']=sha(folder/'effective_graph.json')
+            result['review_graph_sha256']=result['effective_graph_sha256']
         if proposal['status']!='candidates_ready':result.update(status='needs_review',reason=proposal.get('reason'));return result
         expected_h,_=hydrogen_scope(graph)
         probe_competitors = len(proposal['candidates']) > 1
@@ -213,7 +238,7 @@ def run_pipeline(root,state,a):
                     outcome, attempts, rejected=probe
                 else:
                     outcome, attempts, rejected=run_candidate(root,state,folder,a.source,stage,candidate,
-                        trial_plan,graph,False,resume=probe[0] if probe else None)
+                        trial_plan,graph,False,resume=probe[0] if probe else None,unique=not probe_competitors)
             except (ValueError, RuntimeError, OSError) as exc:
                 # Keep the remaining independent trials running. An execution error is unresolved.
                 trial={'id':candidate['id'],'stage':stage,'execution_complete':False,'metrics':None,
@@ -252,6 +277,9 @@ def run_pipeline(root,state,a):
             trial={'id':candidate['id'],'stage':actual_stage,'summary_stage':stage,'combined_H':bool(combined_h),'metrics':gate['metrics'],'execution_complete':gate['execution_complete'],'review_reasons':gate['review_reasons'],'graph_H_check':h['status'],'H_decisions':h,'mapping':candidate['mapping']}
             trial['attempts']=attempts
             result['trials'].append(trial);write_json(folder/'result.json',result)
+        cp.checked(root,state)
+        if sha(model)!=result['model_sha256'] or sha(graphpath)!=result['graph_sha256']:
+            raise ValueError('Source model or graph changed during comparison. No trial can be selected.')
         competing=[t for t in result['trials'] if t.get('disposition')!='incompatible_supplied_graph']
         result['unresolved_candidates']=[t['id'] for t in competing if not t.get('execution_complete')]
         result['rejected_candidates']=[t['id'] for t in result['trials'] if t not in competing]
@@ -262,8 +290,26 @@ def run_pipeline(root,state,a):
             counts={t.get('metrics',{}).get('unique') for t in result['trials'] if t.get('metrics')}
             if not competing or len(counts)!=1:
                 result.update(status='needs_review',reason='No compatible assignment or unequal reflection counts across trials.')
+        if result['status']=='needs_review':
+            from assignment_review import describe
+            try:
+                result['assignment_review']=describe(root/'session/stages',folder,graph,proposal['candidates'],result['trials'])
+                if len(competing)==1 and len(result['trials'])==1:
+                    issues=competing[0].get('review_reasons') or []
+                    if issues:
+                        result['reason']='Single candidate needs review: '+' | '.join(issues)
+            except (KeyError,ValueError,TypeError,OSError) as exc:
+                result['assignment_review_error']=str(exc)
+            if a.add_hydrogens and result.get('assignment_review'):
+                from hypothesis_trials import run as compare_hypotheses
+                alternative=compare_hypotheses(root,state,folder,graph,result,a.donor_basis)
+                if alternative:
+                    result['hypotheses']=alternative
+                    if alternative['candidate']:
+                        result['reason']='An isolated physical model was refined and checked locally. Review the comparison before adoption.'
         if result['status']=='ready_for_model_review':
             selected=next(t for t in result['trials'] if t['id']==result['selected_id']);write_json(folder/'mapping.json',selected['mapping'])
+            result['mapping_sha256']=sha(folder/'mapping.json')
             cp.register_summary(root,state,root/'session'/(selected.get('summary_stage',selected['stage'])+'_summary.json'))
             if a.add_hydrogens:
                 h=selected['H_decisions'];h['input_hashes']={str(graphpath):sha(graphpath),str(folder/'mapping.json'):sha(folder/'mapping.json'),str(root/'session/stages'/selected['stage']/'model.res'):sha(root/'session/stages'/selected['stage']/'model.res')};h['ai_calls']=0
@@ -293,6 +339,9 @@ def run_pipeline(root,state,a):
         result.update(status='needs_review',reason=str(exc));return result
     finally:
         result['source_model_unchanged']=sha(model)==result['model_sha256'];result['graph_unchanged']=sha(graphpath)==result['graph_sha256']
-        write_json(folder/'result.json',result);state['graph_matching']={k:result.get(k) for k in ('status','selected_stage','hydrogen_stage','finish_stage','hydrogen_handling','reason')}
+        write_json(folder/'result.json',result)
+        fields=('status','selected_stage','hydrogen_stage','finish_stage','hydrogen_handling','reason',
+                'effective_graph_sha256','review_graph_sha256','mapping_sha256','assignment_review','hypotheses')
+        state['graph_matching']={k:result[k] for k in fields if k in result}
         state['graph_matching']['record']=str(folder/'result.json')
         state['status']='needs_scientific_review';cp.save(root,state)

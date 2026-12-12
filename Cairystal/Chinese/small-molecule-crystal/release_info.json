@@ -1,17 +1,16 @@
 {
   "schema": 1,
-  "release_id": "mainline_cleanup_20261208_01",
-  "previous_release": "model_handoff_20261208_01",
+  "release_id": "hypothesis_trials_20261212_01",
+  "previous_release": "model_evidence_20261212_01",
   "tools": 71,
   "status": "public_academic_preview",
   "default_skill_route": "autorun",
   "standard_mode_preserved": true,
   "scientific_acceptance": "not_automatic",
   "changes": [
-    "Streamline the bilingual SOP and link each stage to its implementation.",
-    "Return checked stage state to the coordinator; separate model matching from dispatch.",
-    "Record exploratory refinements without publishing them as the current model.",
-    "Share graph continuation and fit criteria, and unify immediate and resumed official delivery."
+    "Compare repeated carbocycle orientations seeded by local peers and difference peaks.",
+    "Test matched hydrogenated CN variants and screen P -1 axis exchange by resolution band.",
+    "Preserve controls and assembled local comparisons without automatic adoption or upload."
   ],
   "available_modes": [
     "standard"
@@ -19,10 +18,10 @@
   "version_source": "release_info.json",
   "workflow_source": "assets/console/workflow-data.json",
   "verification": {
-    "date": "2026-12-08",
-    "scope": "1607 software tests per language; local regression and delivery evidence are reviewed separately from scientific model acceptance."
+    "date": "2026-12-12",
+    "scope": "1623 software tests per language; local regression and delivery evidence are reviewed separately from scientific model acceptance."
   },
-  "distribution_version": "0.3.16-preview",
-  "publication_date": "2026-12-08",
+  "distribution_version": "0.3.17-preview",
+  "publication_date": "2026-12-12",
   "distribution_note": "Reviewed public source distribution; experimental inputs, models and machine profiles are excluded."
 }

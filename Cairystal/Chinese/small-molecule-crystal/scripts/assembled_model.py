@@ -266,8 +266,9 @@ def check_trial(source,result,stem,planned,initial,final):
         if len(u0)==6:u0=rotate_adp(u0,transforms[k],cell)
         if len(u0)!=len(u1) or any(abs(x-y)>max(.009,.16*abs(x)) for x,y in zip(u0,u1)):
             raise ValueError('Assembly changed displacement parameters at '+k)
+    exchanges=[]
     if max(shifts.values())>.1:
-        match_riding_h(beforetext,aftertext,expected,new,shifts,lambda a,b:separation(cell,a['xyz'],b['xyz']))
+        exchanges=match_riding_h(beforetext,aftertext,expected,new,shifts,lambda a,b:separation(cell,a['xyz'],b['xyz']))
     if max(shifts.values())>.1:raise ValueError('Native assembly refinement moved a site beyond 0.10 Å')
     def factors(folder):
         block=gemmi.cif.read_file(str(folder/(stem+'.fcf'))).sole_block()
@@ -287,7 +288,7 @@ def check_trial(source,result,stem,planned,initial,final):
     if relative>.005 or abs(r0-r1)>.0005:
         raise ValueError(f'Assembly trial requires review: relative F² RMS={relative:.6g}, R1={r0} -> {r1}')
     return dict(relative_F2_rms=relative,observed_list4_scale_ratio=observed_scale,R1_before=r0,R1_after=r1,max_shift_A=max(shifts.values()),
-                identical_hkl=True,reflection_count=len(f0))
+                identical_hkl=True,reflection_count=len(f0),equivalent_hydrogen_matches=exchanges)
 
 
 def prepare(source,directory,stem,executable,timeout,audit):

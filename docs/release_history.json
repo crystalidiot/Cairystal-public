@@ -2,6 +2,15 @@
   "schema": 1,
   "entries": [
     {
+      "id": "hypothesis_trials_20261212_01",
+      "date": "2026-12-12",
+      "release": "0.3.17-preview",
+      "status": "release",
+      "local_change_date": "2026-12-12",
+      "zh": "当二维结构式对应多个独立分子时，先核对各分子的元素和连接。常规精修难以选定模型时，可自动比较加氢后的碳氮指认、局部环状端基无序，或对符合条件的三斜晶体试算轴互换孪晶。保留对照和诊断证据，供使用者复核。",
+      "en": "Check element assignments and connectivity when a supplied molecular graph occurs more than once. If routine refinement leaves the model unresolved, compare hydrogenated C/N assignments, local terminal ring disorder or an axis-exchange twin hypothesis for eligible triclinic data. Keep the controls and evidence for review."
+    },
+    {
       "id": "mainline_cleanup_20261208_01",
       "date": "2026-12-08",
       "release": "0.3.16-preview",

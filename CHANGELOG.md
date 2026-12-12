@@ -2,6 +2,12 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-12 · 0.3.17-preview
+
+当二维结构式对应多个独立分子时，先核对各分子的元素和连接。常规精修难以选定模型时，可自动比较加氢后的碳氮指认、局部环状端基无序，或对符合条件的三斜晶体试算轴互换孪晶。保留对照和诊断证据，供使用者复核。
+
+Check element assignments and connectivity when a supplied molecular graph occurs more than once. If routine refinement leaves the model unresolved, compare hydrogenated C/N assignments, local terminal ring disorder or an axis-exchange twin hypothesis for eligible triclinic data. Keep the controls and evidence for review.
+
 ## 2026-12-08 · 0.3.16-preview
 
 加强重复主体的元素与连接核对，先筛查全部 C/N 候选再分级续修；氢位置调整后可复用同任务中符合条件的孪晶快查，保留超时等未判定结果。同步局部碳链、客体及整分子取向比较，整理从收样到双语交付的主线，试算模型仅在明确选定后登记。

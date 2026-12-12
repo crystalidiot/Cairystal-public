@@ -87,7 +87,10 @@ def riding_h_groups(text):
     except (ValueError, StopIteration):
         return {}
     by_row={id(site['row']):(key,site) for key,site in sites.items()}
-    operands={v.upper() for r in rows if id(r) not in by_row for v in r[1:]}
+    # BOND $H requests geometry tables only. A wildcard in a restraint or
+    # another control can make labels significant and must still stop matching.
+    operands={v.upper() for r in rows if id(r) not in by_row
+              and [x.upper() for x in r]!=['BOND','$H'] for v in r[1:]}
     if any(token in {'<','>'} or '*' in token or token.startswith('$H') for token in operands):
         return {}
     groups={}

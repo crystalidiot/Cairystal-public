@@ -30,8 +30,8 @@ def run_lock(root):
             from coordinator_completion import notify_parent
             notify_parent(root)
 
-def checked(root,state):
-    if state['skill_sha256']!=stamp():raise ValueError('Skill scripts changed during this run; preserve it and create a new fixed-version run')
+def checked(root,state,*,check_scripts=True):
+    if check_scripts and state['skill_sha256']!=stamp():raise ValueError('Skill scripts changed during this run; preserve it and create a new fixed-version run')
     if state['profile_sha256']!=sha(root/'runtime_profile.json'):raise ValueError('Run profile changed')
     for item in state.get('intake',{}).get('inputs',{}).values():
         if sha(regular(unlinked(item['path'])))!=item['sha256']:raise ValueError('Original input changed: '+item['path'])
@@ -98,9 +98,11 @@ def start(a):
 def load_run(path):
     root=unlinked(path);state=read(root/'pipeline.json');return root,state
 
-def step(root,state,a,*,publish_candidate=True):
+def step(root,state,a,*,publish_candidate=True,within_graph_batch=False):
     """Always keep the native refinement and its summary; publish only a mainline model."""
-    checked(root,state)
+    # The graph runner verifies its script set on entry and again before selection.
+    # Check raw data, the profile and native binaries on every individual attempt.
+    checked(root,state,check_scripts=publish_candidate or not within_graph_batch)
     if state['status']=='complete':raise ValueError('Completed delivery is sealed; create a new run for further changes')
     source=root/'session/stages'/identifier(a.source)/'model.res';regular(source)
     name=identifier(a.name);plan=read(regular(unlinked(a.plan)))

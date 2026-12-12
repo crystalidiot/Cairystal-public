@@ -27,6 +27,10 @@ python -B cairystal.py run autorun -- run --config JOB.json --output NEW_RUN --b
 
 ## When a stage needs attention
 
+For `review_hypotheses`, open the [comparison](references/hypothesis-trials.md) and the control and assembled candidates. Check chemical connectivity, split populations, residuals and overlap assumptions before adoption.
+
+For `review_graph_trials`, open the linked `assignment_review.json`. Compare assignments and H counts by original site label across trials. For a single trial, inspect the largest shift, ADPs and residual density. Check any suggested split against local evidence.
+
 Read the brief next action and this run’s `handoff.json`. Use `python -B cairystal.py describe TOOL --json` for an interface. If a graph is unavailable or templates cannot represent the chemistry, compare native models against the current evidence and rejoin with `autorun continue-native` after review.
 
 - **Disorder and guests.** Distinguish local host residuals from diffuse pore density. Model recognizable solvent explicitly. Obtain specimen-specific consent for SQUEEZE and report the solvent contribution. [Density routes](references/residual-route.md) · [Special sites and whole-molecule disorder](references/orientation-guidance.en.md)

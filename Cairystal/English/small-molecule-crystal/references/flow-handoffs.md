@@ -50,6 +50,10 @@ English: CLI and console share one route map. Native tool output/exit contracts 
 
 **主体分歧。** 若下一步为 `review_repeated_host`，在 `first_models[].repeated_host` 查看对应位置，结合化学式、键长、价态和差值密度判断。若差异有化学依据，在该阶段的 `host_review.json` 记录当前 `cif_sha256`、`res_sha256` 和 `repeated_host_basis` 后再处理客体。
 
+**二维式候选待定。** `review_graph_trials` 指向本轮 `assignment_review.json`。用初解标签定位同一位点在不同候选中的新编号、元素、拟加氢数、Ueq 和近邻。近邻表的 1.95 Å 范围仅供定位。唯一候选仅余收敛问题且同一参数连续同向衰减时，允许沿用原模型、权重和反射续修，最多两次，每次 20 轮。衰减过慢、振荡或出现其他异常时转入复核。若二维图已经展开到两个化学式单元，收尾按经指纹核对的 `effective_graph.json` 和对应原子映射检查两份主体。
+
+**Unresolved graph trials.** Follow `review_graph_trials` to compare original sites across renaming. The listed contacts within 1.95 Å are geometric neighbours. A single hypothesis with only a consistently decaying shift may receive up to two unchanged 20-cycle continuations. Stalling, oscillation and other findings require review. For an expanded two-unit hypothesis, the final review uses the verified `effective_graph.json` and matching atom map.
+
 **分支入口。** [局部差值图](atom-diagnostics-and-trials.md#difference-maps-and-native-failures) 支持一次查询多个位点；[客体链与反演中心](guest-paths.md)、[整分子取向](whole-orientations.zh-CN.md)、[特殊位置、金属簇与孪晶](complex-structures.zh-CN.md) 各有对应的对照方法。长链无序用 `density-disorder -- chain-scope`。系统消光与经验消光校正 EXTI 分别在选空间群和模型精修阶段检查。
 
 For conflicting repeated-host roles, inspect the mapped sites in `first_models[].repeated_host`. Record any chemically supported difference under `repeated_host_basis` in a `host_review.json` bound to the current CIF and RES hashes. For domain-specific comparisons see [guest paths](guest-paths.md), [whole-molecule orientations](whole-orientations.en.md) and [complex structures](complex-structures.en.md). Each short trial keeps its native artifacts and metrics. Publishing a selected candidate also synchronizes experimental metadata for the mainline.

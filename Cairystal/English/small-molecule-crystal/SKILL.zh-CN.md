@@ -27,6 +27,10 @@ python -B cairystal.py run autorun -- run --config JOB.json --output NEW_RUN --b
 
 ## 需要分支时
 
+遇到 `review_hypotheses`，优先查看本次 [候选对照](references/hypothesis-trials.md) 的 `comparison.json`、原模型和聚拢模型。复核化学连接、分裂占有率、残余峰及孪晶重叠假设。只有经复核的模型可进入交付。
+
+遇到 `review_graph_trials`，先读简报所指的 `assignment_review.json`。按初解标签对照不同候选中的指认和氢数。只有一个候选时先看最大位移对应的参数、热参数和差值密度，分裂提示须结合局部证据核实。
+
 先读本轮简报的下一步和 `handoff.json`。用 `python -B cairystal.py describe TOOL --json` 查工具接口。无二维式或模板覆盖不到的化学可直接用本机工具对照，复核后从 `autorun continue-native` 接回当前任务。
 
 - **无序或客体。** 先区分主体附近的局部残差与孔道内弥散密度。能指认的溶剂优先显式建模；SQUEEZE 对照须有本例同意，报告溶剂贡献。[密度分流](references/residual-route.md) · [特殊位置与整分子无序](references/orientation-guidance.zh-CN.md)

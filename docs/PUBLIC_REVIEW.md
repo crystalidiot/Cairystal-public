@@ -1,6 +1,6 @@
 # Public distribution review
 
-2026-12-08 · 0.3.16-preview
+2026-12-12 · 0.3.17-preview
 
 This cumulative release contains reviewed software, documentation and synthetic software fixtures. It excludes experimental input files, specimen models and coordinates, reference answers, machine profiles, credentials, internal evidence and third-party scientific binaries. Runtime and test Python are byte-identical to the selected sealed local source; distribution metadata omits internal sample identifiers.
 

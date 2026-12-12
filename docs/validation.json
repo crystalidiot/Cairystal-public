@@ -1,19 +1,19 @@
 {
-  "date": "2026-12-08",
-  "release": "0.3.16-preview",
-  "engine": "mainline_cleanup_20261208_01",
+  "date": "2026-12-12",
+  "release": "0.3.17-preview",
+  "engine": "hypothesis_trials_20261212_01",
   "distribution_tests": {
     "Chinese": {
       "language": "Chinese",
       "success": true,
-      "tests": 1607,
+      "tests": 1623,
       "suites": [
         {
           "suite": "core",
-          "modules": 128,
-          "tests": 1584,
+          "modules": 130,
+          "tests": 1600,
           "success": true,
-          "seconds": 136.44,
+          "seconds": 175.42,
           "failures": []
         },
         {
@@ -21,7 +21,7 @@
           "modules": 1,
           "tests": 23,
           "success": true,
-          "seconds": 2.73,
+          "seconds": 3.68,
           "failures": []
         }
       ]
@@ -29,14 +29,14 @@
     "English": {
       "language": "English",
       "success": true,
-      "tests": 1607,
+      "tests": 1623,
       "suites": [
         {
           "suite": "core",
-          "modules": 128,
-          "tests": 1584,
+          "modules": 130,
+          "tests": 1600,
           "success": true,
-          "seconds": 133.86,
+          "seconds": 175.41,
           "failures": []
         },
         {
@@ -44,7 +44,7 @@
           "modules": 1,
           "tests": 23,
           "success": true,
-          "seconds": 2.65,
+          "seconds": 3.62,
           "failures": []
         }
       ]

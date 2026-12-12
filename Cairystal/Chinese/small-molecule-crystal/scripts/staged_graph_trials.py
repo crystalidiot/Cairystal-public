@@ -4,7 +4,7 @@ import time
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from crystal_runtime import write_json
+from crystal_runtime import sha, write_json
 from refinement_gate import assess
 
 PROBE_CYCLES = 6
@@ -46,7 +46,47 @@ def broken_bonds(path, graph, mapping):
     return findings
 
 
-def run_candidate(root, state, folder, source, stage, candidate, plan, graph, competing, *, resume=None):
+def continue_unique(outcome, run, stages, journal, history):
+    """A unique complete hypothesis can need more moving cycles after H placement."""
+    from convergence_trend import ONLY_REASON, analyse
+
+    label, source, baseline = outcome
+    if (not baseline.get('execution_complete') or baseline.get('review_reasons') != [ONLY_REASON]
+            or not plausible_fit(baseline['metrics'])):
+        return outcome
+    from routine_finish import movement_review, read_weights
+    first = stages/source
+    current = outcome
+    for index in (1, 2):
+        _, name, gate = current
+        folder = stages/name
+        trend = analyse((folder/'model.lst').read_text('latin1'), gate, (folder/'model.ins').read_text('latin1'))
+        history[-1]['convergence_trend'] = trend
+        write_json(journal, history)
+        if not trend['eligible']:
+            break
+        plan = {'cycles': trend['suggested_extra_cycles'], 'reason': trend['reason']}
+        current = run(f'{label}_continue_{index}', name, plan)
+        _, actual, next_gate = current
+        after = stages/actual
+        if (sha(after/'model.hkl') != sha(first/'model.hkl')
+                or next_gate['metrics'].get('unique') != baseline['metrics']['unique']):
+            raise ValueError('Observations changed during graph continuation')
+        weights = read_weights((after/'model.ins').read_text('latin1'))[0]
+        if weights != read_weights((first/'model.ins').read_text('latin1'))[0]:
+            raise ValueError('Weight changed during graph continuation')
+        if settled(next_gate):
+            history[-1]['stability'] = movement_review(first/'model.res', after/'model.res', baseline, next_gate)
+            write_json(journal, history)
+            break
+        shift = next_gate['metrics'].get('last_abs_max_shift_esd')
+        if (next_gate.get('review_reasons') != [ONLY_REASON] or shift is None
+                or shift >= gate['metrics']['last_abs_max_shift_esd']):
+            break
+    return current
+
+
+def run_candidate(root, state, folder, source, stage, candidate, plan, graph, competing, *, resume=None, unique=False):
     import crystal_pipeline as pipeline
     journal = folder / (candidate['id'] + '_attempts.json')
     if journal.is_file():
@@ -62,7 +102,7 @@ def run_candidate(root, state, folder, source, stage, candidate, plan, graph, co
         write_json(journal, history)
         try:
             pipeline.step(root, state, SimpleNamespace(source=origin, plan=str(path), name=label),
-                          publish_candidate=False)
+                          publish_candidate=False, within_graph_batch=True)
             actual = label + '_hbonds'
             if not (root / 'session/stages' / actual / 'model.res').is_file():
                 actual = label
@@ -100,7 +140,10 @@ def run_candidate(root, state, folder, source, stage, candidate, plan, graph, co
             return final, history, []
         except (ValueError, OSError, RuntimeError):
             return run(stage+'_full', source, plan), history, []
-    return run(stage, source, plan), history, []
+    outcome = run(stage, source, plan)
+    if unique:
+        outcome = continue_unique(outcome, run, root/'session/stages', journal, history)
+    return outcome, history, []
 
 
 def screen_all(root,state,folder,source,name,candidates,graph):

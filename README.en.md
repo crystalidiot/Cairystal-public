@@ -6,23 +6,23 @@ Cairystal provides small-molecule crystal solving, refinement, checkCIF and bili
 
 <!-- cairystal:release:start -->
 
-**Version: 0.3.16-preview (2026-12-08).**
+**Version: 0.3.17-preview (2026-12-12).**
 
 ## Latest update
 
-Review element roles and connectivity in repeated hosts, screen all C/N candidates before selective continuation, and reuse eligible same-job twin diagnostics after hydrogen-only edits while preserving inconclusive results. Include chain, guest and whole-molecule orientation comparisons; streamline intake through bilingual delivery and register exploratory models only after selection.
+Check element assignments and connectivity when a supplied molecular graph occurs more than once. If routine refinement leaves the model unresolved, compare hydrogenated C/N assignments, local terminal ring disorder or an axis-exchange twin hypothesis for eligible triclinic data. Keep the controls and evidence for review.
 
 [Complete changelog](CHANGELOG.md)
 
 <!-- cairystal:release:end -->
 
-[See all changes and verification from 0.3.15 to 0.3.16](docs/releases/0.3.16-preview.md)
+[See all changes and verification from 0.3.16 to 0.3.17](docs/releases/0.3.17-preview.md)
 
 This public source repository uses [Noncommercial Academic Use License 1.1](LICENSE). It is not a permissive open-source licence. Platform, statutory and third-party exceptions remain applicable.
 
 ## Download and setup
 
-- [Complete package](downloads/Cairystal-0.3.16-preview-public-academic.zip) · [Release](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.16-preview)
+- [Complete package](downloads/Cairystal-0.3.17-preview-public-academic.zip) · [Release](https://github.com/crystalidiot/Cairystal-public/releases/tag/v0.3.17-preview)
 - [Chinese import ZIP](downloads/Cairystal-zh-CN.skill.zip) · [English import ZIP](downloads/Cairystal-en.skill.zip)
 - [Installation](Cairystal/INSTALL.md) · [Handoff](Cairystal/HANDOFF.en.md) · [Host requirements](Cairystal/跨平台使用.md) · [SHA256](downloads/SHA256.json)
 
