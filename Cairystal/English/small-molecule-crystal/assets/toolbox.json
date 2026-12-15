@@ -1511,6 +1511,20 @@
       "example": "--directory PAIRED --stem case --output NEW.json"
     },
     {
+      "id": "symmetry-screen",
+      "group": "model",
+      "script": "symmetry_evidence.py",
+      "prefix": [],
+      "title": {"zh-CN":"空间群与消光证据","en":"Space groups and observed absence evidence"},
+      "inputs": {"zh-CN":"原始 HKLF 4、候选空间群及输出路径，可重复 --group","en":"Original HKLF 4, one or more --group options and a new output path"},
+      "outputs": {"zh-CN":"分区和等价反射组统计，保留原始强度和测量缺口","en":"Zone counts, symmetry families, strongest observed members and missing coverage"},
+      "effects": {"zh-CN":"只写新 JSON，不修改反射，不上传","en":"Creates one JSON without changing reflections or uploading"},
+      "requires": {"zh-CN":"Gemmi、NumPy，可用 --profile 指定本机配置","en":"Gemmi and NumPy, optional --profile for local dependencies"},
+      "boundary": {"zh-CN":"使用原始指标设置，不确认空间群。精修对照由 autorun 调度。","en":"Use the original indexing. Space groups remain provisional. Refinement comparisons run through autorun."},
+      "references": ["references/symmetry-trials.md"],
+      "example": "--hkl data.hkl --group \"P 21/c\" --group \"P 21\" --output NEW.json"
+    },
+    {
       "id": "reflection-audit",
       "group": "model",
       "script": "reflection_audit.py",

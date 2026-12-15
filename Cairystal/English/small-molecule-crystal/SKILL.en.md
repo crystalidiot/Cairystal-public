@@ -13,7 +13,7 @@ On a new machine, [install the programs and create a machine profile](START.en.m
 
 ```text
 python -B cairystal.py version --json
-python -B cairystal.py run autorun -- run --config JOB.json --output NEW_RUN --brief
+python -B cairystal.py run autorun -- run --config JOB.json --output NEW_RUN --brief next
 ```
 
 | Stage | Action |
@@ -27,11 +27,19 @@ python -B cairystal.py run autorun -- run --config JOB.json --output NEW_RUN --b
 
 ## When a stage needs attention
 
+Read `fragment_check` for [component and protonation comparisons](references/fragment-controls.md). Disclose `pending_review` for [symmetry](references/symmetry-trials.md), charge assumptions or missing data with local drafts. Resolve those before formal delivery. For paths, read `NEW_RUN/result.json` or use `status --run NEW_RUN --brief` without another solve.
+
+When `absence_check` is present, consult the [absence follow-up](references/symmetry-trials.md) and `pipeline/first_model_trial/matched_settings/reflections.csv`. Distinguish unstable controls from persistent discrepancies. Do not switch settings or omit rows automatically.
+
+Without a graph, start with `next`, `issues` and `note` in the brief. Resolve relative paths from the run directory. Do not replay completed trials. For a local modelling job, `working_model_ready` means a provisional CIF and draft tables are available. Disclose pending warnings. For unresolved questions consult only the relevant sites or reflections in the [provisional comparison](references/riding-evidence.md). Verify symmetry, elements, charge and protonation before final delivery.
+
+For `review_chain_split`, read `split_check` and the [paired chain trials](references/chain-axis-trials.md). Check bond orders, unresolved H sites and populations in both parts. Both CIFs are provisional. Do not replay trials or deliver them.
+
 For `review_hypotheses`, open the [comparison](references/hypothesis-trials.md) and the control and assembled candidates. Check chemical connectivity, split populations, residuals and overlap assumptions before adoption.
 
 For `review_graph_trials`, open the linked `assignment_review.json`. Compare assignments and H counts by original site label across trials. For a single trial, inspect the largest shift, ADPs and residual density. Check any suggested split against local evidence.
 
-Read the brief next action and this run’s `handoff.json`. Use `python -B cairystal.py describe TOOL --json` for an interface. If a graph is unavailable or templates cannot represent the chemistry, compare native models against the current evidence and rejoin with `autorun continue-native` after review.
+Consult the relevant fields of `handoff.json` only if the brief is insufficient. Use `python -B cairystal.py describe TOOL --json` for an interface. If a graph is unavailable or templates cannot represent the chemistry, compare native models against the current evidence and rejoin with `autorun continue-native` after review.
 
 - **Disorder and guests.** Distinguish local host residuals from diffuse pore density. Model recognizable solvent explicitly. Obtain specimen-specific consent for SQUEEZE and report the solvent contribution. [Density routes](references/residual-route.md) · [Special sites and whole-molecule disorder](references/orientation-guidance.en.md)
 - **Outliers and suspected twins.** Check competing intensity explanations before a fixed-list OMIT comparison. Keep the all-data control. Hydrogen-only changes can reuse an eligible same-job twin search. A timeout stays inconclusive. [Tool index](references/toolbox.en.md)

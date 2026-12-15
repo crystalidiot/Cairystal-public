@@ -2,6 +2,15 @@
   "schema": 1,
   "entries": [
     {
+      "id": "adp_groups_20261215_01",
+      "date": "2026-12-15",
+      "release": "0.3.18-preview",
+      "status": "release",
+      "local_change_date": "2026-12-15",
+      "zh": "没有二维结构式时，可根据连接和差值峰试加氢、核对元素及独立片段。新增 symmetry-screen 检查空间群与消光证据。对疑似无序的碳链，自动比较分裂范围和方向，保留单位置对照，列出待复核的键和氢。",
+      "en": "When a molecular graph is unavailable, test H placement and review elements and fragments using connectivity and residual peaks. The new symmetry-screen tool checks systematic absences. For eligible carbon chains, compare split positions and extents against a single-site control and flag bonds and H sites for review."
+    },
+    {
       "id": "hypothesis_trials_20261212_01",
       "date": "2026-12-12",
       "release": "0.3.17-preview",

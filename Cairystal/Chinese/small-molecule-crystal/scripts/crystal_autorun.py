@@ -309,6 +309,13 @@ def stop(root,state,category,reason,ps=None):
         if lattice_control:packet['alternative_rotations']=lattice_control
     if state.get('whole_molecule'):
         packet['whole_molecule'] = state['whole_molecule']
+    if state.get('symmetry_trials'):
+        packet['symmetry_trials']=state['symmetry_trials']
+    probe=state.get('first_model_trial')
+    if (category in {'chemical_graph_required','scientific_decision'} and probe
+            and not state['options'].get('graph') and not state['options'].get('selected_source')
+            and not state.get('native_branch') and not ps.get('finish')):
+        packet['first_model_trial']=probe
     if category in {'chemical_graph_required','scientific_decision','initial_model_review_unavailable','whole_orientation_review'} and ps.get('candidates') and not ps.get('finish'):
         try:
             packet['first_models']=first_model_handoff(root,ps['candidates'])
@@ -377,6 +384,23 @@ def stop(root,state,category,reason,ps=None):
                  '核对当前候选的最大位移、热参数和差值峰，再决定是否要做局部无序对照。')
         state['next_step']=packet['next_step']=dict(owner='assistant',action='review_graph_trials',
             message=message,record=detail['record'],host_stages=packet.get('review_host_before_guest',[]))
+    elif (packet.get('first_model_trial') or {}).get('route'):
+        from working_decision import GUIDANCE,review_note
+        probe=packet['first_model_trial']
+        action=probe['route']
+        state['reason']=packet['reason']=GUIDANCE[action]+review_note(probe)
+        state['next_step']=packet['next_step']=dict(owner='assistant',action=action,
+            message=state['reason'],record=probe.get('record'),candidate=probe.get('candidate'),
+            stage=probe.get('source'),evidence=probe.get('decision'))
+    elif (packet.get('first_model_trial') or {}).get('candidate'):
+        probe=packet['first_model_trial']
+        caution='有系统消光违例，请先检查竞争空间群。' if probe.get('symmetry_warning') else ''
+        if (probe.get('open_sites') or {}).get('partial'):
+            caution+='仅部分模型。先复核未处理的碳位点及结构警告。'
+        state['reason']=packet['reason']='Provisional H trial and local PLATON checks available. Review before selecting a model.'
+        state['next_step']=packet['next_step']=dict(owner='assistant',action='review_riding_trial',
+            message=caution+'已保留无氢对照和加氢试算。核对空间群、重复主体、元素、电荷及供氢位点后再选用。',
+            record=probe['record'],candidate=probe['candidate'],stage=probe['source'])
     elif packet.get('review_host_before_guest'):
         state['next_step']=packet['next_step']=dict(owner='assistant',action='review_repeated_host',
             message='先用二维式、键长、价态和局部差值密度核对主体各份的元素及连接。保留对照模型，记录有证据的差异后继续客体。',
@@ -465,11 +489,108 @@ def execute(root,state,action,runner,source=None):
     return stopped
 
 
+def seal_extension(root,state,prefix):
+    """Only one new comparison tree can extend a checkpoint at a time."""
+    previous=state['pipeline_seal']
+    current=seal(root/'pipeline')
+    if (any(current.get(k)!=h for k,h in previous.items())
+            or any(not k.startswith(prefix+'/') for k in current.keys()-previous.keys())):
+        raise ValueError('Existing checkpoint changed during '+prefix)
+    state['pipeline_seal']=current
+
+
+def seal_first_trial(root,state):
+    seal_extension(root,state,'first_model_trial')
+
+
+def compare_settings(root,state,ps):
+    """Return a sealed evidence record, never replay a comparison on resume."""
+    from pipeline_intake import bootstrap
+    bootstrap(read(root/'pipeline/runtime_profile.json'))
+    from symmetry_trials import run
+    try:
+        result=run(root/'pipeline',ps)
+    except Exception as exc:
+        result=dict(status='incomplete',error=str(exc),working_source=None)
+    if result:
+        seal_extension(root,state,'symmetry_trials')
+        state['symmetry_trials']=result
+        save(root,state)
+    return result
+
+
 def match_model(root,state,ps,runner):
     """Select an eligible initial model and check graph/protonation evidence before matching."""
     cfg=state['options']
     candidates=ps.get('candidates') or []
     source=cfg.get('selected_source')
+    competition=state.get('symmetry_trials')
+    if (not source and not competition and not ps.get('finish') and not state.get('first_model_trial')
+            and state.get('pipeline_seal') and ps.get('experimental_metadata_ledger')
+            and len(candidates)>1 and all(c.get('initial_review',{}).get('sha256') for c in candidates)):
+        try:
+            competition=compare_settings(root,state,ps)
+        except (ValueError,OSError) as exc:
+            return None,stop(root,state,'integrity_error',str(exc))
+    if (not source and not cfg.get('graph') and not state.get('supplied_structure')
+            and not ps.get('finish') and not state.get('first_model_trial')
+            and state.get('pipeline_seal')
+            and {'C','H'}<=set(cfg.get('elements',[])) and ps.get('experimental_metadata_ledger')):
+        try:
+            from pipeline_intake import bootstrap
+            bootstrap(read(root/'pipeline/runtime_profile.json'))
+            from first_model_trial import compare
+            probe=compare(root/'pipeline',ps,cfg,competition)
+            if probe:
+                state['first_model_trial']=probe
+                screen=probe.get('absence_screen') or {}
+                if (not competition and len(candidates)==1
+                        and (screen.get('above_5sigma',0)>1 or any(
+                            t['z']>=8 for t in screen.get('examples',[])))):
+                    seal_first_trial(root,state)
+                    competition=compare_settings(root,state,ps)
+                if competition:
+                    probe['symmetry_trials']=competition
+                from working_decision import evaluate, route
+                if probe.get('candidate'):
+                    try:
+                        folder=root/'pipeline/first_model_trial'
+                        record=folder/'comparison.json'
+                        if sha(regular(unlinked(record)))!=probe['sha256']:
+                            raise ValueError('Trial record changed')
+                        report=read(record)
+                        if unlinked(report['after']['paired'])!=folder/'after/paired':
+                            raise ValueError('Unexpected candidate location')
+                        if probe.get('kind')=='chain_axes':
+                            if (probe['candidate']!=report['after']['paired'] or not report.get('partial')
+                                    or unlinked(report['before']['paired'])!=folder/'before/paired'):
+                                raise ValueError('Unexpected split comparison')
+                        else:
+                            probe['decision']=evaluate(folder,report,first_model_handoff(root,candidates),cfg,competition)
+                    except Exception as exc:
+                        probe['decision']={'error':str(exc),'issues':['check_failed']}
+                probe['route']=route(probe,cfg)
+        except Exception as exc:
+            state['first_model_trial']={'status':'needs_review','reason':str(exc)}
+        if state.get('first_model_trial'):
+            try:
+                seal_first_trial(root,state)
+            except (OSError,ValueError) as exc:
+                return None,stop(root,state,'integrity_error',str(exc))
+            probe=state['first_model_trial']
+            if probe.get('route')=='working_model_ready':
+                from working_decision import GUIDANCE,review_note
+                state.update(status='working_model_ready',category=None,reason=GUIDANCE['working_model_ready']+review_note(probe),
+                             finished_at=utc_now(),next_step=None)
+                save(root,state)
+                return None,state
+    prior_trial=state.get('first_model_trial') or {}
+    if (not source and not cfg.get('graph') and prior_trial.get('route')=='review_chain_split'
+            and prior_trial.get('candidate')):
+        return None,stop(root,state,'chemical_graph_required','Review the linked split comparison.',ps)
+    if (not source and cfg.get('graph') and cfg.get('deliver') is False and competition
+            and competition['status']=='working_preference'):
+        source=competition.get('working_source')
     if not source:
         if len(candidates)!=1:return None,stop(root,state,'scientific_decision','Candidate space groups/models need an evidence-based choice; R ranking is not selection.',ps)
         source=identifier(candidates[0]['stage'])
@@ -516,6 +637,9 @@ def drive(root,state,runner=default_runner):
         from native_continuation import refresh_native
         return refresh_native(root,state,runner,allow_delivery=True)
     if state['status'] in {'complete','local_ready'}:return state
+    if state['status']=='working_model_ready' and not any(
+            state['options'].get(k) for k in ('graph','selected_source')):
+        return state
     if any(a['status']!='checkpointed' for a in state['actions']):
         return stop(root,state,'execution_error','An earlier attempted action requires inspection; automatic repetition is disabled.')
     if 'solve' not in state['completed_actions']:
@@ -649,7 +773,14 @@ def local_report_at_checkpoint(root,state):
 def summary(root,state):
     from customer_status import describe
     from workflow_observability import summarize_waits
+    probe=state.get('first_model_trial') or {}
+    active=(state['status']=='working_model_ready' or (state['status']=='needs_attention'
+        and probe.get('route') and (state.get('next_step') or {}).get('action')==probe['route']
+        and not state.get('native_branch') and not state.get('options',{}).get('graph')
+        and not state.get('options',{}).get('selected_source')))
     return {'run':str(root),'specimen':specimen_identity(root,state),'status':state['status'],'completed_actions':state['completed_actions'],
+            'working_trial':probe if active else None,
+            'symmetry_trials':state.get('symmetry_trials'),
             'execution_mode':state.get('options',{}).get('execution_mode','standard'),
             'customer_summary':describe(state),'support_report':state.get('support_report'),
             'next_step':state.get('next_step') if state['status']=='needs_attention' else None,
@@ -670,6 +801,28 @@ def publish(root,state):
     table=''.join('<tr><td>'+html.escape(actions.get(a['action'],a['action']))+'</td><td>'+html.escape(stages.get(a['status'],a['status']))+'</td><td>'+str(a.get('seconds',''))+'</td></tr>' for a in state['actions'])
     links='<a href="pipeline/index.html">本次晶体流程与交付</a>' if (root/'pipeline/index.html').exists() else ''
     if s['handoff']:links+=' · <a href="handoff.json">异常接手信息</a>'
+    if (s.get('symmetry_trials') or {}).get('record'):
+        links+=' · <a href="pipeline/symmetry_trials/comparison.json">空间群对照与消光证据</a>'
+    probe=s.get('working_trial') or {}
+    if probe.get('route'):
+        links+=' · <a href="pipeline/first_model_trial/comparison.json">试算对照</a>'
+        d=probe.get('decision') or {}
+        if d.get('record'):
+            links+=' · <a href="pipeline/first_model_trial/decision.json">化学判断依据</a>'
+        if probe.get('candidate'):
+            links+=' · <a href="pipeline/first_model_trial/after/paired/model.cif">候选 CIF</a>'
+        if probe.get('route')=='review_chain_split':
+            links+=' · <a href="pipeline/first_model_trial/before/paired/model.cif">同氢数单位置对照</a>'
+            links+='<p>碳链分裂试算，氢未补全。键级、几何与占有率待复核。</p>'
+        for lang,path in d.get('tables',{}).items():
+            links+=' · <a href="'+html.escape(Path(path).as_uri(),quote=True)+'">表格草稿 '+lang+'</a>'
+        if d.get('pending_review'):
+            from working_decision import review_note
+            links+='<p>'+html.escape(review_note(probe))+'</p>'
+        elif probe.get('symmetry_warning'):
+            links+='<p>存在系统消光违例。反射全部保留，使用前须复核空间群。</p>'
+        if probe.get('alerts'):
+            links+='<p>候选模型本地 PLATON 警告　'+html.escape('、'.join(probe['alerts']))+'</p>'
     if (s.get('support_report') or {}).get('report'):
         links+=' · <a href="'+html.escape(Path(s['support_report']['report']).as_uri(),quote=True)+'">处理说明与反馈包</a>'
     if s.get('customer_delivery'):
@@ -692,6 +845,46 @@ def publish(root,state):
 
 def brief_result(root, result):
     """Small stdout view. Detailed evidence and public JSON contracts stay on disk."""
+    view=_brief_result(root,result)
+    comparison=result.get('symmetry_trials')
+    if comparison and result.get('status') in ('working_model_ready','needs_attention'):
+        info={'status':comparison['status'],'working_source':comparison.get('working_source')}
+        if comparison.get('record'):
+            info['record']='pipeline/symmetry_trials/comparison.json'
+        if comparison.get('error'):
+            info['error']=comparison['error'][:160]
+        rows=comparison.get('models',[])
+        info['settings']=[item['group'] for item in rows]
+        zones=[r for r in rows if r['gt5']]
+        if zones:
+            peak=max(zones,key=lambda r:r['gt5'])
+            info['violations']=dict(group=peak['group'],zones=peak['zones'],rows=peak['gt5'],
+                                     families=peak['families_gt5'],repeated=peak['repeated'])
+        view['space_group_trial']=info
+    return view
+
+
+def next_result(root,result):
+    """Return the next action without duplicating paths or detailed evidence in agent context."""
+    view=brief_result(root,result)
+    if not result.get('working_trial') or 'error' in view:
+        return view
+    keep=('case_id','status','next','note','official_counts','local_AB','alerts','space_group',
+          'R1','H','above_5sigma','pending_review','sites','changes','other_AB','weighted_gt10','open_C','issues','fragment_check',
+          'absence_check','setting_error','split_check')
+    short={k:view[k] for k in keep if k in view}
+    sg=view.get('space_group_trial')
+    if sg:
+        if 'error' in sg:
+            return view
+        short['space_group_trial']=sg['status']
+    return short
+
+
+def _brief_result(root,result):
+    if result.get('working_trial'):
+        from working_decision import short_view
+        return short_view(root,result,result['working_trial'])
     identity=result.get('specimen') or {}
     local=result.get('local_validation') or {}
     report={'status':result['status'],'case_id':identity.get('case_id'),
@@ -718,7 +911,26 @@ def brief_result(root, result):
     if (packet.get('specimen')!=identity or packet.get('category')!=report['category']
             or packet.get('reason')!=report['reason']):
         return report
+    if (next_step.get('action') in {'inspect_first_model','compare_local_models'}
+            and packet.get('first_models') and not packet.get('first_model_trial')
+            and not any(packet.get(k) for k in ('graph_matching','residual_evidence','first_model_error',
+                'special_site_guests','halogenated_guest_hypotheses','pipeline_failure','local_guest_comparison'))
+            and not (packet.get('atom_diagnostics') or {}).get('brief')):
+        models=packet['first_models']
+        return dict(case_id=identity.get('case_id'),status=result['status'],
+                    next='compare_symmetry' if len(models)>1 else 'inspect_first_model',
+                    candidates=[dict(stage=m['stage'],group=m.get('space_group'),
+                        R1=(m.get('metrics') or {}).get('R1_observed'),screen=m.get('status'),
+                        sites=[[f.get('atom'),f.get('code')] for f in m.get('first_findings',[])]) for m in models],
+                    local_AB=local.get('counts'),official_counts=result.get('official_counts'),
+                    result=str(root/'result.json'),handoff='handoff.json')
     report['pipeline_status']=packet.get('pipeline_status')
+    probe=packet.get('first_model_trial')
+    if probe:
+        report['provisional_trial']={k:probe.get(k) for k in ('status','space_group','variant','alerts','reason','open_sites')}
+        report['provisional_trial']['R1']=(probe.get('metrics') or {}).get('R1_observed')
+        report['provisional_trial']['H']=(probe.get('hydrogen') or {}).get('count')
+        report['provisional_trial']['absence_rows_gt5sigma']=(probe.get('absence_screen') or {}).get('above_5sigma')
     if packet.get('residual_evidence'):
         report['residual_evidence']=packet['residual_evidence']
     diagnostics=packet.get('atom_diagnostics') or {}
@@ -756,7 +968,8 @@ def main():
     for mode in ('resume','status','review','continue-native','sync-delivery'):
         sub.choices[mode].add_argument('--expected-hkl',help='Original HKL of the requested specimen; reject a different checkpoint')
     for command in sub.choices.values():
-        command.add_argument('--brief',action='store_true',help='Print a concise decision summary. Full results and logs are retained.')
+        command.add_argument('--brief',nargs='?',const='full',choices=('full','next'),
+                             help='Print a brief summary. Use next for minimal working-trial output. Full records remain in the run directory.')
     args=p.parse_args()
     try:
         if args.cmd=='run':root,state=create(args.config,args.output,args.execution_mode)
@@ -792,10 +1005,11 @@ def main():
                     if reconcile(root,state):result=publish(root,state)
                     else:result=summary(root,state)
         if args.brief:
-            print(json.dumps(brief_result(root,result),ensure_ascii=False,separators=(',',':')),flush=True)
+            output=next_result if args.brief=='next' else brief_result
+            print(json.dumps(output(root,result),ensure_ascii=False,separators=(',',':')),flush=True)
         else:
             print(json.dumps(result,ensure_ascii=False),flush=True)
-        return 0 if state['status'] in {'complete','local_ready'} else 2
+        return 0 if state['status'] in {'complete','local_ready','working_model_ready'} else 2
     except WrongSpecimen as exc:
         print(json.dumps({'status':'wrong_specimen','error':str(exc)}));return 1
     except Exception as exc:

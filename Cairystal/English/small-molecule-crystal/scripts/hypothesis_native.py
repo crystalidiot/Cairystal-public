@@ -146,7 +146,8 @@ def finish(directory, output, control, software, updates, log, unit):
     current=directory
     for i in range(updates):
         text=update_text((current/'model.res').read_text('latin1'),14,weights=True)
-        text=single_formula(text,audit(current/'model.res',gemmi),unit)
+        if unit is not None:
+            text=single_formula(text,audit(current/'model.res',gemmi),unit)
         out=output/('weights_'+str(i+1))
         row=refine(current,out,text,software,'Bounded weight update on retained candidate')
         log.append(row)

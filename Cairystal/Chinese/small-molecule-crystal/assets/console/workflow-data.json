@@ -38,7 +38,8 @@
         "autorun",
         "initial-review",
         "route-problem",
-        "solve-cascade"
+        "solve-cascade",
+        "symmetry-screen"
       ],
       "source": [
         "scripts/crystal_session.py",

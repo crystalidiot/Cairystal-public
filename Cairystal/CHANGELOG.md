@@ -2,6 +2,12 @@
 
 日期为功能更新日期；标注“本地更新”的条目在所列发行版首次公开。 / Dates record the change; local updates were first published in the stated release.
 
+## 2026-12-15 · 0.3.18-preview
+
+没有二维结构式时，可根据连接和差值峰试加氢、核对元素及独立片段。新增 symmetry-screen 检查空间群与消光证据。对疑似无序的碳链，自动比较分裂范围和方向，保留单位置对照，列出待复核的键和氢。
+
+When a molecular graph is unavailable, test H placement and review elements and fragments using connectivity and residual peaks. The new symmetry-screen tool checks systematic absences. For eligible carbon chains, compare split positions and extents against a single-site control and flag bonds and H sites for review.
+
 ## 2026-12-12 · 0.3.17-preview
 
 当二维结构式对应多个独立分子时，先核对各分子的元素和连接。常规精修难以选定模型时，可自动比较加氢后的碳氮指认、局部环状端基无序，或对符合条件的三斜晶体试算轴互换孪晶。保留对照和诊断证据，供使用者复核。

@@ -98,7 +98,12 @@ def riding_h_groups(text):
         if len(header)!=2 or header[0].upper()!='AFIX' or header[1] not in {'23','33','137'} or i==0:
             continue
         count=2 if header[1]=='23' else 3
-        if i+count+1>=len(rows) or [v.upper() for v in rows[i+count+1]]!=['AFIX','0']:
+        # SHELXL can print output controls before the final AFIX 0.
+        # Do not skip another atom, a restraint, a part or a residue boundary.
+        end=i+count+1
+        while end<len(rows) and rows[end][0].upper() in {'ACTA','FMAP','PLAN','LIST'} and id(rows[end]) not in by_row:
+            end+=1
+        if end>=len(rows) or [v.upper() for v in rows[end]]!=['AFIX','0']:
             continue
         parent=by_row.get(id(rows[i-1]))
         members=[by_row.get(id(r)) for r in rows[i+1:i+count+1]]

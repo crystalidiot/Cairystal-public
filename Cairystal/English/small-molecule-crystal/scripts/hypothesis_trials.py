@@ -79,7 +79,7 @@ def validate(folder,source,state,software,graph,kind,description):
         hand=measured_hand(block,source)
         if hand:
             block.set_pair('_chemical_absolute_configuration','ad')
-    if block.find_value('_chemical_formula_moiety') in ('?',None):
+    if graph is not None and block.find_value('_chemical_formula_moiety') in ('?',None):
         block.set_pair('_chemical_formula_moiety',gemmi.cif.quote(moiety(graph)))
     tag='_publ_section_exptl_refinement'
     prior=block.find_value(tag)

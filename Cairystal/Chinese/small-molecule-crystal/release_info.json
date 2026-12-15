@@ -1,16 +1,15 @@
 {
   "schema": 1,
-  "release_id": "hypothesis_trials_20261212_01",
-  "previous_release": "model_evidence_20261212_01",
-  "tools": 71,
+  "release_id": "adp_groups_20261215_01",
+  "previous_release": "absence_followup_20261213_01",
+  "tools": 72,
   "status": "public_academic_preview",
   "default_skill_route": "autorun",
   "standard_mode_preserved": true,
   "scientific_acceptance": "not_automatic",
   "changes": [
-    "Compare repeated carbocycle orientations seeded by local peers and difference peaks.",
-    "Test matched hydrogenated CN variants and screen P -1 axis exchange by resolution band.",
-    "Preserve controls and assembled local comparisons without automatic adoption or upload."
+    "When a molecular graph is unavailable, test H placement and review elements and fragments using connectivity and residual peaks. The new symmetry-screen tool checks systematic absences. For eligible carbon chains, compare split positions and extents against a single-site control and flag bonds and H sites for review.",
+    "Trace absence violations back to the original HKLF 4 rows and keep working drafts separate from delivery."
   ],
   "available_modes": [
     "standard"
@@ -18,10 +17,11 @@
   "version_source": "release_info.json",
   "workflow_source": "assets/console/workflow-data.json",
   "verification": {
-    "date": "2026-12-12",
-    "scope": "1623 software tests per language; local regression and delivery evidence are reviewed separately from scientific model acceptance."
+    "date": "2026-12-15",
+    "scope": "1694 software tests per language; local regression and delivery evidence are reviewed separately from scientific model acceptance."
   },
-  "distribution_version": "0.3.17-preview",
-  "publication_date": "2026-12-12",
+  "distribution_version": "0.3.18-preview",
+  "previous_public_release": "0.3.17-preview",
+  "publication_date": "2026-12-15",
   "distribution_note": "Reviewed public source distribution; experimental inputs, models and machine profiles are excluded."
 }

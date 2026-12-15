@@ -25,6 +25,10 @@ def describe(state):
         title='文件已生成，仍需核对科学结论'
         detail='请查看最终 CIF、官网 checkCIF PDF 和中英文 Word。文件齐全、精修收敛或没有 A/B 警告，都不能单独证明结构正确。'
         owner='研究者核对结论；助手说明未解决问题'
+    elif status=='working_model_ready':
+        title='本地工作模型已就绪'
+        detail='已保留加氢前后模型和双语表格草稿。仅供本地研究，未经最终科学复核，尚未提交官网。'
+        owner='需要交付时核实空间群、元素、电荷和质子化，沿用本次候选继续。'
     elif status=='local_ready':
         title='本地处理完成，尚未完整交付'
         detail='本次选择了仅本地处理，官网报告和中英文 Word 尚未交付。请保留当前进度。'

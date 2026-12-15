@@ -162,7 +162,7 @@ def plan_from_decisions(result):
 
 def predicted_unit_h(counts,commands,account):
     """Count only the explicit, supported riding groups on audited full general sites."""
-    per_code={13:1,23:2,43:1,137:3,147:1,163:1}
+    per_code={13:1,23:2,43:1,93:2,137:3,147:1,163:1}
     declared={}
     for line in commands:
         fields=line.split()
